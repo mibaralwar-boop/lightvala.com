@@ -45,16 +45,16 @@
   PASS  OpsTest::testRestoreRoundTripIntoNewDatabase
   PASS  OpsTest::testFailedRestoreLeavesTargetEmpty
   PASS  OpsTest::testSchemaMismatchRefusedAndLegacyPlainNeedsFlag
-PHP Warning:  unlink(/tmp/lh_sandbox_1a906829/public_html/app/storage/backups/20261107_142359_bfbfe25d5ee06253/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
-PHP Warning:  unlink(/tmp/lh_sandbox_1a906829/public_html/app/storage/backups/20261107_142359_bfbfe25d5ee06253/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
+PHP Warning:  unlink(/tmp/lh_sandbox_18b8f6a3/public_html/app/storage/backups/20261107_144001_60165661cfeb53be/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
+PHP Warning:  unlink(/tmp/lh_sandbox_18b8f6a3/public_html/app/storage/backups/20261107_144001_60165661cfeb53be/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
   PASS  OpsTest::testBackupCliRefusesWithoutProtectionAndWritesEncrypted
-PHP Warning:  unlink(/tmp/lh_sandbox_1a906829/public_html/app/storage/backups/20261107_142359_preupgrade_4108a759222f739d/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
-PHP Warning:  unlink(/tmp/lh_sandbox_1a906829/public_html/app/storage/backups/20261107_142359_preupgrade_4108a759222f739d/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
+PHP Warning:  unlink(/tmp/lh_sandbox_18b8f6a3/public_html/app/storage/backups/20261107_144002_preupgrade_e82da6441f157048/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
+PHP Warning:  unlink(/tmp/lh_sandbox_18b8f6a3/public_html/app/storage/backups/20261107_144002_preupgrade_e82da6441f157048/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
   PASS  OpsTest::testUpgradeNeedsConfirmationProtectionAndWritesPreUpgradeBackup
   PASS  OpsTest::testDestructiveOrModifiedMigrationsRefused
 [lighthouse] upgrade failed: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "no_such_table" does not exist
-PHP Warning:  unlink(/tmp/lh_sandbox_1a906829/public_html/app/storage/backups/20261107_142400_preupgrade_7fdb3c34deb9ea54/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
-PHP Warning:  unlink(/tmp/lh_sandbox_1a906829/public_html/app/storage/backups/20261107_142400_preupgrade_7fdb3c34deb9ea54/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
+PHP Warning:  unlink(/tmp/lh_sandbox_18b8f6a3/public_html/app/storage/backups/20261107_144003_preupgrade_4deb04f32b6f7d98/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
+PHP Warning:  unlink(/tmp/lh_sandbox_18b8f6a3/public_html/app/storage/backups/20261107_144003_preupgrade_4deb04f32b6f7d98/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
   PASS  OpsTest::testFailedUpgradeThenRollbackWithRestoreMigrate
   PASS  OpsTest::testPruneKeepsNewestBackups
   PASS  PermissionMatrixTest::testGeneratePermissionMatrix

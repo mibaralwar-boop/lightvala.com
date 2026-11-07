@@ -33,12 +33,14 @@ final class Db
             PDO::ATTR_STRINGIFY_FETCHES => false,
         ];
         // Shared hosting (observed on Hostinger, 2026-11-07) briefly refuses new DB connections during request bursts:
-        // SQLSTATE[HY000] [2002] "Operation not permitted". Retry ONLY that transient error, twice, with a short pause.
+        // SQLSTATE[HY000] [2002] "Operation not permitted" (seen 3× on staging, once lasting > 0.5 s). Retry ONLY that
+        // transient error, only here (before any query, so nothing can be written twice): 4 retries, ≈ 3 s at most.
+        $waits = [150_000, 400_000, 900_000, 1_500_000];
         for ($try = 0; ; $try++) {
             try { $pdo = new PDO($dsn, Config::require('DB_USER'), Config::get('DB_PASS', ''), $opts); break; }
             catch (\PDOException $e) {
-                if ($try >= 2 || !str_contains($e->getMessage(), '[2002]') || !str_contains($e->getMessage(), 'Operation not permitted')) throw $e;
-                usleep($try === 0 ? 150_000 : 400_000);
+                if ($try >= count($waits) || !str_contains($e->getMessage(), '[2002]') || !str_contains($e->getMessage(), 'Operation not permitted')) throw $e;
+                usleep($waits[$try]);
             }
         }
         if ($driver === 'mysql') {

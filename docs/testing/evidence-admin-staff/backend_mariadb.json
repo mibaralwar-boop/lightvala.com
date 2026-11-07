@@ -8,112 +8,112 @@
         "003_staff_profiles"
     ],
     "tables": 54,
-    "migrate_ms": 438,
+    "migrate_ms": 397,
     "total": 87,
     "pass": 87,
     "fail": 0,
     "skip": 0,
-    "ran_at": "2026-11-07T14:23:31+00:00",
+    "ran_at": "2026-11-07T14:39:36+00:00",
     "results": [
         {
             "test": "AuthDeviceTest::testHealthIsPublicAndNoOtpRoutes",
             "status": "PASS",
-            "ms": 4
+            "ms": 2
         },
         {
             "test": "AuthDeviceTest::testPasswordLoginLockoutNoEnumeration",
             "status": "PASS",
-            "ms": 865
+            "ms": 845
         },
         {
             "test": "AuthDeviceTest::testEdgeWhitespaceFromPasteOrAutofillIsTolerated",
             "status": "PASS",
-            "ms": 602
+            "ms": 681
         },
         {
             "test": "AuthDeviceTest::testRateLimitPerIpAndAccount",
             "status": "PASS",
-            "ms": 2564
+            "ms": 2569
         },
         {
             "test": "AuthDeviceTest::testSecretsAreHashedAndNeverLogged",
             "status": "PASS",
-            "ms": 304
+            "ms": 287
         },
         {
             "test": "AuthDeviceTest::testWeakSecretsRefused",
             "status": "PASS",
-            "ms": 108
+            "ms": 119
         },
         {
             "test": "AuthDeviceTest::testLabourWebSessionIsOwnDataOnly",
             "status": "PASS",
-            "ms": 308
+            "ms": 311
         },
         {
             "test": "AuthDeviceTest::testMobileTokenNeedsItsDeviceId",
             "status": "PASS",
-            "ms": 263
+            "ms": 285
         },
         {
             "test": "AuthDeviceTest::testSecondDeviceBlockedUntilAdminApproval",
             "status": "PASS",
-            "ms": 744
+            "ms": 745
         },
         {
             "test": "AuthDeviceTest::testDeviceRejectKeepsOldPhone",
             "status": "PASS",
-            "ms": 325
+            "ms": 326
         },
         {
             "test": "AuthDeviceTest::testSecretPolicyResetAndMustChange",
             "status": "PASS",
-            "ms": 526
+            "ms": 529
         },
         {
             "test": "AuthDeviceTest::testLogoutRevokesServerSide",
             "status": "PASS",
-            "ms": 135
+            "ms": 121
         },
         {
             "test": "AuthDeviceTest::testSessionExpiry",
             "status": "PASS",
-            "ms": 117
+            "ms": 140
         },
         {
             "test": "AuthDeviceTest::testSuspendedFirmAndExpiredPlan",
             "status": "PASS",
-            "ms": 150
+            "ms": 141
         },
         {
             "test": "AuthDeviceTest::testPlatformOperatorSeparateFromFirmRoles",
             "status": "PASS",
-            "ms": 263
+            "ms": 277
         },
         {
             "test": "DatabaseEngineTest::testUniqueViolationCodeIsRecognised",
             "status": "PASS",
-            "ms": 3
+            "ms": 1
         },
         {
             "test": "DatabaseEngineTest::testUtf8mb4HindiAndStrictMode",
             "status": "PASS",
-            "ms": 137
+            "ms": 134
         },
         {
             "test": "DatabaseEngineTest::testDeadlockIsRetried",
             "status": "PASS",
-            "ms": 121
+            "ms": 117
         },
         {
             "test": "DatabaseEngineTest::testConcurrentIdempotentPaymentPostsOnce",
             "status": "PASS",
-            "ms": 303
+            "ms": 305
         },
         {
             "test": "DatabaseEngineTest::testOptionalJournalTriggersOnMariaDb",
             "status": "PASS",
-            "ms": 156
+            "ms": 159
         },
         {
             "test": "DatabaseEngineTest::testJournalIsAppendOnlyInCode",
@@ -123,32 +123,32 @@
         {
             "test": "DatabaseEngineTest::testVideoChunksBoundedByDeclaredSize",
             "status": "PASS",
-            "ms": 254
+            "ms": 274
         },
         {
             "test": "ErrorDisclosureTest::testDebugOnlyInLocalAndTest",
             "status": "PASS",
-            "ms": 132
+            "ms": 123
         },
         {
             "test": "ErrorDisclosureTest::testValidationErrorsCarryNoInternals",
             "status": "PASS",
-            "ms": 126
+            "ms": 119
         },
         {
             "test": "InstallerTest::testSetupTokenFileAndRotation",
             "status": "PASS",
-            "ms": 5
+            "ms": 7
         },
         {
             "test": "InstallerTest::testTokenRotatesAfterTenFailures",
             "status": "PASS",
-            "ms": 4
+            "ms": 6
         },
         {
             "test": "InstallerTest::testDatabaseStepRefusesForeignDbAndNeverEchoesPassword",
             "status": "PASS",
-            "ms": 16
+            "ms": 14
         },
         {
             "test": "InstallerTest::testFirstAccountsLockPermanently",
@@ -158,7 +158,7 @@
         {
             "test": "InstallerTest::testProtectionCheckFailsSafe",
             "status": "PASS",
-            "ms": 130
+            "ms": 125
         },
         {
             "test": "InstallerTest::testProtectionWithoutInstallStateIsFailSafe",
@@ -168,7 +168,7 @@
         {
             "test": "LabourWebTest::testOwnDataReadable",
             "status": "PASS",
-            "ms": 332
+            "ms": 351
         },
         {
             "test": "LabourWebTest::testAdvanceRequestFromWebIsOwnAndIdempotent",
@@ -178,62 +178,62 @@
         {
             "test": "LabourWebTest::testDeviceBoundAndStaffActionsRefusedOnWeb",
             "status": "PASS",
-            "ms": 358
+            "ms": 336
         },
         {
             "test": "LabourWebTest::testCannotSeeOtherPeoplesMediaOrFirms",
             "status": "PASS",
-            "ms": 444
+            "ms": 509
         },
         {
             "test": "LabourWebTest::testWebSessionShorterAndPinChangeWorks",
             "status": "PASS",
-            "ms": 453
+            "ms": 441
         },
         {
             "test": "OpsTest::testBackupIsEncryptedAndVerifiable",
             "status": "PASS",
-            "ms": 366
+            "ms": 350
         },
         {
             "test": "OpsTest::testWrongKeyTamperAndTruncationDetected",
             "status": "PASS",
-            "ms": 373
+            "ms": 341
         },
         {
             "test": "OpsTest::testRestoreRoundTripIntoNewDatabase",
             "status": "PASS",
-            "ms": 862
+            "ms": 858
         },
         {
             "test": "OpsTest::testFailedRestoreLeavesTargetEmpty",
             "status": "PASS",
-            "ms": 886
+            "ms": 888
         },
         {
             "test": "OpsTest::testSchemaMismatchRefusedAndLegacyPlainNeedsFlag",
             "status": "PASS",
-            "ms": 865
+            "ms": 762
         },
         {
             "test": "OpsTest::testBackupCliRefusesWithoutProtectionAndWritesEncrypted",
             "status": "PASS",
-            "ms": 531
+            "ms": 521
         },
         {
             "test": "OpsTest::testUpgradeNeedsConfirmationProtectionAndWritesPreUpgradeBackup",
             "status": "PASS",
-            "ms": 425
+            "ms": 352
         },
         {
             "test": "OpsTest::testDestructiveOrModifiedMigrationsRefused",
             "status": "PASS",
-            "ms": 10
+            "ms": 7
         },
         {
             "test": "OpsTest::testFailedUpgradeThenRollbackWithRestoreMigrate",
             "status": "PASS",
-            "ms": 1117
+            "ms": 1047
         },
         {
             "test": "OpsTest::testPruneKeepsNewestBackups",
@@ -243,212 +243,212 @@
         {
             "test": "PermissionMatrixTest::testGeneratePermissionMatrix",
             "status": "PASS",
-            "ms": 5687
+            "ms": 5301
         },
         {
             "test": "RolesTest::testOnlyThreeRolesAndDriverIsNotARole",
             "status": "PASS",
-            "ms": 413
+            "ms": 342
         },
         {
             "test": "RolesTest::testManagerLimits",
             "status": "PASS",
-            "ms": 404
+            "ms": 374
         },
         {
             "test": "RolesTest::testManagerSiteScope",
             "status": "PASS",
-            "ms": 421
+            "ms": 453
         },
         {
             "test": "RolesTest::testStockReceiveSiteScope",
             "status": "PASS",
-            "ms": 972
+            "ms": 944
         },
         {
             "test": "RolesTest::testDriverLimits",
             "status": "PASS",
-            "ms": 399
+            "ms": 418
         },
         {
             "test": "RolesTest::testManagerCannotApproveOwnAssistedAttendance",
             "status": "PASS",
-            "ms": 365
+            "ms": 384
         },
         {
             "test": "RouteAuditTest::testEveryProtectedRouteRequiresAuth",
             "status": "PASS",
-            "ms": 6
+            "ms": 3
         },
         {
             "test": "RouteAuditTest::testLabourCannotReachStaffRoutes",
             "status": "PASS",
-            "ms": 342
+            "ms": 309
         },
         {
             "test": "StaffAdminTest::testLabourWithSmartphoneAndPinCanLogInAndSeesOnlyOwnData",
             "status": "PASS",
-            "ms": 424
+            "ms": 415
         },
         {
             "test": "StaffAdminTest::testNoPhoneLabourWithoutLoginWorksForAssistedAttendanceAndLedger",
             "status": "PASS",
-            "ms": 450
+            "ms": 486
         },
         {
             "test": "StaffAdminTest::testDriverIsRestrictedManagerNoPayrollOrSettings",
             "status": "PASS",
-            "ms": 392
+            "ms": 413
         },
         {
             "test": "StaffAdminTest::testManagerCannotCreateOrPromoteAndGets403Not500",
             "status": "PASS",
-            "ms": 331
+            "ms": 367
         },
         {
             "test": "StaffAdminTest::testDoubleSubmitAndDuplicatePhoneNeverDuplicate",
             "status": "PASS",
-            "ms": 416
+            "ms": 436
         },
         {
             "test": "StaffAdminTest::testCrossFirmIdsRefusedOnEveryStaffEndpoint",
             "status": "PASS",
-            "ms": 331
+            "ms": 359
         },
         {
             "test": "StaffAdminTest::testDeactivateSuspendsLoginRehireAndReactivate",
             "status": "PASS",
-            "ms": 440
+            "ms": 401
         },
         {
             "test": "StaffAdminTest::testRevokeDeviceEndsSessionAndNextPhoneBindsAfterwards",
             "status": "PASS",
-            "ms": 392
+            "ms": 400
         },
         {
             "test": "StaffAdminTest::testEditIsAuditedWithOldAndNewAndRateChangeIsProspective",
             "status": "PASS",
-            "ms": 154
+            "ms": 168
         },
         {
             "test": "StaffAdminTest::testTodayBoardShowsDutyPendingAndNotReported",
             "status": "PASS",
-            "ms": 306
+            "ms": 290
         },
         {
             "test": "StaffAdminTest::testBulkImportPreviewValidatesAndCommitIsAtomicIdempotentAndTenantScoped",
             "status": "PASS",
-            "ms": 562
+            "ms": 533
         },
         {
             "test": "TenantIsolationTest::testCrossTenantReadsBlocked",
             "status": "PASS",
-            "ms": 414
+            "ms": 398
         },
         {
             "test": "TenantIsolationTest::testCrossTenantReferenceIdsRefused",
             "status": "PASS",
-            "ms": 865
+            "ms": 830
         },
         {
             "test": "TenantIsolationTest::testLabourCannotSeeCoworkers",
             "status": "PASS",
-            "ms": 439
+            "ms": 434
         },
         {
             "test": "UnifiedLoginTest::testFirmIsFoundFromPhoneAndSecret",
             "status": "PASS",
-            "ms": 603
+            "ms": 589
         },
         {
             "test": "UnifiedLoginTest::testSamePhoneInTwoFirmsDifferentSecretsPicksTheRightFirm",
             "status": "PASS",
-            "ms": 588
+            "ms": 685
         },
         {
             "test": "UnifiedLoginTest::testSamePhoneAndSecretInTwoFirmsAsksToChooseOnlyThoseFirms",
             "status": "PASS",
-            "ms": 967
+            "ms": 983
         },
         {
             "test": "UnifiedLoginTest::testNoEnumerationAndLockoutWithoutFirmCode",
             "status": "PASS",
-            "ms": 1594
+            "ms": 1640
         },
         {
             "test": "UnifiedLoginTest::testInactiveAccountsAndSuspendedRulesUnchanged",
             "status": "PASS",
-            "ms": 460
+            "ms": 374
         },
         {
             "test": "UnifiedLoginTest::testPlatformOperatorLogoutRevokesToken",
             "status": "PASS",
-            "ms": 130
+            "ms": 99
         },
         {
             "test": "WorkflowTest::testConcurrentSitesAndPrefillPrefersAssignment",
             "status": "PASS",
-            "ms": 307
+            "ms": 305
         },
         {
             "test": "WorkflowTest::testSiteSwitchMidShiftPaysOneShift",
             "status": "PASS",
-            "ms": 320
+            "ms": 299
         },
         {
             "test": "WorkflowTest::testDoubleShiftAndIndividualRates",
             "status": "PASS",
-            "ms": 206
+            "ms": 249
         },
         {
             "test": "WorkflowTest::testAssistedAttendanceProvenance",
             "status": "PASS",
-            "ms": 436
+            "ms": 415
         },
         {
             "test": "WorkflowTest::testOffDutyStopsGpsAndHidesFromMap",
             "status": "PASS",
-            "ms": 315
+            "ms": 291
         },
         {
             "test": "WorkflowTest::testCronAutoOffDuty",
             "status": "PASS",
-            "ms": 9209
+            "ms": 7672
         },
         {
             "test": "WorkflowTest::testVoiceReportsGroupIntoOneCardWithConflict",
             "status": "PASS",
-            "ms": 658
+            "ms": 631
         },
         {
             "test": "WorkflowTest::testVoiceInjectionAndPaymentToOtherNeverActs",
             "status": "PASS",
-            "ms": 298
+            "ms": 284
         },
         {
             "test": "WorkflowTest::testAdvancePaymentLedgerAndCashbookOnce",
             "status": "PASS",
-            "ms": 448
+            "ms": 428
         },
         {
             "test": "WorkflowTest::testStockLifecycleReconciles",
             "status": "PASS",
-            "ms": 238
+            "ms": 213
         },
         {
             "test": "WorkflowTest::testFoodCountsSeparateAndIdempotent",
             "status": "PASS",
-            "ms": 155
+            "ms": 169
         },
         {
             "test": "WorkflowTest::testCompletionNeedsPhotoAndUploadIdempotent",
             "status": "PASS",
-            "ms": 364
+            "ms": 300
         },
         {
             "test": "WorkflowTest::testSiteClosureGate",
             "status": "PASS",
-            "ms": 427
+            "ms": 406
         }
     ]
 }
