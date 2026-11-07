@@ -92,19 +92,19 @@ final class App
         $r->get('/workers/matches', $auth(fn(Ctx $c, Request $q) => Workers::matches($c, $q->query)));
         $r->post('/workers', $auth(fn(Ctx $c, Request $q) => Workers::create($c, $q->body)));
         $r->post('/workers/quick-one-day', $auth(fn(Ctx $c, Request $q) => Workers::quickOneDay($c, $q->body)));
-        $r->post('/workers/{id}/rate', $auth(fn(Ctx $c, Request $q, array $p) => Payroll::setRate($c, $p['id'], V::int($q->body, 'rate_paise', 100, 10_000_000), V::date($q->body, 'effective_from'))));
+        $r->post('/workers/{id}/rate', $auth(function (Ctx $c, Request $q, array $p) { Perm::requireAdmin($c); return Payroll::setRate($c, $p['id'], V::int($q->body, 'rate_paise', 100, 10_000_000), V::date($q->body, 'effective_from')); })); // authorize before validating input
         $r->post('/workers/{id}/category', $auth(fn(Ctx $c, Request $q, array $p) => Workers::setCategory($c, $p['id'], $q->body)));
         $r->post('/workers/{id}/link-login', $auth(fn(Ctx $c, Request $q, array $p) => Workers::linkLogin($c, $p['id'], $q->body)));
         $r->get('/workers/{id}/ledger', $auth(function (Ctx $c, Request $q, array $p) { if (!$c->isAdmin() && !Perm::has($c, 'payroll.view')) throw HttpError::forbidden('payroll_view'); \Lighthouse\Core\Repo::must('workers', $c->tid(), $p['id']); return ['balance' => Payroll::balance($c->tid(), $p['id']), 'days' => Payroll::earningStatuses($c->tid(), $p['id'])]; }));
         $r->post('/staff', $auth(fn(Ctx $c, Request $q) => Workers::createStaff($c, $q->body)));
         $r->post('/users/{id}/capabilities', $auth(fn(Ctx $c, Request $q, array $p) => Workers::setCapabilities($c, $p['id'], $q->body)));
         $r->get('/admin/devices', $auth(fn(Ctx $c) => AuthService::pendingDevices($c)));
-        $r->post('/admin/devices/{id}/decide', $auth(fn(Ctx $c, Request $q, array $p) => AuthService::decideDevice($c, $p['id'], V::enum($q->body, 'decision', ['approve', 'reject']), V::str($q->body, 'reason', 255, false))));
+        $r->post('/admin/devices/{id}/decide', $auth(function (Ctx $c, Request $q, array $p) { Perm::requireAdmin($c); return AuthService::decideDevice($c, $p['id'], V::enum($q->body, 'decision', ['approve', 'reject']), V::str($q->body, 'reason', 255, false)); }));
         // payroll + advances
         $r->get('/advances', $auth(function (Ctx $c, Request $q) { Perm::requireAdmin($c); return ['advance_requests' => array_map([Payroll::class, 'publicAdvance'], Db::get()->all('SELECT * FROM advance_requests WHERE tenant_id = ? AND status = ? ORDER BY created_at', [$c->tid(), $q->query['status'] ?? 'REQUESTED']))]; }));
         $r->post('/advances/{id}/decide', $auth(fn(Ctx $c, Request $q, array $p) => Payroll::decideAdvance($c, $p['id'], $q->body)));
         $r->post('/advances/pay', $idem('advance_pay', fn(Ctx $c, Request $q, array $p, string $k) => Payroll::payAdvance($c, $q->body, $k)));
-        $r->get('/payroll/preview', $auth(fn(Ctx $c, Request $q) => Payroll::preview($c, V::uuid($q->query, 'worker_id'), V::int($q->query, 'apply_advance_paise', 0, null, false) ?? 0, V::int($q->query, 'pay_paise', 0, null, false) ?? 0)));
+        $r->get('/payroll/preview', $auth(fn(Ctx $c, Request $q) => (!$c->isAdmin() && !Perm::has($c, 'payroll.view') ? throw HttpError::forbidden('payroll_view') : null) ?? Payroll::preview($c, V::uuid($q->query, 'worker_id'), V::int($q->query, 'apply_advance_paise', 0, null, false) ?? 0, V::int($q->query, 'pay_paise', 0, null, false) ?? 0)));
         $r->post('/payroll/settle', $idem('settle', fn(Ctx $c, Request $q, array $p, string $k) => Payroll::settle($c, $q->body, $k)));
         // finance
         $r->post('/finance/entries/{id}/reverse', $idem('reverse', fn(Ctx $c, Request $q, array $p) => Finance::reverse($c, $p['id'], $q->body)));

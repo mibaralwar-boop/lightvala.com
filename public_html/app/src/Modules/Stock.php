@@ -57,6 +57,7 @@ final class Stock
     /** Post one movement. Called inside Idempotency::run (transaction). */
     public static function move(Ctx $c, array $b, string $idemKey): array
     {
+        Perm::requireStaff($c); // labour never moves stock (reports are suggestions); authorize before validating input
         $kind = V::enum($b, 'kind', array_keys(self::RULES));
         [$fromKinds, $toKinds, $auth] = self::RULES[$kind];
         if ($auth === 'admin') Perm::requireAdmin($c); else if (!$c->isAdmin()) Perm::require($c, $auth);

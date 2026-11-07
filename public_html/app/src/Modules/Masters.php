@@ -88,6 +88,7 @@ final class Masters
 
     public static function setSiteStatus(Ctx $c, string $id, array $b): array
     {
+        self::canManageEvents($c); // authorize before validating input (CLOSED/CANCELLED additionally Admin-only below)
         $to = V::enum($b, 'status', array_merge(self::SITE_FLOW, ['CANCELLED']));
         $site = Repo::must('event_sites', $c->tid(), $id, true);
         if ($to === 'CLOSED' || $to === 'CANCELLED') Perm::requireAdmin($c); else { self::canManageEvents($c); Perm::requireSite($c, $id); }

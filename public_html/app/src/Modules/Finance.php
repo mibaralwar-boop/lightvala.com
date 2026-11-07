@@ -54,6 +54,7 @@ final class Finance
 
     public static function reverse(Ctx $c, string $entryId, array $b): array
     {
+        Perm::requireAdmin($c); // authorize before validating input
         return Payroll::reverseSettlementEntry($c, $entryId, V::str($b, 'reason', 255));
     }
 
