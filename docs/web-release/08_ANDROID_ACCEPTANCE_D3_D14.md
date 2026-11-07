@@ -52,3 +52,13 @@
 
 ## Reporting
 Send results as a table (check, phone, Android version, PASS/FAIL, note or screenshot). Never send PINs, passwords or tokens. Claude records them here and fixes failures on staging first.
+
+## Owner's test Admin on staging (2026-11-07 ~09:45 UTC)
+- **Why:** the owner tried the production login (firm `lightvala`) on `staging.lightvala.com` and in the staging APK. Staging has a separate DB with no `lightvala` firm, so "गलत है" was expected; nothing is wrong with the app.
+- **What was done:** at the owner's request, an extra **Admin** account for mobile 9261044484 was added to the **staging** firm `lh-staging`, in the staging DB only.
+  - Created with `Setup::addUser` and audited.
+  - `must_change_secret=1`.
+  - Production was not touched.
+- **Password:** only in the protected file `public_html/staging-lightvala/app/config/staging_owner_admin.php` (mode 600, HTTP 403).
+- **Verified:** staging web login HTTP 200, role ADMIN, firm `lh-staging`, forced change; `/me` 200.
+- **Note:** the Android app is for **Labour** (PIN). Admin/Manager work happens on the website.
