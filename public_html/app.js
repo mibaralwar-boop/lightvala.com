@@ -9,7 +9,7 @@ async function detectApi() {
   }
   return null;
 }
-const S = { token: sessionStorage.getItem('lh_token'), user: null, lang: localStorage.getItem('lh_lang') || 'hi', dict: {}, route: location.hash.slice(1) || 'home', timers: [] };
+const S = { token: sessionStorage.getItem('lh_token'), ptoken: sessionStorage.getItem('lh_ptoken'), user: null, lang: localStorage.getItem('lh_lang') || 'hi', dict: {}, route: location.hash.slice(1) || 'home', timers: [] };
 
 // ---------------------------------------------------------------- helpers
 function h(tag, attrs, ...kids) {
@@ -54,30 +54,55 @@ function langSwitch() { return h('div', { class: 'lang' }, ...['hi', 'en'].map(l
 function field(label, input) { return h('div', {}, h('label', {}, label), input); }
 
 // ---------------------------------------------------------------- login (password — no OTP)
+// ONE login for everybody on lightvala.com: mobile number (+ password/PIN) for firm users, e-mail for the SaaS operator.
+// Firm, role and permissions come from the account; nobody chooses a role. The firm is asked only if the same
+// mobile + password opens accounts in more than one firm (server answers 409 choose_firm with just those firms).
 function loginView() {
   const plain = { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }; // phone keyboards must not change what is typed
-  const firm = h('input', { value: localStorage.getItem('lh_firm') || '', autocomplete: 'organization', 'aria-label': t('firmCode'), ...plain });
-  const phone = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', 'aria-label': t('phone') });
+  const id = h('input', { type: 'text', inputmode: 'tel', autocomplete: 'username', 'aria-label': t('phoneOrEmail'), ...plain });
+  id.addEventListener('input', () => { id.inputMode = /[a-z@]/i.test(id.value) ? 'email' : 'tel'; });
   const pw = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': t('password'), ...plain });
   const eye = h('button', { type: 'button', class: 'show-pw', 'aria-pressed': 'false', onclick: () => {
     const show = pw.type === 'password'; pw.type = show ? 'text' : 'password';
     eye.textContent = t(show ? 'hidePassword' : 'showPassword'); eye.setAttribute('aria-pressed', String(show)); pw.focus();
   } }, t('showPassword'));
-  const msg = h('div');
-  const go = async () => {
+  const msg = h('div'), chooser = h('div');
+  const go = async (firm) => {
     msg.replaceChildren();
+    const ident = id.value.trim();
     try {
-      const d = await api('/auth/login', { method: 'POST', body: { firm: firm.value.trim(), phone: phone.value, secret: pw.value, client: 'web' } });
-      S.token = d.token; S.user = d.user; sessionStorage.setItem('lh_token', d.token); localStorage.setItem('lh_firm', firm.value.trim());
+      if (ident.includes('@')) {
+        const d = await api('/platform/login', { method: 'POST', body: { email: ident, password: pw.value } });
+        S.ptoken = d.token; sessionStorage.setItem('lh_ptoken', d.token); location.hash = 'platform'; S.route = 'platform'; render(); return;
+      }
+      const body = { phone: ident, secret: pw.value, client: 'web' };
+      if (firm) body.firm = firm;
+      const d = await api('/auth/login', { method: 'POST', body });
+      S.token = d.token; S.user = d.user; sessionStorage.setItem('lh_token', d.token);
       if (d.user.lang && d.user.lang !== S.lang) await loadLang(d.user.lang);
-      render();
-    } catch (e) { msg.append(errBox(e)); }
+      location.hash = 'home'; S.route = 'home'; render();
+    } catch (e) {
+      if (e.code === 'choose_firm') {
+        chooser.replaceChildren(h('p', { class: 'muted', style: 'margin-top:12px' }, e.message),
+          ...(e.data?.firms || []).map(f => h('button', { class: 'btn-light choose-firm', style: 'width:100%;margin-top:8px', onclick: () => go(f.slug) }, (S.lang === 'hi' ? f.name_hi : f.name_en) || f.slug)));
+        return;
+      }
+      if (e.code === 'labour_use_mobile_app') { S.labourInfo = true; render(); return; }
+      msg.append(errBox(e));
+    }
   };
   pw.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
   return h('div', { class: 'login' },
     h('div', { class: 'row' }, h('div', { class: 'mark' }, 'L'), h('h1', {}, t('appName')), h('div', { class: 'right' }, langSwitch())),
-    h('div', { class: 'card', style: 'margin-top:18px' }, field(t('firmCode'), firm), field(t('phone'), phone), field(t('password'), h('div', { class: 'pw-row' }, pw, eye)),
-      h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: go }, t('verify')), msg));
+    h('div', { class: 'card', style: 'margin-top:18px' }, field(t('phoneOrEmail'), id), field(t('passwordOrPin'), h('div', { class: 'pw-row' }, pw, eye)),
+      h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: () => go() }, t('verify')), chooser, msg));
+}
+// Labour work happens in the Android app (device-bound, voice-first). The website explains that instead of an error.
+function labourInfoView() {
+  return h('div', { class: 'login' },
+    h('div', { class: 'row' }, h('div', { class: 'mark' }, 'L'), h('h1', {}, t('appName')), h('div', { class: 'right' }, langSwitch())),
+    h('div', { class: 'card labour-info', style: 'margin-top:18px' }, h('h2', {}, t('labourAppTitle')), h('p', {}, t('labourAppBody')),
+      h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: () => { S.labourInfo = false; render(); } }, t('back'))));
 }
 function changeSecretView() {
   const plain = { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' };
@@ -105,7 +130,7 @@ function shell(content, title, actions) {
     h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
       h('nav', { class: 'nav', 'aria-label': 'main' }, ...NAV.filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
       h('div', { style: 'margin-top:18px;padding:0 8px' }, h('div', { class: 'muted', style: 'color:#bfe6dc' }, S.user?.name + ' · ' + S.user?.role), h('button', { class: 'btn-light btn-sm', style: 'margin-top:8px', onclick: logout }, t('logout')))),
-    h('main', { class: 'main' }, h('div', { class: 'top' }, h('h1', {}, title), h('div', { class: 'row' }, actions || null, langSwitch())), content));
+    h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : ''))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
 }
 
 // ---------------------------------------------------------------- views
@@ -483,6 +508,48 @@ async function settingsView() {
 }
 
 // ---------------------------------------------------------------- router
+// ---------------------------------------------------------------- SaaS platform console (same website, separate operator login)
+async function papi(path, opts = {}) {
+  const headers = { Accept: 'application/json', Authorization: 'Bearer ' + S.ptoken };
+  if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+  if ((opts.method || 'GET') === 'POST') headers['Idempotency-Key'] = idem();
+  const r = await fetch(API + path, { method: opts.method || 'GET', headers, body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined });
+  let j = {}; try { j = await r.json(); } catch (_) {}
+  if (r.status === 401) { platformLogout(false); throw new Error(t('login')); }
+  if (!r.ok || j.ok === false) { const e = new Error((S.lang === 'hi' ? j.error?.message_hi : j.error?.message_en) || ('HTTP ' + r.status)); e.code = j.error?.code; throw e; }
+  return j.data;
+}
+function platformLogout(callServer = true) {
+  if (callServer && S.ptoken) fetch(API + '/platform/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + S.ptoken, 'Idempotency-Key': idem() } }).catch(() => {});
+  S.ptoken = null; sessionStorage.removeItem('lh_ptoken'); location.hash = 'home'; S.route = 'home'; render();
+}
+async function platformView() {
+  const d = await papi('/platform/tenants');
+  const msg = h('div');
+  const inp = (k, a = {}) => h('input', { name: k, autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', ...a });
+  const f = { slug: inp('slug', { placeholder: 'my-firm' }), name_hi: inp('name_hi'), name_en: inp('name_en'), admin_name: inp('admin_name'), admin_phone: inp('admin_phone', { type: 'tel', inputmode: 'numeric' }), admin_password: inp('admin_password', { type: 'password', autocomplete: 'new-password' }), trial_days: inp('trial_days', { type: 'number', min: '0', max: '365', value: '0' }) };
+  const create = async () => {
+    msg.replaceChildren();
+    try {
+      const body = Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value.trim()]));
+      body.trial_days = parseInt(body.trial_days || '0', 10) || 0;
+      await papi('/platform/tenants', { method: 'POST', body }); toast(t('saved')); render();
+    } catch (e) { msg.append(errBox(e)); }
+  };
+  const setStatus = async (id, status) => { try { await papi(`/platform/tenants/${id}/status`, { method: 'POST', body: { status } }); toast(t('saved')); render(); } catch (e) { toast(e.message); } };
+  const rows = d.tenants.map(x => h('tr', {}, h('td', {}, x.slug), h('td', {}, (S.lang === 'hi' ? x.name_hi : x.name_en) || x.name_en), h('td', {}, h('span', { class: 'pill ' + (x.status === 'ACTIVE' ? 'p-green' : 'p-orange') }, x.status)),
+    h('td', {}, x.plan || '—'), h('td', {}, x.service_expires_at ? fmtTime(x.service_expires_at) : '—'), h('td', {}, String(x.users)),
+    h('td', {}, x.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', onclick: () => { if (confirm(t('confirmSuspend'))) setStatus(x.id, 'SUSPENDED'); } }, t('suspend')) : h('button', { class: 'btn-sm', onclick: () => setStatus(x.id, 'ACTIVE') }, t('activate')))));
+  return h('div', { class: 'platform' },
+    h('div', { class: 'top' }, h('h1', {}, t('platformConsole')), h('div', { class: 'row' }, langSwitch(), h('button', { class: 'btn-light btn-sm', onclick: () => platformLogout() }, t('logout')))),
+    h('p', { class: 'muted' }, t('platformNote')),
+    h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...['firmCode', 'firmName', 'status', 'plan', 'expires', 'users', ''].map(k => h('th', {}, k ? t(k) : '')))), h('tbody', {}, ...rows))),
+    h('h2', {}, t('newFirm')),
+    h('div', { class: 'card grid g2' }, field(t('firmCode'), f.slug), field(t('trialDays'), f.trial_days), field(t('firmNameHi'), f.name_hi), field(t('firmNameEn'), f.name_en),
+      field(t('adminName'), f.admin_name), field(t('phone'), f.admin_phone), field(t('adminFirstPassword'), f.admin_password),
+      h('div', {}, h('button', { class: 'btn', style: 'width:100%;margin-top:22px', onclick: create }, t('createFirm')), msg)));
+}
+
 const VIEWS = { home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView };
 async function render() {
   clearTimers();
@@ -491,11 +558,15 @@ async function render() {
   if (!S.apiChecked) { const hlth = await detectApi(); S.apiChecked = true; S.notInstalled = hlth?.error?.code === 'not_installed'; S.apiDown = !hlth; }
   if (S.notInstalled) { app.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, h('h1', {}, t('appName')), h('p', {}, t('notInstalled')), h('a', { href: '/install/' }, '/install/')))); return; }
   if (S.apiDown) { app.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, h('p', { class: 'err' }, t('apiDown'))))); return; }
-  if (!S.token) { app.replaceChildren(loginView()); return; }
+  if (S.ptoken) { try { app.replaceChildren(await platformView()); } catch (e) { app.replaceChildren(h('div', { class: 'login' }, errBox(e))); } return; }
+  if (!S.token) { app.replaceChildren(S.labourInfo ? labourInfoView() : loginView()); return; }
   try {
     if (!S.user) { const me = await api('/me'); S.user = me.user; S.readOnly = me.read_only; }
     if (S.user.must_change_secret) { app.replaceChildren(changeSecretView()); return; }
-    const v = VIEWS[S.route] || homeView;
+    // only pages this account may use; anything else (old bookmark, typed URL) goes to its own dashboard
+    const nav = NAV.find(n => n[0] === S.route);
+    if (!VIEWS[S.route] || (nav && !nav[3]())) { S.route = 'home'; if (location.hash !== '#home') history.replaceState(null, '', '#home'); }
+    const v = VIEWS[S.route];
     const node = await v();
     if (S.readOnly) node.querySelector('main')?.prepend(h('div', { class: 'warn', style: 'margin-bottom:12px' }, t('readOnly')));
     app.replaceChildren(node);

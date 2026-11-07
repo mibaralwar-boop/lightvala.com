@@ -28,6 +28,13 @@ final class Platform
         return $s['platform_admin_id'];
     }
 
+    public static function logout(Request $r): array
+    {
+        self::guard($r);
+        Db::get()->exec('UPDATE platform_sessions SET revoked_at = ? WHERE token_hash = ?', [Clock::nowSql(), Util::sha((string)$r->bearer())]);
+        return ['logged_out' => true];
+    }
+
     public static function createTenant(string $pa, array $b): array
     {
         $slug = V::str($b, 'slug', 60);
@@ -54,7 +61,7 @@ final class Platform
 
     public static function listTenants(): array
     {
-        return ['tenants' => Db::get()->all('SELECT t.id, t.slug, t.name_en, t.status, t.trial_ends_at, t.service_expires_at, p.code AS plan, (SELECT COUNT(*) FROM users u WHERE u.tenant_id = t.id) AS users FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id ORDER BY t.created_at')];
+        return ['tenants' => Db::get()->all('SELECT t.id, t.slug, t.name_hi, t.name_en, t.status, t.trial_ends_at, t.service_expires_at, p.code AS plan, (SELECT COUNT(*) FROM users u WHERE u.tenant_id = t.id) AS users FROM tenants t LEFT JOIN plans p ON p.id = t.plan_id ORDER BY t.created_at')];
     }
 
     public static function upsertPlan(string $pa, array $b): array

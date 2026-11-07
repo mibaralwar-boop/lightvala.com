@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../config.dart';
 import '../core/api.dart';
 import '../core/app_scope.dart';
 import '../widgets/common.dart';
@@ -13,32 +12,38 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _firm = TextEditingController();
   final _phone = TextEditingController();
   final _pin = TextEditingController();
   String? _msg;
   bool _busy = false;
+  bool _show = false;
+  /// Only when the same mobile + PIN/password opens accounts in several firms (server: 409 choose_firm).
+  List<Map<String, dynamic>> _firms = const [];
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final sv = AppScope.of(context);
-    if (_firm.text.isEmpty) _firm.text = sv.session.firm.isNotEmpty ? sv.session.firm : AppConfig.defaultFirm;
-  }
-
-  Future<void> _login() async {
+  /// One login for everybody: mobile + PIN/password. Firm, role and permissions come from the account (lightvala.com).
+  Future<void> _login([String? firm]) async {
     final sv = AppScope.of(context);
     setState(() { _busy = true; _msg = null; });
     try {
       final d = await sv.api.post('/auth/login', {
-        'firm': _firm.text.trim(), 'phone': _phone.text.trim(), 'secret': _pin.text, 'client': 'mobile',
+        'firm': ?firm,
+        'phone': _phone.text.trim(), 'secret': _pin.text, 'client': 'mobile',
         'install_id': sv.session.installId, 'device_label': 'Android',
       });
-      await sv.session.save(d['token'] as String, (d['user'] as Map).cast<String, dynamic>(), _firm.text.trim());
-      sv.lang.value = (d['user']['lang'] as String?) ?? 'hi';
+      final user = (d['user'] as Map).cast<String, dynamic>();
+      await sv.session.save(d['token'] as String, user, ((user['firm'] as Map?)?['slug'] as String?) ?? firm ?? '');
+      sv.lang.value = (user['lang'] as String?) ?? 'hi';
       sv.authChanged.changed();
     } on ApiError catch (e) {
-      setState(() => _msg = e.code == 'device_change_pending' ? sv.s.t('devicePending') : e.message(sv.lang.value));
+      setState(() {
+        if (e.code == 'choose_firm') {
+          _firms = ((e.extra['firms'] as List?) ?? const []).map((f) => (f as Map).cast<String, dynamic>()).toList();
+          _msg = null;
+        } else {
+          _firms = const [];
+          _msg = e.code == 'device_change_pending' ? sv.s.t('devicePending') : e.message(sv.lang.value);
+        }
+      });
     } catch (e) {
       setState(() => _msg = errText(context, e));
     } finally {
@@ -48,7 +53,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = AppScope.of(context).s;
+    final sv = AppScope.of(context);
+    final s = sv.s;
+    final hi = sv.lang.value == 'hi';
     return Scaffold(
       body: SafeArea(child: ListView(padding: const EdgeInsets.all(20), children: [
         const SizedBox(height: 24),
@@ -59,11 +66,20 @@ class _LoginScreenState extends State<LoginScreen> {
           Text(s.t('appName'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
         ]),
         const SizedBox(height: 28),
-        TextField(controller: _firm, decoration: InputDecoration(labelText: s.t('firm')), key: const Key('firm')),
-        TextField(controller: _phone, decoration: InputDecoration(labelText: s.t('phone')), keyboardType: TextInputType.phone, key: const Key('phone')),
-        TextField(controller: _pin, decoration: InputDecoration(labelText: s.t('pin')), obscureText: true, keyboardType: TextInputType.visiblePassword, key: const Key('pin'), onSubmitted: (_) => _login()),
+        TextField(controller: _phone, decoration: InputDecoration(labelText: s.t('phone')), keyboardType: TextInputType.phone, key: const Key('phone'),
+            onChanged: (_) { if (_firms.isNotEmpty) setState(() => _firms = const []); }),
+        TextField(controller: _pin, obscureText: !_show, autocorrect: false, enableSuggestions: false, keyboardType: TextInputType.visiblePassword, key: const Key('pin'),
+            decoration: InputDecoration(labelText: s.t('pin'), suffixIcon: IconButton(key: const Key('showPin'), tooltip: s.t(_show ? 'hide' : 'show'),
+                icon: Icon(_show ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _show = !_show))),
+            onSubmitted: (_) => _login()),
         const SizedBox(height: 20),
-        FilledButton(onPressed: _busy ? null : _login, key: const Key('loginBtn'), child: Text(s.t('login'))),
+        FilledButton(onPressed: _busy ? null : () => _login(), key: const Key('loginBtn'), child: Text(s.t('login'))),
+        if (_firms.isNotEmpty) ...[
+          Padding(padding: const EdgeInsets.only(top: 18, bottom: 6), child: Text(s.t('chooseFirm'), key: const Key('chooseFirmMsg'), style: const TextStyle(fontSize: 17))),
+          for (final f in _firms)
+            Padding(padding: const EdgeInsets.only(top: 8), child: OutlinedButton(key: Key('firm_${f['slug']}'), onPressed: _busy ? null : () => _login(f['slug'] as String),
+                child: Text(((hi ? f['name_hi'] : f['name_en']) ?? f['slug']).toString(), style: const TextStyle(fontSize: 18)))),
+        ],
         if (_msg != null) Padding(padding: const EdgeInsets.only(top: 16), child: Text(_msg!, key: const Key('loginMsg'), style: const TextStyle(color: Colors.red, fontSize: 17))),
       ])),
     );

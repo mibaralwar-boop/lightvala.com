@@ -3,9 +3,12 @@ const Map<String, List<String>> _s = {
   // key: [hi, en]
   'appName': ['लाइटहाउस', 'Lighthouse'],
   'firm': ['फर्म कोड', 'Firm code'],
+  'chooseFirm': ['यह नंबर एक से ज़्यादा फर्म में है। अपनी फर्म चुनें:', 'This number is in more than one firm. Choose yours:'],
   'phone': ['मोबाइल नंबर', 'Mobile number'],
   'pin': ['PIN / पासवर्ड', 'PIN / password'],
   'login': ['लॉगिन', 'Login'],
+  'show': ['दिखाएँ', 'Show'],
+  'hide': ['छिपाएँ', 'Hide'],
   'logout': ['लॉग आउट', 'Log out'],
   'devicePending': ['नया फोन है। एडमिन की मंज़ूरी के बाद ही लॉगिन होगा।', 'New phone. You can log in after the Admin approves it.'],
   'changePin': ['नया PIN / पासवर्ड बनाएँ', 'Set a new PIN / password'],

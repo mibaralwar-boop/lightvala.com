@@ -153,6 +153,7 @@ final class App
         $r->post('/admin/ai', $auth(fn(Ctx $c, Request $q) => AiGateway::configure($c, $q->body)));
         // platform control plane
         $r->post('/platform/login', fn(Request $q) => Platform::login($q));
+        $r->post('/platform/logout', fn(Request $q) => Platform::logout($q));
         $r->get('/platform/tenants', $plat(fn() => Platform::listTenants()));
         $r->post('/platform/tenants', $plat(fn(string $pa, Request $q) => Platform::createTenant($pa, $q->body)));
         $r->post('/platform/tenants/{id}/status', $plat(fn(string $pa, Request $q, array $p) => Platform::setStatus($pa, $p['id'], $q->body)));

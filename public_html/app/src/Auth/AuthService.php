@@ -18,6 +18,7 @@ final class AuthService
 
     public const MAX_FAILED = 8;          // then the account is locked for LOCK_MINUTES
     public const LOCK_MINUTES = 15;
+    public const MAX_FIRMS_PER_PHONE = 10; // a phone may work for several firms; firm-less login checks at most this many
     private static ?string $dummy = null;
     /** A real hash, so password_verify costs the same for unknown users (no timing-based enumeration). */
     private static function dummyHash(): string { return self::$dummy ??= password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT); }
@@ -45,30 +46,23 @@ final class AuthService
     public static function login(Request $r): array
     {
         $b = $r->body;
-        $slug = V::str($b, 'firm', 60);
+        // Firm code is OPTIONAL: one website, one login. Without it the firm is found from the mobile number + secret.
+        $slug = strtolower((string)V::str($b, 'firm', 60, false));
         $phone = self::normalizePhone(V::str($b, 'phone', 20));
         $secret = (string)V::str($b, 'secret', 200);
         $client = V::enum($b, 'client', ['mobile', 'web']);
         RateLimit::hit('login:ip:' . $r->ip, 40, 900);
-        RateLimit::hit('login:acct:' . strtolower($slug) . ':' . $phone, 20, 900);
-        $fail = fn() => new HttpError(401, 'login_failed', 'फर्म कोड, मोबाइल या पासवर्ड/PIN गलत है।', 'Invalid firm, phone or password/PIN');
-        $tenant = Db::get()->one('SELECT * FROM tenants WHERE slug = ?', [strtolower($slug)]);
-        $user = $tenant ? Db::get()->one("SELECT * FROM users WHERE tenant_id = ? AND phone = ? AND status = 'ACTIVE'", [$tenant['id'], $phone]) : null;
-        if (!$user || empty($user['secret_hash'])) { password_verify($secret, self::dummyHash()); throw $fail(); }
-        if ($user['locked_until'] !== null && Clock::parse($user['locked_until']) > Clock::now()) {
-            password_verify($secret, self::dummyHash());
-            throw new HttpError(423, 'account_locked', 'बहुत बार गलत कोशिश हुई। ' . self::LOCK_MINUTES . ' मिनट बाद फिर करें या एडमिन से PIN/पासवर्ड रीसेट करवाएँ।', 'Account temporarily locked');
-        }
-        if (!password_verify($secret, $user['secret_hash'])) {
-            $n = (int)$user['failed_logins'] + 1;
-            $lock = $n >= self::MAX_FAILED ? Clock::sql(Clock::now()->modify('+' . self::LOCK_MINUTES . ' minutes')) : null;
-            Db::get()->exec('UPDATE users SET failed_logins = ?, locked_until = COALESCE(?, locked_until) WHERE id = ?', [$n, $lock, $user['id']]);
-            Audit::log($tenant['id'], $user['id'], $lock ? 'login.locked' : 'login.failed', 'user', $user['id'], ['client' => $client], $r->ip);
-            throw $fail();
-        }
-        if (password_needs_rehash($user['secret_hash'], PASSWORD_DEFAULT)) Db::get()->exec('UPDATE users SET secret_hash = ? WHERE id = ?', [self::hashSecret($secret), $user['id']]);
-        Db::get()->exec('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [$user['id']]);
-        $user = Db::get()->one('SELECT * FROM users WHERE id = ?', [$user['id']]);
+        RateLimit::hit('login:acct:' . ($slug !== '' ? $slug : '*') . ':' . $phone, 20, 900);
+        if ($slug !== '') RateLimit::hit('login:acct:*:' . $phone, 20, 900); // one budget per phone across both forms
+        $db = Db::get();
+        $candidates = $slug !== ''
+            ? $db->all("SELECT u.* FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE t.slug = ? AND u.phone = ? AND u.status = 'ACTIVE'", [$slug, $phone])
+            : $db->all("SELECT u.* FROM users u JOIN tenants t ON t.id = u.tenant_id WHERE u.phone = ? AND u.status = 'ACTIVE' ORDER BY t.created_at LIMIT " . self::MAX_FIRMS_PER_PHONE, [$phone]);
+        [$tenant, $user] = self::verifyCandidates($candidates, $secret, $client, $r->ip);
+        if ($tenant['status'] !== 'ACTIVE') throw new HttpError(402, 'firm_suspended', 'फर्म की सेवा बंद है। एडमिन से संपर्क करें।', 'Firm suspended'); // no session for a suspended firm
+        if (password_needs_rehash($user['secret_hash'], PASSWORD_DEFAULT)) $db->exec('UPDATE users SET secret_hash = ? WHERE id = ?', [self::hashSecret($secret), $user['id']]);
+        $db->exec('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [$user['id']]);
+        $user = $db->one('SELECT * FROM users WHERE id = ?', [$user['id']]);
         return Db::get()->tx(function (Db $db) use ($tenant, $user, $client, $b, $r) {
             if ($client === 'web') {
                 if ($user['role'] === 'LABOUR') throw HttpError::forbidden('labour_use_mobile_app');
@@ -99,6 +93,46 @@ final class AuthService
             $db->pdo->commit(); $db->pdo->beginTransaction(); // keep the pending request, then refuse
             throw new HttpError(403, 'device_change_pending', 'नया फोन है। एडमिन की मंज़ूरी के बाद ही लॉगिन होगा।', 'New device needs Admin approval', ['request_id' => $reqId]);
         });
+    }
+
+    /**
+     * Picks the ONE account (among the phone's active accounts, optionally narrowed to one firm) whose secret matches.
+     * - none known / none match: the same generic 401 (no enumeration); every unlocked candidate counts one failure
+     * - all candidates locked: 423 (a locked account's secret is never checked, so lockout cannot be probed)
+     * - several firms match the same phone + secret: 409 choose_firm with only those firms; no session
+     * @return array{0: array, 1: array} [tenant row, user row]
+     */
+    private static function verifyCandidates(array $cands, string $secret, string $client, ?string $ip): array
+    {
+        $fail = fn() => new HttpError(401, 'login_failed', 'मोबाइल नंबर या पासवर्ड/PIN गलत है।', 'Invalid phone or password/PIN');
+        $db = Db::get();
+        $cands = array_values(array_filter($cands, fn($u) => !empty($u['secret_hash'])));
+        if (!$cands) { password_verify($secret, self::dummyHash()); throw $fail(); }
+        $now = Clock::now();
+        $open = array_values(array_filter($cands, fn($u) => $u['locked_until'] === null || Clock::parse($u['locked_until']) <= $now));
+        if (!$open) {
+            password_verify($secret, self::dummyHash());
+            throw new HttpError(423, 'account_locked', 'बहुत बार गलत कोशिश हुई। ' . self::LOCK_MINUTES . ' मिनट बाद फिर करें या एडमिन से PIN/पासवर्ड रीसेट करवाएँ।', 'Account temporarily locked');
+        }
+        $match = array_values(array_filter($open, fn($u) => password_verify($secret, $u['secret_hash'])));
+        if (!$match) {
+            foreach ($open as $u) {
+                $n = (int)$u['failed_logins'] + 1;
+                $lock = $n >= self::MAX_FAILED ? Clock::sql(Clock::now()->modify('+' . self::LOCK_MINUTES . ' minutes')) : null;
+                $db->exec('UPDATE users SET failed_logins = ?, locked_until = COALESCE(?, locked_until) WHERE id = ?', [$n, $lock, $u['id']]);
+                Audit::log($u['tenant_id'], $u['id'], $lock ? 'login.locked' : 'login.failed', 'user', $u['id'], ['client' => $client], $ip);
+            }
+            throw $fail();
+        }
+        if (count($match) > 1) {
+            $firms = [];
+            foreach ($match as $u) {
+                $t = $db->one('SELECT slug, name_hi, name_en FROM tenants WHERE id = ?', [$u['tenant_id']]);
+                $firms[] = ['slug' => $t['slug'], 'name_hi' => $t['name_hi'], 'name_en' => $t['name_en']];
+            }
+            throw new HttpError(409, 'choose_firm', 'यह नंबर एक से ज़्यादा फर्म में है। अपनी फर्म चुनें।', 'This number belongs to more than one firm: choose yours', ['firms' => $firms]);
+        }
+        return [$db->one('SELECT * FROM tenants WHERE id = ?', [$match[0]['tenant_id']]), $match[0]];
     }
 
     /** Admin sets / resets a user's password or PIN. Revokes that user's sessions. Managers cannot do this. */

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -18,6 +19,8 @@ import 'widgets/common.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A shipped (release) app must talk to the single production platform; test servers are for debug builds only.
+  if (kReleaseMode && AppConfig.apiBase != AppConfig.productionApi) throw StateError('Release builds must use ${AppConfig.productionApi}');
   final kv = DeviceSecureKV();
   final session = Session(kv);
   await session.load();

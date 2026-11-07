@@ -1,0 +1,287 @@
+{
+    "apache": "Server version: Apache/2.4.58 (Ubuntu)\nServer built:   2026-10-08T19:58:01",
+    "mariadb": "10.11.14-MariaDB-0ubuntu0.24.04.1",
+    "php_sapi": "apache2handler",
+    "base": "https://lh.test",
+    "ran_at": "2026-11-07T12:22:44+00:00",
+    "total": 55,
+    "pass": 55,
+    "fail": 0,
+    "results": [
+        {
+            "check": "API answers 503 not_installed before setup",
+            "status": "PASS",
+            "detail": "503"
+        },
+        {
+            "check": "installer shows setup-token page",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "installer sends nonce CSP + no-store",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "token file created with mode 0600",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "setup token file not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "wrong token refused",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "POST without CSRF refused",
+            "status": "PASS",
+            "detail": "400"
+        },
+        {
+            "check": "correct token → environment OK → protection step",
+            "status": "PASS",
+            "detail": "Protection check · Lighthouse setupbody{font-family:\"Noto Sans Devanagari\",system-ui,sans-serif;background:#f4f7f8;colo"
+        },
+        {
+            "check": "protection check PASS on Apache (server-side probes)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "no probe sentinel files left behind",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "database saved, password not echoed",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "config.php mode 0600",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "config.php not readable over HTTP",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "migrations applied on MariaDB",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "54 tables created",
+            "status": "PASS",
+            "detail": "54"
+        },
+        {
+            "check": "first admin created, installer locked",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "setup token deleted",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "lock file written",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "installer GET locked (403)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "installer POST locked (403)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "still locked after deleting lock file (DB row)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "29 private paths blocked (incl. case/encoding tricks)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "dashboard served",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "CSP header with frame-ancestors + meta CSP, no CDN",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "header strict-transport-security",
+            "status": "PASS",
+            "detail": "max-age=31536000"
+        },
+        {
+            "check": "header x-frame-options",
+            "status": "PASS",
+            "detail": "DENY"
+        },
+        {
+            "check": "header x-content-type-options",
+            "status": "PASS",
+            "detail": "nosniff"
+        },
+        {
+            "check": "header referrer-policy",
+            "status": "PASS",
+            "detail": "no-referrer"
+        },
+        {
+            "check": "no X-Powered-By / version leak",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "HTTP → HTTPS 301 redirect",
+            "status": "PASS",
+            "detail": "https://lh.test/api/v1/health"
+        },
+        {
+            "check": "plain HTTP never serves /install/ (301 to HTTPS or 403)",
+            "status": "PASS",
+            "detail": "301 https://lh.test/install/"
+        },
+        {
+            "check": "plain HTTP never serves /api/v1/auth/login (301 to HTTPS or 403)",
+            "status": "PASS",
+            "detail": "301 https://lh.test/api/v1/auth/login"
+        },
+        {
+            "check": "plain HTTP never serves /app/config/config.php (301 to HTTPS or 403)",
+            "status": "PASS",
+            "detail": "403 "
+        },
+        {
+            "check": "API health over HTTPS (mod_rewrite)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "API Cache-Control no-store",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "API without mod_rewrite fallback path",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "dashboard deep link → index.html",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "admin login over HTTP",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "authenticated /me (Authorization header reaches PHP)",
+            "status": "PASS",
+            "detail": "200"
+        },
+        {
+            "check": "anonymous API call refused",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "Admin → Security check PASS over HTTP",
+            "status": "PASS",
+            "detail": "PASS"
+        },
+        {
+            "check": "malformed JSON → 400 without internals",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "cron backup writes encrypted + verified backup",
+            "status": "PASS",
+            "detail": "backup ok (encrypted, verified): 20261107_122243_4a29cb64a35775ba tables=54 rows=35"
+        },
+        {
+            "check": "backup files contain no plaintext phone/hash",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "backup folder + files not downloadable",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "restore.php --verify on the live copy",
+            "status": "PASS",
+            "detail": "verify ok: encrypted=yes tables=54 rows=35 schema=001_core_schema,002_password_auth"
+        },
+        {
+            "check": "upgrade page: platform login, nothing pending",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "pending migration shows typed-confirmation form",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "lower-case confirmation refused",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "UPGRADE: pre-upgrade backup then migration",
+            "status": "PASS",
+            "detail": "लाइटहाउस सेटअप · Lighthouse setupApplied: 003_e2e_probeEncrypted, verified pre-upgrade backup: 20261107_122243_preupgrade_e0b448ab4100ca35 (36 rows). Keep it until the new version is confirmed working."
+        },
+        {
+            "check": "pre-upgrade backup exists and is encrypted",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "config.php still prints nothing even when .htaccess is gone (PHP executes)",
+            "status": "PASS",
+            "detail": "200 len=0"
+        },
+        {
+            "check": "Security check detects exposure (FAIL)",
+            "status": "PASS",
+            "detail": "FAIL"
+        },
+        {
+            "check": "backups refused after a FAIL",
+            "status": "PASS",
+            "detail": "REFUSED: private-folder protection not confirmed (see Admin → Settings → Security check)."
+        },
+        {
+            "check": "restored .htaccess → PASS again",
+            "status": "PASS",
+            "detail": ""
+        }
+    ]
+}

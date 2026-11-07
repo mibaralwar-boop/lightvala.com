@@ -1,0 +1,81 @@
+{
+ "base": "http://127.0.0.1:8099",
+ "ran_at": "2026-11-07T12:25:17.607Z",
+ "results": [
+  {
+   "check": "login page has only mobile/e-mail + password (no firm code, no role choice)",
+   "status": "PASS",
+   "detail": "inputs=2"
+  },
+  {
+   "check": "Admin: firm found automatically → Admin dashboard (firm A)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "Manager: Manager dashboard, no Admin menu",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "Manager opening #settings is redirected to own dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "Driver logs in as MANAGER (no 4th role) with restricted menu",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "same mobile+password in 2 firms → asks which firm (2 buttons)",
+   "status": "PASS",
+   "detail": "रोशनी लाइट हाउस | दीपक डेकोरेशन"
+  },
+  {
+   "check": "chosen firm B opens firm B dashboard with that account role",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "Labour on website → Hindi \"use the mobile app\" page (no dashboard, no token)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "wrong password → generic error",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "operator e-mail on the same login → platform console with firms list",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "operator creates a firm from the console",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "operator suspends a firm",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "operator logout returns to the login page",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "suspended firm: login refused with a clear message, no dashboard, no token",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "no JavaScript errors on any page",
+   "status": "PASS",
+   "detail": ""
+  }
+ ]
+}

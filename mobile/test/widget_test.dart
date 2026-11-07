@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lighthouse/config.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/core/app_scope.dart';
 import 'package:lighthouse/main.dart';
@@ -169,5 +171,48 @@ void main() {
     await settle(t);
     expect(server.bodyOf('POST /voice/confirm'), {'report_id': 'r1', 'answer': 'yes'});
     expect(voice.said.last, 'एडवांस का अनुरोध एडमिन को भेज दिया।');
+  });
+
+  testWidgets('single platform login: no firm field, firm chosen only when the server asks, firm saved from the account', (t) async {
+    phoneSize(t);
+    final (sv, server, _, _) = await makeServices(token: null);
+    expect(AppConfig.apiBase, 'https://lightvala.com/api/v1', reason: 'default build talks to the one production platform');
+    var n = 0;
+    server.routes['POST /auth/login'] = (req) {
+      final b = jsonDecode(req.body) as Map<String, dynamic>;
+      n++;
+      if (!b.containsKey('firm')) {
+        return (409, {'code': 'choose_firm', 'message_hi': 'चुनें', 'message_en': 'choose', 'firms': [
+          {'slug': 'firm-a', 'name_hi': 'रोशनी लाइट हाउस', 'name_en': 'Roshni'}, {'slug': 'firm-b', 'name_hi': 'दीपक डेकोरेशन', 'name_en': 'Deepak'}]});
+      }
+      return (200, {'token': 'tok-b', 'user': {'id': 'u1', 'name': 'X', 'role': 'MANAGER', 'capabilities': <String>[], 'lang': 'hi', 'must_change_secret': false, 'firm': {'slug': b['firm'], 'name_hi': 'दीपक डेकोरेशन'}}});
+    };
+    await t.pumpWidget(wrap(sv, const LoginScreen()));
+    expect(find.byKey(const Key('firm')), findsNothing, reason: 'no firm code field');
+    await t.enterText(find.byKey(const Key('phone')), '9876543210');
+    await t.enterText(find.byKey(const Key('pin')), 'SharedPass123');
+    await t.tap(find.byKey(const Key('loginBtn')));
+    await settle(t);
+    expect(server.bodyOf('POST /auth/login').containsKey('firm'), isFalse);
+    expect(find.byKey(const Key('chooseFirmMsg')), findsOneWidget);
+    expect(find.text('रोशनी लाइट हाउस'), findsOneWidget);
+    expect(sv.session.token, isNull, reason: 'no session before the firm is chosen');
+    await t.tap(find.byKey(const Key('firm_firm-b')));
+    await settle(t);
+    expect(n, 2);
+    expect(server.bodyOf('POST /auth/login')['firm'], 'firm-b');
+    expect(sv.session.token, 'tok-b');
+    expect(sv.session.firm, 'firm-b');
+  });
+
+  testWidgets('PIN can be shown to check what was typed', (t) async {
+    phoneSize(t);
+    final (sv, _, _, _) = await makeServices(token: null);
+    await t.pumpWidget(wrap(sv, const LoginScreen()));
+    TextField pin() => t.widget<TextField>(find.byKey(const Key('pin')));
+    expect(pin().obscureText, isTrue);
+    await t.tap(find.byKey(const Key('showPin')));
+    await t.pump();
+    expect(pin().obscureText, isFalse);
   });
 }

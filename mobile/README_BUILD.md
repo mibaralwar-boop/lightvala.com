@@ -17,7 +17,7 @@ flutter --version                     # 3.47.x stable
 cd mobile
 flutter pub get
 flutter analyze && flutter test       # must be clean / all pass
-flutter build apk --debug --dart-define=API_BASE=https://staging.lightvala.com/api/v1 --dart-define=FIRM_CODE=lightvala
+flutter build apk --debug --dart-define=API_BASE=https://staging.lightvala.com/api/v1
 ```
 
 ## D2: Signed release (your keystore; never commit it, never send it in chat)
