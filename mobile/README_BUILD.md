@@ -1,28 +1,15 @@
 # Lighthouse Android app: build and device checks (v0.2.1-rc1)
 
 ## What exists and what has been verified
-
-**Verified here (Flutter 3.47.9 / Dart 3.13.7, Linux):**
-- `flutter analyze` reports no issues.
-- `flutter test` passes 20 tests:
-  - money formatting
-  - Hindi/English strings
-  - session and install ID
-  - API client headers and errors
-  - the **encrypted** offline outbox, on real SQLite via FFI
-  - the duty tracker (GPS only while On Duty)
-  - widget tests for:
-    - the labour home (exactly 5 actions)
-    - the consent → start → one-question site flow
-    - Off Duty stopping GPS *before* the server call, including offline
-    - a new phone being refused
-    - the role router
-    - the grouped approval card with a conflict
-    - voice confirmation
-
-**Not verified here:**
-- **No APK or AAB has been built.** The Android SDK cannot be downloaded in this environment: its network policy refuses `dl.google.com`.
-- No real phone has been tested: GPS, OEM battery killers, microphone, camera and speech recognition are untested.
+Status on 2026-11-07, with the Android SDK now reachable. Details: `docs/web-release/05_FULL_AND_MOBILE_READINESS.md`.
+- `flutter analyze` reports no issues; `flutter test` passes 20 tests (unit and widget).
+- **A debug APK for staging has been built**, and its merged manifest was inspected:
+  - no background-location permission
+  - foreground location service
+  - backup and cleartext off
+- A release build **refuses to run without `android/key.properties`**. Before this fix, Flutter silently produced an unsigned APK.
+- Signing was proven only with a throwaway key, which was deleted. **The real signed release APK/AAB needs your keystore.**
+- Not verified: anything on a real phone (GPS, OEM battery killers, microphone, camera, speech).
 
 ## D1: Build (on a PC with Android Studio, or any machine with the Android SDK)
 ```
