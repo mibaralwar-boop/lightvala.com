@@ -65,9 +65,10 @@ Credentials were never shown in chat and are not in git. Please do this yourself
 
 | Step | Status |
 |---|---|
-| Owner password change | **WAITING** (owner) |
+| Admin password reset (owner-authorized) | **DONE** 08:42 UTC. New password only in `admin_password_reset.php`; live login verified HTTP 200 |
+| Owner login + own password change | **WAITING** (owner) |
 | APP_KEY offline copy | **WAITING** (owner) |
-| Delete production `initial_credentials.php` | **NOT DONE**: only after owner confirmation |
+| Delete production `initial_credentials.php` and `admin_password_reset.php` | **NOT DONE**: only after owner confirms successful login |
 
 ### 4a. Admin login failure report: diagnosed 2026-11-07 08:30–08:36 UTC (no reset needed)
 The owner reported "फर्म कोड, मोबाइल या पासवर्ड/PIN गलत है।" on https://lightvala.com (phone browser). It was diagnosed with one-off, read-only CLI scripts run by Hostinger cron. They printed no credentials and no hashes, and were removed afterwards (`app/bin` holds only the 4 release scripts again; the temporary cron jobs were deleted).
@@ -85,6 +86,48 @@ The owner reported "फर्म कोड, मोबाइल या पास�
 - **Cause:** the password entered did not match: it was too short or mistyped. Firm code, mobile, DB, account status and the server are all correct.
 - **Action:** no password reset; no data, config, APP_KEY or handoff file changed.
 - **Note:** the two test logins opened two web sessions. Their tokens were discarded unseen; they expire within 12 h, and the owner's password change revokes them.
+
+### 4b. Owner still could not log in: browser flow checked, Admin password reset (2026-11-07 08:40–08:55 UTC)
+**Checked**, with no credentials displayed and only dummy values typed in the browser:
+
+| Check | Result |
+|---|---|
+| Account state | ACTIVE, `failed_logins=0`, not locked, no new failed attempts after 08:28:51 UTC (only the 2 owner attempts) |
+| Dashboard payload (live `app.js`, Pixel 7 emulation; request intercepted and never sent) | Sends `firm` (trimmed), `phone` exactly as typed, `secret` exactly as typed, `client=web`. The live `app.js` SHA-256 equals the rc2 package |
+| Server input handling | `V::str()` trims every field, including the secret, **before** verification. The phone is normalised (`+91`, spaces) and the firm is lowercased. A leading/trailing space from paste or autofill, keyboard capitalisation of the firm, or a formatted phone **cannot** cause the failure (the variant `Lightvala` / `+91 92610 44484` was proven with HTTP 200 on the live site; regression test added) |
+| Web server request logs | not readable on this hosting plan (only PHP error logs; there are no app errors for lightvala.com) |
+| Confirmed code bug | **none**. The exact characters the owner entered cannot be observed, so the cause is not proven. Likely candidates: a browser-saved/autofilled password for lightvala.com, or a mistyped 16-character mixed-case password |
+
+**Reset**, because the owner authorized it and the existing password could not be entered on the phone:
+- Done through the supported mechanism: the same DB effect as `AuthService::setSecret`, run as a one-off CLI script that deleted itself:
+  - `validateSecret` and `hashSecret` (bcrypt)
+  - `must_change_secret=1`, `failed_logins=0`, unlock
+  - all 5 of the Admin's open sessions revoked
+  - audit `secret.reset` (`via: owner_authorized_cli`)
+- Only this Admin row changed.
+- An encrypted pre-reset backup `20261107_084201_aaa0311fddf0418c` was taken first and verified (54 tables / 80 rows). It is a manual backup, not a scheduled one.
+- The new password is phone-friendly: 4 groups of 4 lowercase letters and digits joined by hyphens, with no look-alike characters. It is written **only** to the protected handoff file `public_html/app/config/admin_password_reset.php`: mode 600, HTTP 403, prints nothing, not in chat, logs or git.
+- Verified server-side:
+  - the file's password verifies against the DB
+  - live login on `https://lightvala.com` and `https://www.lightvala.com` returns **HTTP 200**, role `ADMIN`, `must_change_secret=true`; `/me` 200; logout 200
+  - capitalised firm plus `+91`-formatted phone also returns 200
+  - afterwards: `failed_logins=0`, no open sessions
+- `initial_credentials.php` is unchanged; its Admin password is now superseded, while its platform-operator password still applies.
+
+**Owner next step:**
+1. Open `admin_password_reset.php` in File Manager.
+2. Type the password exactly (all lowercase, with hyphens).
+3. The dashboard then shows only "change password". Set your own password.
+4. Reply "login successful".
+
+Both handoff files (`admin_password_reset.php` and `initial_credentials.php`) are deleted only after that confirmation and the APP_KEY offline copy.
+
+**UX hardening (rc3 candidate, NOT deployed to production or staging):**
+- The dashboard login now has a "दिखाएँ/छिपाएँ" (show/hide password) button.
+- Firm and password fields have `autocapitalize/autocorrect/spellcheck` off; the phone field is `type=tel`.
+- Checked locally in Pixel 7 emulation: the toggle works, the payload is unchanged, no page errors (`evidence-production/login_show_password_local.png`).
+- Backend suite on MariaDB 10.11: **65/65**, including the new whitespace/format regression test.
+- It goes live only through a normal release (staging gates first). Production still runs the rc2 package.
 
 ## 5. Tags
 `v0.2.1-rc1` → `f149fe9` and `v0.2.1-rc2` → `2a71faa` exist locally only; this session's git proxy refuses tag pushes. Create them on GitHub (Releases → Draft release → choose tag → target commit).

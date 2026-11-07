@@ -205,5 +205,7 @@
  "securityCheck": "सुरक्षा जाँच (निजी फ़ाइलें)",
  "securityCheckNote": "जाँचता है कि app/ फ़ोल्डर (पासवर्ड, कोड, बैकअप) इंटरनेट से नहीं खुलता। हर घंटे cron भी जाँचता है।",
  "resetSecret": "PIN/पासवर्ड रीसेट",
- "pin": "PIN (6–8 अंक)"
+ "pin": "PIN (6–8 अंक)",
+ "showPassword": "दिखाएँ",
+ "hidePassword": "छिपाएँ"
 }

@@ -31,6 +31,24 @@ final class AuthDeviceTest extends TestCase
         $this->assertTrue((int)$this->db()->val("SELECT COUNT(*) FROM audit_log WHERE action = 'login.locked'") >= 1);
     }
 
+    /** Regression guard: firm/phone/secret are trimmed by V::str, so paste/autofill spaces and +91 formatting never cause a login failure. */
+    public function testEdgeWhitespaceFromPasteOrAutofillIsTolerated(): void
+    {
+        $f = $this->firm();
+        $phone = $f['admin']['phone'];
+        foreach (['AdminPass123 ', ' AdminPass123', "AdminPass123\t", '  AdminPass123  '] as $s) {
+            $this->ok('POST', '/auth/login', ['firm' => ' Firm-A ', 'phone' => '+91 ' . substr($phone, 0, 5) . ' ' . substr($phone, 5), 'secret' => $s, 'client' => 'web']);
+        }
+        $this->assertSame(0, (int)$this->db()->val('SELECT failed_logins FROM users WHERE phone = ? AND role = ?', [$phone, 'ADMIN']));
+        // inner characters still matter, and a whitespace-padded WRONG secret is still one generic failure
+        foreach (['AdminPass 123', 'adminpass123 ', ' WrongPass999 ', '   '] as $s) {
+            $r = $this->api('POST', '/auth/login', ['firm' => 'firm-a', 'phone' => $phone, 'secret' => $s, 'client' => 'web']);
+            $this->assertSame(401, $r['status'], "must fail: [$s]");
+            $this->assertSame('login_failed', $r['body']['error']['code']);
+        }
+        $this->assertSame(4, (int)$this->db()->val('SELECT failed_logins FROM users WHERE phone = ? AND role = ?', [$phone, 'ADMIN']), 'each failed attempt counts once');
+    }
+
     public function testRateLimitPerIpAndAccount(): void
     {
         $f = $this->firm();

@@ -23,7 +23,9 @@
 
 ## Open items after go-live (updated 2026-11-07 08:15 UTC, see `07_POST_LAUNCH_HOUSEKEEPING.md`)
 - **Git auto-deploy: DISABLED** at 08:10:40 UTC (`is_enabled:false`, read back). The live web root was unchanged. PR #1 is still not merged.
-- **Owner:** read `initial_credentials.php`, change the Admin password, copy `APP_KEY` offline, then confirm. Only after that does Claude delete the production `initial_credentials.php`. **WAITING.**
+- **Admin login:** the owner could not log in. Nothing wrong was found on the server (07 §4a/§4b). The Admin password was reset at 08:42 UTC under the owner's authorization; the new password is only in the protected `admin_password_reset.php`, and live login was verified (HTTP 200, forced change). **WAITING** for the owner to log in, set their own password and save `APP_KEY` offline. Both handoff files are deleted only after that.
+- **Git auto-deploy re-checked** at 08:40 UTC: still `is_enabled:false`.
+- **Branch head vs live:** the branch now carries an rc3-candidate login UX change (show-password button). Production still runs the rc2 package `239cad86…`.
 - **First scheduled daily backups:** production 21:17 UTC and staging 21:47 UTC. **PENDING**; a verification is scheduled for 21:55 UTC.
 - **Staging:** kept for Android testing. It is also reachable under `https://lightvala.com/staging-lightvala/` (private files 403). A relocation plan is in 07 §3.
 - **Mobile:** D3–D14 NOT RUN (needs real phones; sheet in `08_ANDROID_ACCEPTANCE_D3_D14.md`). Owner-signed APK/AAB pending.

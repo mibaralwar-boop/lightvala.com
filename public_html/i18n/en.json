@@ -205,5 +205,7 @@
  "securityCheck": "Security check (private files)",
  "securityCheckNote": "Verifies that app/ (passwords, code, backups) cannot be downloaded. Cron also checks hourly.",
  "resetSecret": "Reset PIN/password",
- "pin": "PIN (6–8 digits)"
+ "pin": "PIN (6–8 digits)",
+ "showPassword": "Show",
+ "hidePassword": "Hide"
 }

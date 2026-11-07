@@ -55,9 +55,14 @@ function field(label, input) { return h('div', {}, h('label', {}, label), input)
 
 // ---------------------------------------------------------------- login (password — no OTP)
 function loginView() {
-  const firm = h('input', { value: localStorage.getItem('lh_firm') || '', autocomplete: 'organization', 'aria-label': t('firmCode') });
-  const phone = h('input', { inputmode: 'numeric', autocomplete: 'username', 'aria-label': t('phone') });
-  const pw = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': t('password') });
+  const plain = { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' }; // phone keyboards must not change what is typed
+  const firm = h('input', { value: localStorage.getItem('lh_firm') || '', autocomplete: 'organization', 'aria-label': t('firmCode'), ...plain });
+  const phone = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', 'aria-label': t('phone') });
+  const pw = h('input', { type: 'password', autocomplete: 'current-password', 'aria-label': t('password'), ...plain });
+  const eye = h('button', { type: 'button', class: 'show-pw', 'aria-pressed': 'false', onclick: () => {
+    const show = pw.type === 'password'; pw.type = show ? 'text' : 'password';
+    eye.textContent = t(show ? 'hidePassword' : 'showPassword'); eye.setAttribute('aria-pressed', String(show)); pw.focus();
+  } }, t('showPassword'));
   const msg = h('div');
   const go = async () => {
     msg.replaceChildren();
@@ -71,11 +76,12 @@ function loginView() {
   pw.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
   return h('div', { class: 'login' },
     h('div', { class: 'row' }, h('div', { class: 'mark' }, 'L'), h('h1', {}, t('appName')), h('div', { class: 'right' }, langSwitch())),
-    h('div', { class: 'card', style: 'margin-top:18px' }, field(t('firmCode'), firm), field(t('phone'), phone), field(t('password'), pw),
+    h('div', { class: 'card', style: 'margin-top:18px' }, field(t('firmCode'), firm), field(t('phone'), phone), field(t('password'), h('div', { class: 'pw-row' }, pw, eye)),
       h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: go }, t('verify')), msg));
 }
 function changeSecretView() {
-  const cur = h('input', { type: 'password', autocomplete: 'current-password' }), n1 = h('input', { type: 'password', autocomplete: 'new-password' }), n2 = h('input', { type: 'password', autocomplete: 'new-password' });
+  const plain = { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' };
+  const cur = h('input', { type: 'password', autocomplete: 'current-password', ...plain }), n1 = h('input', { type: 'password', autocomplete: 'new-password', ...plain }), n2 = h('input', { type: 'password', autocomplete: 'new-password', ...plain });
   const msg = h('div');
   return h('div', { class: 'login' }, h('h1', {}, t('changePassword')), h('div', { class: 'card', style: 'margin-top:18px' },
     h('p', { class: 'muted' }, t('mustChange')), field(t('currentPassword'), cur), field(t('newPassword'), n1), field(t('repeatPassword'), n2),

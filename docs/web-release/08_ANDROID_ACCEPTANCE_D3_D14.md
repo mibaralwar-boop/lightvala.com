@@ -45,5 +45,10 @@
   - a second phone gets a pending Admin approval
   - Manager/Driver limits hold
 
+## Re-check 2026-11-07 08:55 UTC
+- `flutter analyze`: no issues. `flutter test`: **20/20** passed.
+- Staging API health 200. The staging debug APK is unchanged (same SHA-256).
+- D3–D14 remain **NOT RUN**: no real phone has been used yet.
+
 ## Reporting
 Send results as a table (check, phone, Android version, PASS/FAIL, note or screenshot). Never send PINs, passwords or tokens. Claude records them here and fixes failures on staging first.
