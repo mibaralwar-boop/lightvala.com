@@ -15,7 +15,8 @@ $db = Db::get();
 if ($cmd === 'run') {
     $r = ReleaseRunner::run(['trigger' => in_array('--trigger=deploy', $argv, true) ? 'deploy' : 'cli']);
     $out = array_intersect_key($r, array_flip(['id', 'status', 'release_version', 'from_version', 'to_version', 'error', 'log_file']));
-    $out['applied'] = array_column($r['migrations'] ?? [], 'version');
+    $out['applied'] = array_column(array_filter($r['migrations'] ?? [], fn($m) => $m['status'] === 'APPLIED'), 'version');
+    $out['failed'] = array_column(array_filter($r['migrations'] ?? [], fn($m) => $m['status'] === 'FAILED'), 'version');
     $out['backup'] = $r['backup'] ?? null;
     $out['health_failures'] = $r['health']['failures'] ?? null;
     echo json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), "\nRESULT: {$r['status']}\n";
