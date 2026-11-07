@@ -2,7 +2,7 @@
 
 A voice-first, multi-firm SaaS for light-decoration and event operations. The first firm is Lighthouse.
 
-**Current: v0.2.1-rc1 + 2026-11-07 hardening. Ready for STAGING; NOT deployed.** lightvala.com currently serves Hostinger's default 403/404 pages because no application files have been uploaded. See `docs/web-release/` (diagnosis, deploy checklist, staging gates, deployment record, mobile readiness) and `REQUIREMENTS_TRACEABILITY.md`.
+**Current: v0.2.1-rc2 is LIVE (web) at https://lightvala.com since 2026-11-07** (package SHA-256 `239cad86…`, staging at https://staging.lightvala.com). Mobile release (signed APK/AAB, real-phone tests) is still pending. Records: `docs/web-release/` and `REQUIREMENTS_TRACEABILITY.md`.
 
 | Path | What |
 |---|---|

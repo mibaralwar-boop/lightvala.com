@@ -1,0 +1,20 @@
+== cron.php
+2026-11-07T08:04:10+00:00 {"protectionCheck":{"overall":"PASS"},"autoOffDuty":{"auto_ended":0},"dutyEndReminders":{"reminded":0},"purgeGps":{"deleted_samples":0},"cleanup":{"rate_limits":0,"idempotency":0,"sessions":0,"cron_runs":0},"outbox":{"queued":0,"in_app_only":0}} 8630ms
+== first production backup
+backup ok (encrypted, verified): 20261107_080410_072141aec7121692 tables=54 rows=48
+exit=0
+== verify 20261107_080410_072141aec7121692
+verify ok: encrypted=yes tables=54 rows=48 schema=001_core_schema,002_password_auth
+drwx------ 2 u245900320 o1007313523 4096 Nov  7 08:04 storage/backups/20261107_080410_072141aec7121692/
+57
+== install lock + token
+-rw------- 1 u245900320 o1007313523  740 Nov  7 08:02 config.php
+-rw------- 1 u245900320 o1007313523  192 Nov  7 08:02 installed.lock.php
+total 40
+drwx------  2 u245900320 o1007313523  4096 Nov  7 07:59 .
+drwx--x--- 21 u245900320 apache       4096 Nov  7 07:59 ..
+-rw-------  1 u245900320 o1007313523 11973 Nov  7 08:00 dotgit.tar.gz
+-rw-------  1 u245900320 o1007313523   753 Nov  7 01:40 .env
+-rw-------  1 u245900320 o1007313523    15 Nov  7 01:41 README.md
+cron.log
+DONE

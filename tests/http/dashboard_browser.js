@@ -3,8 +3,10 @@
 const { chromium } = require('playwright');
 (async () => {
   const [base, firm, phone, pass, shot] = process.argv.slice(2);
-  const browser = await chromium.launch({ args: ['--ignore-certificate-errors'] });
-  const page = await (await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 } })).newPage();
+  // LH_BROWSER_PROXY=1 routes Chromium through the session's HTTPS proxy (needed for real hosts from a sandbox).
+  const proxy = process.env.LH_BROWSER_PROXY && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
+  const browser = await chromium.launch({ args: proxy ? [] : ['--ignore-certificate-errors'], proxy });
+  const page = await (await browser.newContext({ ignoreHTTPSErrors: !proxy, viewport: { width: 390, height: 844 } })).newPage();
   const errors = [], external = [], apiStatus = [];
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));

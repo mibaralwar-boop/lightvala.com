@@ -1,0 +1,129 @@
+{
+    "base": "https://lightvala.com",
+    "env": "production",
+    "ran_at": "2026-11-07T08:02:39+00:00",
+    "total": 23,
+    "fail": 0,
+    "results": [
+        {
+            "check": "S11 dashboard shell served (Hindi login app)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "S2 header strict-transport-security",
+            "status": "PASS",
+            "detail": "max-age=31536000"
+        },
+        {
+            "check": "S2 header x-frame-options",
+            "status": "PASS",
+            "detail": "DENY"
+        },
+        {
+            "check": "S2 header x-content-type-options",
+            "status": "PASS",
+            "detail": "nosniff"
+        },
+        {
+            "check": "S2 header referrer-policy",
+            "status": "PASS",
+            "detail": "no-referrer"
+        },
+        {
+            "check": "S2 CSP header incl. frame-ancestors 'none'",
+            "status": "PASS",
+            "detail": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src"
+        },
+        {
+            "check": "S2 no PHP version leak on the dashboard",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "health JSON with db=true",
+            "status": "PASS",
+            "detail": "200"
+        },
+        {
+            "check": "health via index.php fallback",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "API Cache-Control no-store",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "production does not send staging noindex",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "API does not leak PHP version",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "S11 deep link → dashboard shell (F5 safe)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "installer permanently locked (403)",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "S5 29 private paths refused by the real host (incl. existing config/lock/source)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "S11 admin login over HTTPS",
+            "status": "PASS",
+            "detail": "200"
+        },
+        {
+            "check": "S11 authenticated /me (Authorization survives LiteSpeed rewrite)",
+            "status": "PASS",
+            "detail": "200"
+        },
+        {
+            "check": "anonymous protected call refused",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "wrong password → generic 401",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "S4 Admin → Security check PASS on the real host",
+            "status": "PASS",
+            "detail": "PASS, 17 probes, method server"
+        },
+        {
+            "check": "S4 probe table",
+            "status": "INFO",
+            "detail": "[[\"app\\/_lh_probe_5d7d3a57a540.txt\",403,\"PROTECTED\"],[\"app\\/config\\/_lh_probe_ca2fec22c378.txt\",403,\"PROTECTED\"],[\"app\\/src\\/_lh_probe_8712128497f9.txt\",403,\"PROTECTED\"],[\"app\\/bin\\/_lh_probe_ca7684921c23.txt\",403,\"PROTECTED\"],[\"app\\/migrations\\/_lh_probe_5ca813cf0f10.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/_lh_probe_783fc513d056.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/media\\/_lh_probe_1077204372fe.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/backups\\/_lh_probe_0be75ed4691b.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/logs\\/_lh_probe_2c73a99d8cef.txt\",403,\"PROTECTED\"],[\"app\\/docs\\/_lh_probe_9131327bc775.txt\",403,\"PROTECTED\"],[\"app\\/config\\/config.php\",403,\"PROTECTED\"],[\"app\\/migrations\\/001_core_schema.sql\",403,\"PROTECTED\"],[\"app\\/src\\/bootstrap.php\",403,\"PROTECTED\"],[\"app\\/bin\\/cron.php\",403,\"PROTECTED\"],[\"app\\/.htaccess\",403,\"PROTECTED\"],[\".user.ini\",403,\"PROTECTED\"],[\".htaccess\",403,\"PROTECTED\"]]"
+        },
+        {
+            "check": "generic errors (no file paths / class names)",
+            "status": "PASS",
+            "detail": "422"
+        },
+        {
+            "check": "S11 admin overview loads",
+            "status": "PASS",
+            "detail": "200"
+        },
+        {
+            "check": "audit trail readable by Admin",
+            "status": "PASS",
+            "detail": "200"
+        }
+    ]
+}

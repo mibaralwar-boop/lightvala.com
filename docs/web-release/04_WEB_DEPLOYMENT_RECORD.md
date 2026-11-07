@@ -2,38 +2,39 @@
 
 | Field | Value |
 |---|---|
-| Decision | **NOT DEPLOYED.** Production is blocked until the WEB staging gates pass (`03_WEB_STAGING_ACCEPTANCE.md`) |
-| Authorization | Owner authorized staging and web deployment to lightvala.com after the WEB checks pass (master prompt, 7 Nov 2026). Not used yet: the checks have not run |
-| Blocker | This cloud session has no write access to Hostinger (no connector, no SSH/FTP). See `02_HOSTINGER_DEPLOY_CHECKLIST.md` Routes A/B/C |
-| Live state at 2026-11-07 06:57 UTC | Domain connected (Hostinger CDN answers). Document root has no application files: `/` 403 (no index), `/api/...` 404. See `01_HOSTING_DIAGNOSIS_2026-11-07.md` |
-| Candidate commit | `2a71faa00f0691d5b97af58a3a8b1646a17bd13e` (branch `claude/new-session-qhuv3c`; local tag `v0.2.1-rc2`: tag push refused by the session's git proxy, so create the tag on GitHub at this commit) |
-| Candidate package | `lightvala_lighthouse_deploy_v0.2.1-rc2.zip`, SHA-256 `239cad868495233d74dc6756e79d9511864cf9974302b0616c2884b0d43a9291` (reproducible; identical to the tree tested at `e78a292`) |
-| Migrations | `001_core_schema`, `002_password_auth`. No new migrations in rc1 |
-| Existing production data | None observed at the document root. Databases unknown (hPanel needed). Never reuse a staging DB |
-| Backup before deploy | Required by checklist B1.3 if the folder is not empty |
-| Rollback | `public_html/app/docs/DEPLOY_LIGHTVALA.md` §6a and `docs/v0.2.1-rc1/18_PRODUCTION_READINESS_v0.2.1-rc1.md` |
-| Canonical host | Not decided yet: apex `lightvala.com` (recommended) or `www`. Record it after deployment |
+| Decision | **DEPLOYED and LIVE (WEB only)**, 2026-11-07 08:01–08:05 UTC, under the owner's authorization, after WEB staging was accepted (`03_WEB_STAGING_ACCEPTANCE.md`) |
+| Commit | Package built from `2a71faa00f0691d5b97af58a3a8b1646a17bd13e` (local tag `v0.2.1-rc2`). Its `public_html` is byte-identical to `e78a292`, where every suite ran, and to the branch head |
+| Package | `lightvala_lighthouse_deploy_v0.2.1-rc2.zip`, SHA-256 **`239cad868495233d74dc6756e79d9511864cf9974302b0616c2884b0d43a9291`**. The extracted tree was `diff -r`-identical to `git archive e78a292:public_html` before upload |
+| Method | Official Hostinger API: TUS per-file upload of the 96 package files into `/home/u245900320/domains/lightvala.com/public_html`. **Nothing deleted or overwritten** outside the package's own paths (`.env`, `README.md`, `.git` and the staging folder were untouched). The API's "deploy archive" endpoint was deliberately **not** used (it overwrites the whole site) |
+| Upload verification | 96/96 remote paths + sizes match. `index.html`, `app.js`, `app.css` and `i18n/*.json` served from the live site are SHA-256-identical to the package (after a CDN purge) |
+| Pre-deploy backup | The root held only `README.md` (from `main`), `.env` (contents unreadable via API, never printed) and `.git` (Hostinger Git deploy at `f6565be`). Copied byte-exact to `/home/u245900320/lightvala_preflight_backup/` (mode 700, outside `public_html`); copy checksums equal the originals. No previous database existed |
+| PHP | 8.3.36 (`alt-php83`), `sodium` loaded, `display_errors` Off |
+| Database | New, empty `u245900320_lhprod` (own user). Migrations `001_core_schema`, `002_password_auth`; pending: none |
+| Install | Web installer steps 1–6 PASS, including the **server-side protection check on the live host**. Installer locked (GET/POST 403; lock file + DB row). `config.php` mode 600. Setup token deleted by the installer |
+| Environment | `APP_ENV=production` (no debug detail, no staging noindex) |
+| Firm / accounts | Firm code `lightvala`. Admin login = mobile 9261044484. Platform operator = sanjaymeenaalwar@gmail.com. Passwords were generated randomly and are **not in any chat or repo**: they are in `public_html/app/config/initial_credentials.php` (HTTP 403, prints nothing). **The owner reads it in File Manager, changes the password, keeps `APP_KEY` offline, then deletes the file** |
+| Live checks (2026-11-07 08:02 UTC) | **23/23 on `https://lightvala.com` and 23/23 on `https://www.lightvala.com`** (`evidence-production/web_checks*.json`):<br>- Hindi dashboard shell, deep link<br>- HSTS / XFO / nosniff / referrer / CSP `frame-ancestors`, no PHP-version leak<br>- `/api/v1/health` and the `index.php` fallback → `{"status":"ok","db":true}`<br>- installer 403<br>- 29 private paths refused<br>- Admin login and authenticated `/me`<br>- Security check PASS (17 probes, server)<br>- generic errors, overview and audit<br><br>Headless Chromium through the proxy: real login 7/7, no console errors, no external requests (`browser.txt`, screenshot) |
+| HTTP → HTTPS | Verified server-side: `http://lightvala.com/` → 301 https (Hostinger HTTPS redirect is on; the app also enforces it) |
+| Canonical host | Both `lightvala.com` and `www.lightvala.com` serve the same site over HTTPS. Apex recommended for sharing; no redirect between them configured yet |
+| Cron | `*/5` `/opt/alt/php83/usr/bin/php …/public_html/app/bin/cron.php`. **Scheduled run observed at 08:05:01 UTC.** Daily `17 21 * * *` (02:47 IST) `…/bin/backup.php`: first scheduled run pending (tonight) |
+| First backup | `20261107_080410_072141aec7121692`: encrypted, verified (54 tables, 48 rows), folder 700 |
+| Rollback | Previous state = empty web root (+ `README.md`, `.env`, `.git` preserved). To take the app offline, rename `public_html/api` → `api_off` and `index.html` → `index.html.off`. Data rollback per `public_html/app/docs/DEPLOY_LIGHTVALA.md` §6a (restore into a NEW DB; drill proven on this host in staging S8) |
+| Smoke data | None created in production. The Admin was logged in by the checks; one deliberate wrong-password attempt was made per run (lockout needs 8) |
 
-To be completed after deployment, from live checks only: time, package SHA, `/api/v1/health` JSON, headers, the private-path probe, installer lock, cron paths, first backup name. **Do not mark the site live until DEPLOY §5 checks 1–16 pass.**
+## Open items after go-live
+- **Git auto-deploy** is still ON for this website: `main` → web root (`directory ""`).
+  - Merging PR #1 into `main` would copy the whole repository (tests, mobile source, docs) into the public web root.
+  - **Do not merge PR #1** until auto-deploy is disabled or changed in hPanel → Git.
+  - Pushing the current README-only `main` only rewrites `README.md`.
+- Owner actions:
+  - read and delete `initial_credentials.php`
+  - change the Admin password
+  - copy `APP_KEY` offline
+  - delete staging when no longer needed (File Manager)
+- The first scheduled daily backups (staging 21:47 UTC, production 21:17 UTC) are still to be observed.
+- Mobile: owner-signed release APK/AAB and real-phone tests are still pending. The debug APK is staging-only.
 
-## Re-verification: 2026-11-07 07:29 UTC (follow-up session)
-- **Refs:**
-  - remote branch head `ce69804`
-  - local tags `v0.2.1-rc1` → `f149fe9`, `v0.2.1-rc2` → `2a71faa`
-  - **no remote tags** (`git ls-remote --tags` empty)
-  - `main` = `f6565be` (README only)
-  - `public_html` is identical at `e78a292`, `2a71faa` and `ce69804` (0 diff lines)
-- **Artifacts** present, and `sha256sum -c` OK:
-  - deploy `239cad868495233d74dc6756e79d9511864cf9974302b0616c2884b0d43a9291`
-  - source `1e6b8541347e6dcb08f4d79245d78ab79817aa0ee150c89b2b12c15a8d954bc2`
-  - staging debug APK `d4fd9e4ed5764d53291abd06ad69965af747db6de12e553a86c6ab258483f237`
-  - The deploy ZIP was extracted and `diff -r` against `git archive e78a292:public_html` shows **no differences**.
-- **Live** (read-only, unchanged since 06:57):
-  - `/` 403
-  - `/index.html` 404
-  - `/api/v1/health` 404 (Hostinger default page)
-  - `staging.lightvala.com` unreachable (gateway 502)
-- **Hostinger access:** none.
-  - No connector (`ListConnectors` empty), no linked computer folder, no saved credentials, no SSH/FTP.
-  - A request for a Hostinger API token (host `developers.hostinger.com`) was **declined by the owner**.
-- **Result:** document root, permissions, databases and cron **could not be inspected**. No backup could be taken, no staging created, **nothing deployed**. Production stays blocked; no check was waived.
+## Earlier history
+- **06:57 UTC:** diagnosis; the document root had no app files.
+- **07:29 UTC:** blocked, with no Hostinger access.
+- **07:33 UTC:** the owner supplied a Hostinger API token, and all of the above followed.

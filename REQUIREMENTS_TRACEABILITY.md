@@ -1,6 +1,6 @@
 # Requirements traceability: LightVala / Lighthouse
 
-Snapshot 2026-11-07 for branch `claude/new-session-qhuv3c` (rc1 = `f149fe9`, plus the hardening commits made the same day).
+Snapshot 2026-11-07 (updated after the production go-live) for branch `claude/new-session-qhuv3c` (rc1 = `f149fe9`, plus the hardening commits made the same day).
 
 **Sources:**
 - `LIGHTVALA_CLAUDE_CODE_MASTER_PROMPT_2026-11-07.md` §1–§19, and its Appendices 1–7, which are identical to the repo files `docs/planning/*`, `design/LIGHTHOUSE_MASTER_BUILD_PROMPT.md`, `docs/v0.2.1-rc1/18_*`, `FEATURE_GAP_REPORT.md`, `STAGING_DEPLOY.md` and `mobile/README_BUILD.md`.
@@ -53,7 +53,7 @@ Test names refer to `tests/*.php` (backend, run on MariaDB 10.11 and PostgreSQL 
 | D1 | Consent before duty; GPS only On Duty | `Duty::start` (consent version), Flutter `duty_flow.dart` | `…OffDutyStopsGpsAndHidesFromMap`; Flutter "consent first" | V-NOW |
 | D2 | Off Duty stops collection locally FIRST (even offline); server rejects later samples | `DutyTracker.stop`, `stopDutyFlow`; `Duty::ingest` | Flutter "Off Duty stops GPS before server", "while offline"; backend late-sample test | V-NOW |
 | D3 | Off-duty users never shown with coordinates; stale is labelled | `Duty::map`, `locationState` | `…OffDutyStopsGpsAndHidesFromMap` (STALE) | V-NOW |
-| D4 | Auto-off after shift + grace; end-of-duty reminder | `Cron::autoOffDuty`, `dutyEndReminders` | `…CronAutoOffDuty` | V-NOW (logic); host cron NOT RUN |
+| D4 | Auto-off after shift + grace; end-of-duty reminder | `Cron::autoOffDuty`, `dutyEndReminders` | `…CronAutoOffDuty`; Hostinger cron runs every 5 min (staging + production observed) | V-NOW |
 | D5 | Foreground service with notification, no background-location permission | `AndroidManifest.xml`, geolocator `ForegroundNotificationConfig` | merged-manifest check of the built debug APK (2026-11-07) | V-NOW (build); device D6–D9 NOT RUN |
 | D6 | Queued stale duty actions must not resurrect tracking after logout/revoke | server rejects (`ingest` on non-active duty); `onUnauthorized` stops the tracker | backend reject test; Flutter server-STOP test | PARTIAL (no explicit "logout then replay" test) |
 | D7 | Geofence / venue prefill, one clarification question | `Modules/Prefill` | `…PrefillPrefersAssignment` | V-NOW (assignment-vs-GPS case) |
@@ -113,15 +113,15 @@ Test names refer to `tests/*.php` (backend, run on MariaDB 10.11 and PostgreSQL 
 ## J. Hosting, security, operations
 | # | Requirement | Where | Evidence | Status |
 |---|---|---|---|---|
-| J1 | Private files blocked (layered `.htaccess`), protection self-check | root/app `.htaccess`, `Core/Protection` | Apache e2e 55/55 (2026-11-07) | V-NOW on Apache; **LiteSpeed NOT RUN** |
+| J1 | Private files blocked (layered `.htaccess`), protection self-check | root/app `.htaccess`, `Core/Protection` | Apache e2e 55/55; **real Hostinger LiteSpeed**: staging 38/38 and production 23/23 (29 paths, Security check PASS) | V-NOW (Apache + Hostinger) |
 | J2 | HTTPS for root AND `/api`; `Authorization` reaches PHP | `api/.htaccess`, `Core/Request` | Apache e2e | V-NOW (Apache) |
 | J3 | Headers incl. CSP `frame-ancestors` header | root `.htaccess` | Apache e2e + browser 7/7 | V-NOW (Apache) |
 | J4 | Generic errors on staging/production | `Config::showDebug` | `ErrorDisclosureTest` | V-NOW |
-| J5 | Encrypted backups, verify, restore, rollback into a NEW DB | `Core/Crypto`, `Backup`, `bin/restore.php` | `OpsTest` ×8 on MariaDB | V-NOW (local); host S7/S8 NOT RUN |
+| J5 | Encrypted backups, verify, restore, rollback into a NEW DB | `Core/Crypto`, `Backup`, `bin/restore.php` | `OpsTest` ×8; **on Hostinger**: staging backup + verify + restore --migrate into a new DB; production first backup verified | V-NOW |
 | J6 | Typed UPGRADE + verified pre-upgrade backup | `Core/Upgrade`, install upgrade page | `OpsTest`, Apache e2e | V-NOW |
 | J7 | Installer token, protection gate, permanent lock | `Install/Installer`, `install/index.php` | `InstallerTest` ×6, Apache e2e | V-NOW |
 | J8 | Authorize before validating input (no validation oracle) | `App.php`, `Finance::reverse`, `Stock::move`, `Masters::setSiteStatus` | `PermissionMatrixTest` | V-NOW (fixed 2026-11-07) |
-| J9 | Staging on Hostinger, S1–S11 | — | — | BLOCKED (no Hostinger access in session; subdomain not reachable) |
-| J10 | Production on lightvala.com | — | — | BLOCKED until J9 |
+| J9 | Staging on Hostinger, S1–S11 | staging.lightvala.com | `docs/web-release/03_*`, `evidence-staging/` | V-NOW (S1–S9, S11 PASS; S10 not runnable on shared DB) |
+| J10 | Production on lightvala.com | rc2 SHA-256 239cad86… | `docs/web-release/04_*`, `evidence-production/` | V-NOW: **LIVE** 2026-11-07 (23/23 apex + www, browser 7/7, cron scheduled run, encrypted backup) |
 | J11 | General per-token throttling; privacy export/deletion | — | — | MISSING |
 | J12 | Firebase push; SMS/IVR; map tiles; biometric | — | — | BLOCKED (accounts/decisions) / MISSING |
