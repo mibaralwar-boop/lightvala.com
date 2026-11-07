@@ -83,13 +83,16 @@ final class AuthDeviceTest extends TestCase
         $this->assertError('weak_password', $r);
     }
 
-    public function testLabourCannotUseWebDashboard(): void
+    public function testLabourWebSessionIsOwnDataOnly(): void
     {
         $f = $this->firm();
         $l = $this->labour($f);
-        $r = $this->api('POST', '/auth/login', ['firm' => 'firm-a', 'phone' => $l['phone'], 'secret' => $l['pin'], 'client' => 'web']);
-        $this->assertSame(403, $r['status']);
-        $this->assertError('labour_use_mobile_app', $r);
+        $bindings = (int)$this->db()->val('SELECT COUNT(*) FROM device_bindings');
+        $d = $this->ok('POST', '/auth/login', ['firm' => 'firm-a', 'phone' => $l['phone'], 'secret' => $l['pin'], 'client' => 'web']);
+        $this->assertSame('LABOUR', $d['user']['role']);
+        $this->assertSame($bindings, (int)$this->db()->val('SELECT COUNT(*) FROM device_bindings'), 'a web login never creates or changes a device binding');
+        $this->assertSame('WEB', $this->db()->val('SELECT kind FROM sessions WHERE token_hash = ?', [\Lighthouse\Core\Util::sha($d['token'])]));
+        $this->assertError('labour_app_only', $this->api('POST', '/duty/start', [], ['token' => $d['token']]));
     }
 
     public function testMobileTokenNeedsItsDeviceId(): void

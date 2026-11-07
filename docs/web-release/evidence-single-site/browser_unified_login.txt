@@ -5,13 +5,19 @@
   PASS  Driver logs in as MANAGER (no 4th role) with restricted menu
   PASS  same mobile+password in 2 firms → asks which firm (2 buttons)  (रोशनी लाइट हाउस | दीपक डेकोरेशन)
   PASS  chosen firm B opens firm B dashboard with that account role
-  PASS  Labour on website → Hindi "use the mobile app" page (no dashboard, no token)
+  PASS  Labour → own web dashboard (money, days, jobs; firm A)
+  PASS  Labour opening a staff page (#workers) → back to own dashboard
+  PASS  server refuses Labour web session: duty start, workers list, voice report (403); own ledger 200  ({"duty":403,"workers":403,"voice":403,"own":200})
+  PASS  Labour asks for a ₹1,000 advance from the website (pending, own account)
   PASS  wrong password → generic error
   PASS  operator e-mail on the same login → platform console with firms list
   PASS  operator creates a firm from the console
   PASS  operator suspends a firm
   PASS  operator logout returns to the login page
   PASS  suspended firm: login refused with a clear message, no dashboard, no token
+  PASS  /platform opens the common login (operator signs in with e-mail)
+  PASS  /admin/settings as a Manager → Manager's own dashboard
+  PASS  /labour/myMoney path works for the Labour
   PASS  no JavaScript errors on any page
 
-15 checks, 0 fail
+21 checks, 0 fail

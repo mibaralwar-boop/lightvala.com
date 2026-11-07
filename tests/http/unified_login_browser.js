@@ -54,12 +54,24 @@ const check = (name, ok, detail = '') => { results.push({ check: name, status: o
   check('chosen firm B opens firm B dashboard with that account role', /दीपक डेकोरेशन/.test(side) && /ADMIN/.test(side));
   await p.close();
 
-  // 6. Labour on the website → friendly "use the app" page, no session
+  // 6. Labour on the website → own self-service dashboard; device-bound actions refused by the SERVER
   p = await fresh();
   await login(p, A.labourA.phone, A.labourA.password);
-  const lt = await p.locator('.login').innerText();
-  check('Labour on website → Hindi "use the mobile app" page (no dashboard, no token)', /मोबाइल ऐप/.test(lt) && !(await p.evaluate(() => sessionStorage.getItem('lh_token'))));
-  await shot(p, '06_labour_info');
+  const lh = (await p.locator('main').innerText().catch(() => '')) + ' ' + (await p.locator('.firm-name').innerText().catch(() => ''));
+  check('Labour → own web dashboard (money, days, jobs; firm A)', /मुझे मिलना है/.test(lh) && /रोशनी लाइट हाउस/.test(lh) && await p.locator('a[href="#myMoney"]').count() >= 1 && await p.locator('a[href="#settings"]').count() === 0);
+  await shot(p, '06_labour_home');
+  await p.evaluate(() => { location.hash = 'workers'; }); await p.waitForTimeout(700);
+  check('Labour opening a staff page (#workers) → back to own dashboard', (await p.evaluate(() => location.hash)) === '#home');
+  const srv = await p.evaluate(async () => { const tok = sessionStorage.getItem('lh_token'); const api = sessionStorage.getItem('lh_api') || '/api/v1';
+    const call = async (m, path) => (await fetch(api + path, { method: m, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Idempotency-Key': 'k' + Math.random() }, body: m === 'POST' ? '{}' : undefined })).status;
+    return { duty: await call('POST', '/duty/start'), workers: await call('GET', '/workers'), voice: await call('POST', '/voice/reports'), own: await call('GET', '/me/ledger') }; });
+  check('server refuses Labour web session: duty start, workers list, voice report (403); own ledger 200', srv.duty === 403 && srv.workers === 403 && srv.voice === 403 && srv.own === 200, JSON.stringify(srv));
+  await p.locator('a[href="#myMoney"]').first().click(); await p.waitForTimeout(800);
+  await p.locator('main button.btn-light', { hasText: '1,000' }).click();
+  p.once('dialog', d => d.accept());
+  await p.locator('main button.btn', { hasText: /अनुरोध भेजें/ }).click(); await p.waitForTimeout(1000);
+  check('Labour asks for a ₹1,000 advance from the website (pending, own account)', /₹1,000/.test(await p.locator('main').innerText()) && /बाकी/.test(await p.locator('main').innerText()));
+  await shot(p, '06_labour_money');
   await p.close();
 
   // 7. wrong password → generic error, stays on login
@@ -92,6 +104,21 @@ const check = (name, ok, detail = '') => { results.push({ check: name, status: o
   await login(p, newPhone, 'FirstPass1234');
   const ft = await p.locator('body').innerText();
   check('suspended firm: login refused with a clear message, no dashboard, no token', /सेवा बंद/.test(ft) && await p.locator('aside').count() === 0 && !(await p.evaluate(() => sessionStorage.getItem('lh_token'))));
+  await p.close();
+
+  // 10. clean URLs on the one domain open the right start page; role checks still apply
+  p = await fresh();
+  await p.goto(base + '/platform', { waitUntil: 'networkidle' });
+  check('/platform opens the common login (operator signs in with e-mail)', (await p.evaluate(() => location.hash)) === '#platform' && await p.locator('.login input').count() === 2);
+  await p.goto(base + '/admin/settings', { waitUntil: 'networkidle' });
+  await login(p, A.managerA.phone, A.managerA.password);
+  check('/admin/settings as a Manager → Manager\'s own dashboard', (await p.evaluate(() => location.hash)) === '#home' && await p.locator('a[href="#settings"]').count() === 0);
+  await p.close();
+  p = await fresh();
+  await p.goto(base + '/labour/myMoney', { waitUntil: 'networkidle' });
+  await login(p, A.labourA.phone, A.labourA.password);
+  await p.evaluate(() => { location.hash = 'myMoney'; }); await p.waitForTimeout(700);
+  check('/labour/myMoney path works for the Labour', /एडवांस माँगें/.test(await p.locator('main').innerText()));
   await p.close();
 
   check('no JavaScript errors on any page', allErrs.length === 0, allErrs.join(' | ').slice(0, 300));

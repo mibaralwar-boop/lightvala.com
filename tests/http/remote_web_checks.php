@@ -44,7 +44,7 @@ echo "Target: $base ($env) at " . gmdate('c') . "\n";
 
 // ---------------------------------------------------------------- public surface
 $r = http('GET', "$base/");
-check('S11 dashboard shell served (Hindi login app)', $r['status'] === 200 && str_contains($r['body'], '<script src="app.js"></script>') && str_contains($r['body'], 'lang="hi"'));
+check('S11 dashboard shell served (Hindi login app)', $r['status'] === 200 && (bool)preg_match('~<script src="/?app\.js"></script>~', $r['body']) && str_contains($r['body'], 'lang="hi"'));
 foreach (['strict-transport-security' => 'max-age=31536000', 'x-frame-options' => 'DENY', 'x-content-type-options' => 'nosniff', 'referrer-policy' => 'no-referrer'] as $h => $v) check("S2 header $h", str_contains($r['headers'][$h] ?? '', $v), $r['headers'][$h] ?? 'missing');
 check("S2 CSP header incl. frame-ancestors 'none'", str_contains($r['headers']['content-security-policy'] ?? '', "frame-ancestors 'none'"), substr($r['headers']['content-security-policy'] ?? 'missing', 0, 80));
 check('S2 no PHP version leak on the dashboard', !isset($r['headers']['x-powered-by']), $r['headers']['x-powered-by'] ?? '');
@@ -69,7 +69,7 @@ $bad = [];
 foreach ($private as $p) {
     $x = http('GET', "$base/$p");
     $leak = str_contains($x['body'], '<?php') || str_contains($x['body'], 'DB_PASS') || str_contains($x['body'], 'APP_KEY') || str_contains($x['body'], 'CREATE TABLE') || str_contains($x['body'], 'namespace Lighthouse') || str_contains($x['body'], 'RewriteRule');
-    $shell = $x['status'] === 200 && str_contains($x['body'], '<script src="app.js"></script>');
+    $shell = $x['status'] === 200 && (bool)preg_match('~<script src="/?app\.js"></script>~', $x['body']);
     if ($leak || (!in_array($x['status'], [400, 403, 404], true) && !$shell)) $bad[] = "$p=" . $x['status'];
 }
 check('S5 ' . count($private) . ' private paths refused by the real host (incl. existing config/lock/source)', !$bad, implode(', ', $bad));
@@ -160,7 +160,12 @@ if ($mutate) {
     check('DRIVER is a MANAGER role, not a fourth role', (http('GET', "$api/me", null, $D)['json']['data']['user']['role'] ?? '') === 'MANAGER');
     check('no fourth role accepted', http('POST', "$api/staff", ['role' => 'DRIVER', 'name' => 'x', 'phone' => $ph(), 'password' => $pw()], $A)['status'] === 422);
     // labour: web refused; mobile login with device binding
-    check('labour refused on web dashboard', (http('POST', "$api/auth/login", ['firm' => $S['firm_slug'], 'phone' => $wPhone, 'secret' => $wPin, 'client' => 'web'])['json']['error']['code'] ?? '') === 'labour_use_mobile_app');
+    $lw = http('POST', "$api/auth/login", ['phone' => $wPhone, 'secret' => $wPin, 'client' => 'web']);
+    $LW = ["Authorization: Bearer " . ($lw['json']['data']['token'] ?? 'x')];
+    $lwDuty = http('POST', "$api/duty/start", [], $LW); $lwWorkers = http('GET', "$api/workers", null, $LW); $lwOwn = http('GET', "$api/me/ledger", null, $LW);
+    check('labour web: own data only (ledger 200; duty start + workers list refused: labour_app_only)', $lw['status'] === 200 && $lwOwn['status'] === 200
+        && ($lwDuty['json']['error']['code'] ?? '') === 'labour_app_only' && ($lwWorkers['json']['error']['code'] ?? '') === 'labour_app_only', "$lw[status]/$lwOwn[status]/$lwDuty[status]/$lwWorkers[status]");
+    http('POST', "$api/auth/logout", [], $LW);
     $dev = 'stg-install-' . bin2hex(random_bytes(10));
     $ll = http('POST', "$api/auth/login", ['firm' => $S['firm_slug'], 'phone' => $wPhone, 'secret' => $wPin, 'client' => 'mobile', 'install_id' => $dev]);
     $L = ["Authorization: Bearer " . ($ll['json']['data']['token'] ?? ''), "X-Device-Id: $dev"];

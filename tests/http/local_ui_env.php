@@ -41,7 +41,10 @@ Setup::addUser($A, '9811000005', 'Shared A', 'MANAGER', ['sites.all'], null, $sh
 Setup::addUser($B, '9811000005', 'Shared B', 'ADMIN', [], null, $shared, false);
 $acc['shared'] = ['phone' => '9811000005', 'password' => $shared];
 $lp = '4' . random_int(10000, 99999);
-Setup::addUser($A, '9811000006', 'Labour A', 'LABOUR', [], null, $lp, false);
+$wid = Util::uuid();
+Db::get()->insert('workers', ['id' => $wid, 'tenant_id' => $A, 'code' => 'W-001', 'name_hi' => 'मोहन', 'name_en' => 'Mohan', 'phone' => '9811000006', 'phone_type' => 'SMARTPHONE', 'category' => 'PERMANENT', 'photo_media_id' => null, 'status' => 'ACTIVE', 'created_by' => null, 'created_at' => Clock::nowSql()]);
+Db::get()->insert('worker_rates', ['id' => Util::uuid(), 'tenant_id' => $A, 'worker_id' => $wid, 'rate_paise' => 80000, 'effective_from' => '2026-01-01', 'created_by' => null, 'created_at' => Clock::nowSql()]);
+Setup::addUser($A, '9811000006', 'मोहन', 'LABOUR', [], $wid, $lp, false);
 $acc['labourA'] = ['phone' => '9811000006', 'password' => $lp];
 $op = $pw();
 Db::get()->insert('platform_admins', ['id' => Util::uuid(), 'email' => 'ops@ui.test', 'password_hash' => password_hash($op, PASSWORD_DEFAULT), 'status' => 'ACTIVE', 'created_at' => Clock::nowSql()]);

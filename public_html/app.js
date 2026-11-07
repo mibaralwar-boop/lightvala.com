@@ -9,6 +9,14 @@ async function detectApi() {
   }
   return null;
 }
+// Clean URLs on the one domain: /login, /app, /admin/<page>, /manager/<page>, /labour/<page>, /platform all open this
+// same app (the server serves index.html for them). They only pick the starting page; the role check below still decides.
+(function pathAlias() {
+  const m = location.pathname.replace(/\/+$/, '').match(/^\/(login|app|admin|manager|labour|platform)(?:\/([a-zA-Z]+))?$/);
+  if (!m) return;
+  const route = m[1] === 'platform' ? 'platform' : (m[2] || 'home');
+  history.replaceState(null, '', '/' + (m[1] === 'login' ? '' : '#' + route));
+})();
 const S = { token: sessionStorage.getItem('lh_token'), ptoken: sessionStorage.getItem('lh_ptoken'), user: null, lang: localStorage.getItem('lh_lang') || 'hi', dict: {}, route: location.hash.slice(1) || 'home', timers: [] };
 
 // ---------------------------------------------------------------- helpers
@@ -45,7 +53,7 @@ async function api(path, { method = 'GET', body, key } = {}) {
   if (!r.ok || j.ok === false) { const e = new Error((S.lang === 'hi' ? j.error?.message_hi : j.error?.message_en) || ('HTTP ' + r.status)); e.code = j.error?.code; e.data = j.error; throw e; }
   return j.data;
 }
-async function loadLang(l) { S.lang = l; localStorage.setItem('lh_lang', l); document.documentElement.lang = l; S.dict = await (await fetch('i18n/' + l + '.json')).json(); }
+async function loadLang(l) { S.lang = l; localStorage.setItem('lh_lang', l); document.documentElement.lang = l; S.dict = await (await fetch('/i18n/' + l + '.json')).json(); }
 function logout() { if (S.token) fetch(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + S.token, 'Idempotency-Key': idem() } }).catch(() => {}); S.token = null; S.user = null; sessionStorage.removeItem('lh_token'); render(); }
 function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; }
 const errBox = e => h('div', { class: 'err', role: 'alert' }, e.message);
@@ -87,7 +95,6 @@ function loginView() {
           ...(e.data?.firms || []).map(f => h('button', { class: 'btn-light choose-firm', style: 'width:100%;margin-top:8px', onclick: () => go(f.slug) }, (S.lang === 'hi' ? f.name_hi : f.name_en) || f.slug)));
         return;
       }
-      if (e.code === 'labour_use_mobile_app') { S.labourInfo = true; render(); return; }
       msg.append(errBox(e));
     }
   };
@@ -96,13 +103,6 @@ function loginView() {
     h('div', { class: 'row' }, h('div', { class: 'mark' }, 'L'), h('h1', {}, t('appName')), h('div', { class: 'right' }, langSwitch())),
     h('div', { class: 'card', style: 'margin-top:18px' }, field(t('phoneOrEmail'), id), field(t('passwordOrPin'), h('div', { class: 'pw-row' }, pw, eye)),
       h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: () => go() }, t('verify')), chooser, msg));
-}
-// Labour work happens in the Android app (device-bound, voice-first). The website explains that instead of an error.
-function labourInfoView() {
-  return h('div', { class: 'login' },
-    h('div', { class: 'row' }, h('div', { class: 'mark' }, 'L'), h('h1', {}, t('appName')), h('div', { class: 'right' }, langSwitch())),
-    h('div', { class: 'card labour-info', style: 'margin-top:18px' }, h('h2', {}, t('labourAppTitle')), h('p', {}, t('labourAppBody')),
-      h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: () => { S.labourInfo = false; render(); } }, t('back'))));
 }
 function changeSecretView() {
   const plain = { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' };
@@ -128,7 +128,7 @@ const NAV = [
 function shell(content, title, actions) {
   return h('div', { class: 'shell' },
     h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
-      h('nav', { class: 'nav', 'aria-label': 'main' }, ...NAV.filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
+      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
       h('div', { style: 'margin-top:18px;padding:0 8px' }, h('div', { class: 'muted', style: 'color:#bfe6dc' }, S.user?.name + ' · ' + S.user?.role), h('button', { class: 'btn-light btn-sm', style: 'margin-top:8px', onclick: logout }, t('logout')))),
     h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : ''))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
 }
@@ -508,6 +508,86 @@ async function settingsView() {
 }
 
 // ---------------------------------------------------------------- router
+// ---------------------------------------------------------------- Labour self-service on the website (own data only)
+// The server allows a Labour WEB session only these reads + advance request + PIN change (AuthService::LABOUR_WEB_ROUTES).
+// Duty, GPS, attendance marking, voice reports and photos stay on the one Admin-approved phone (Lighthouse app).
+const isLabour = () => S.user?.role === 'LABOUR';
+const LNAV = [['home', '⌂', 'home', () => true], ['myAttendance', '☑', 'attendance', () => true], ['myMoney', '₹', 'myMoney', () => true], ['myJobs', '▦', 'myJobs', () => true], ['myPin', '🔑', 'changePassword', () => true]];
+const curNav = () => isLabour() ? LNAV : NAV;
+const statusPill = st => h('span', { class: 'pill ' + ({ APPROVED: 'p-green', PAID: 'p-green', PENDING: 'p-orange', PENDING_VERIFICATION: 'p-orange', REJECTED: 'p-grey' }[st] || 'p-grey') }, t('st_' + st) !== 'st_' + st ? t('st_' + st) : st);
+function appOnlyNote() { return h('div', { class: 'warn app-only', style: 'margin-top:12px' }, t('labourAppOnly')); }
+async function labourHomeView() {
+  const d = await api('/me/dashboard');
+  const on = d.duty && d.duty.status && d.duty.status !== 'OFF_DUTY';
+  const b = d.balance || {};
+  const out = [
+    h('div', { class: 'card hero' }, h('div', { class: 'muted' }, d.today), h('div', { class: 'kpi' }, on ? t('dutyOn') : t('dutyOff')), h('div', { class: 'muted' }, t('dutyFromApp'))),
+    h('div', { class: 'grid g4', style: 'margin-top:14px' },
+      h('a', { class: 'card big-tile', href: '#myMoney' }, h('div', { class: 'kpi' }, inr(b.net_due_after_advance_paise), h('small', {}, t('myNetDue')))),
+      h('a', { class: 'card big-tile', href: '#myAttendance' }, h('div', { class: 'kpi' }, String(d.approved_days_this_month ?? 0), h('small', {}, t('daysThisMonth')))),
+      h('a', { class: 'card big-tile', href: '#myAttendance' }, h('div', { class: 'kpi' }, String(d.attendance_pending_verification ?? 0), h('small', {}, t('attendancePending')))),
+      h('a', { class: 'card big-tile', href: '#myMoney' }, h('div', { class: 'kpi' }, inr(b.advance_outstanding_paise), h('small', {}, t('advanceOutstanding'))))),
+    h('h2', {}, t('todayWork')),
+    (d.today_jobs || []).length ? h('div', { class: 'grid g2' }, ...d.today_jobs.map(jobCard)) : empty(),
+  ];
+  if (d.next_job) out.push(h('h2', {}, t('nextJob')), h('div', { class: 'card' }, h('b', {}, d.next_job.name_hi || d.next_job.name_en), h('div', { class: 'muted' }, `${d.next_job.business_date} · ${t('shift_' + d.next_job.kind)} · ${d.next_job.code}`)));
+  out.push(appOnlyNote());
+  return shell(h('div', {}, ...out), t('labourDashboard'));
+}
+function jobCard(j) {
+  return h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', {}, (S.lang === 'hi' ? j.name_hi : j.name_en) || j.name_hi), h('span', { class: 'pill p-purple right' }, t('shift_' + j.kind))),
+    h('div', { class: 'muted' }, `${j.business_date} · ${j.code}${j.title ? ' · ' + j.title : ''}`), j.address ? h('div', { class: 'muted' }, j.address) : null);
+}
+async function myAttendanceView() {
+  const d = await api('/me/attendance');
+  const rows = (d.attendance || []).map(a => h('tr', {}, h('td', {}, a.business_date), h('td', {}, t('shift_' + a.shift)), h('td', {}, statusPill(a.status))));
+  return shell(h('div', {}, rows.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('date')), h('th', {}, t('shift')), h('th', {}, t('status')))), h('tbody', {}, ...rows))) : empty(), appOnlyNote()), t('attendance'));
+}
+async function myMoneyView() {
+  const [L, A] = await Promise.all([api('/me/ledger'), api('/me/advances')]);
+  const b = L.balance || {};
+  const msg = h('div');
+  const amt = h('input', { type: 'number', inputmode: 'numeric', min: '1', step: '1', placeholder: '₹', 'aria-label': t('advanceAmount'), class: 'big-input' });
+  const ask = async () => {
+    msg.replaceChildren();
+    const rupees = parseInt(amt.value, 10);
+    if (!(rupees > 0)) { msg.append(errBox(new Error(t('enterAmount')))); return; }
+    if (!confirm(t('confirmAdvance').replace('{amount}', inr(rupees * 100)))) return;
+    try { await api('/me/advances', { method: 'POST', body: { amount_paise: rupees * 100, client_submission_id: 'web-' + idem() } }); toast(t('advanceSent')); render(); } catch (e) { msg.append(errBox(e)); }
+  };
+  const quick = [500, 1000, 2000].map(v => h('button', { class: 'btn-light', onclick: () => { amt.value = String(v); } }, inr(v * 100)));
+  const tx = (L.transactions || []).slice().reverse().slice(0, 60).map(x => h('tr', {}, h('td', {}, x.date), h('td', {}, t('tx_' + x.kind) !== 'tx_' + x.kind ? t('tx_' + x.kind) : x.kind),
+    h('td', {}, x.effect_on_pending_wages_paise ? inr(x.effect_on_pending_wages_paise) : ''), h('td', {}, x.effect_on_advance_paise ? inr(x.effect_on_advance_paise) : '')));
+  const adv = (A.advance_requests || []).map(a => h('tr', {}, h('td', {}, fmtTime(a.created_at)), h('td', {}, inr(a.amount_paise)), h('td', {}, statusPill(a.paid ? 'PAID' : a.status))));
+  return shell(h('div', {},
+    h('div', { class: 'grid g4' }, ...[[b.gross_earned_paise, t('earned')], [b.wage_paid_paise, t('wagePaid')], [b.pending_wages_paise, t('wagesPayable')], [b.advance_outstanding_paise, t('advanceOutstanding')], [b.net_due_after_advance_paise, t('myNetDue')]]
+      .map(([v, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, inr(v), h('small', {}, l))))),
+    h('h2', {}, t('askAdvance')),
+    h('div', { class: 'card' }, h('p', { class: 'muted' }, t('askAdvanceNote')), h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, ...quick), amt,
+      h('button', { class: 'btn', style: 'width:100%;margin-top:12px', onclick: ask }, t('sendRequest')), msg),
+    h('h2', {}, t('myAdvanceRequests')), adv.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('tbody', {}, ...adv))) : empty(),
+    h('h2', {}, t('myTransactions')), tx.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('date')), h('th', {}, ''), h('th', {}, t('wagesPayable')), h('th', {}, t('advance')))), h('tbody', {}, ...tx))) : empty()
+  ), t('myMoney'));
+}
+async function myJobsView() {
+  const d = await api('/me/jobs');
+  const today = todayIst();
+  const up = (d.jobs || []).filter(j => j.business_date >= today), past = (d.jobs || []).filter(j => j.business_date < today).reverse();
+  return shell(h('div', {}, h('h2', {}, t('upcoming')), up.length ? h('div', { class: 'grid g2' }, ...up.map(jobCard)) : empty(),
+    h('h2', {}, t('previousJobs')), past.length ? h('div', { class: 'grid g2' }, ...past.map(jobCard)) : empty()), t('myJobs'));
+}
+async function myPinView() {
+  const cur = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password' }), n1 = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password' }), n2 = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password' });
+  const msg = h('div');
+  return shell(h('div', { class: 'card', style: 'max-width:420px' }, field(t('currentPassword'), cur), field(t('newPin'), n1), field(t('repeatPassword'), n2),
+    h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: async () => {
+      msg.replaceChildren();
+      if (n1.value !== n2.value) { msg.append(errBox(new Error(t('mismatch')))); return; }
+      try { await api('/auth/secret/change', { method: 'POST', body: { current: cur.value, new: n1.value } }); toast(t('saved')); location.hash = 'home'; } catch (e) { msg.append(errBox(e)); }
+    } }, t('save')), msg), t('changePassword'));
+}
+const LVIEWS = { home: labourHomeView, myAttendance: myAttendanceView, myMoney: myMoneyView, myJobs: myJobsView, myPin: myPinView };
+
 // ---------------------------------------------------------------- SaaS platform console (same website, separate operator login)
 async function papi(path, opts = {}) {
   const headers = { Accept: 'application/json', Authorization: 'Bearer ' + S.ptoken };
@@ -559,14 +639,15 @@ async function render() {
   if (S.notInstalled) { app.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, h('h1', {}, t('appName')), h('p', {}, t('notInstalled')), h('a', { href: '/install/' }, '/install/')))); return; }
   if (S.apiDown) { app.replaceChildren(h('div', { class: 'login' }, h('div', { class: 'card' }, h('p', { class: 'err' }, t('apiDown'))))); return; }
   if (S.ptoken) { try { app.replaceChildren(await platformView()); } catch (e) { app.replaceChildren(h('div', { class: 'login' }, errBox(e))); } return; }
-  if (!S.token) { app.replaceChildren(S.labourInfo ? labourInfoView() : loginView()); return; }
+  if (!S.token) { app.replaceChildren(loginView()); return; }
   try {
     if (!S.user) { const me = await api('/me'); S.user = me.user; S.readOnly = me.read_only; }
     if (S.user.must_change_secret) { app.replaceChildren(changeSecretView()); return; }
     // only pages this account may use; anything else (old bookmark, typed URL) goes to its own dashboard
-    const nav = NAV.find(n => n[0] === S.route);
-    if (!VIEWS[S.route] || (nav && !nav[3]())) { S.route = 'home'; if (location.hash !== '#home') history.replaceState(null, '', '#home'); }
-    const v = VIEWS[S.route];
+    const views = isLabour() ? LVIEWS : VIEWS;
+    const nav = curNav().find(n => n[0] === S.route);
+    if (!views[S.route] || (nav && !nav[3]())) { S.route = 'home'; if (location.hash !== '#home') history.replaceState(null, '', '#home'); }
+    const v = views[S.route];
     const node = await v();
     if (S.readOnly) node.querySelector('main')?.prepend(h('div', { class: 'warn', style: 'margin-bottom:12px' }, t('readOnly')));
     app.replaceChildren(node);

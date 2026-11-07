@@ -87,7 +87,7 @@ final class UnifiedLoginTest extends TestCase
     {
         $a = $this->firm('firm-a');
         $l = $this->labour($a);
-        $this->assertError('labour_use_mobile_app', $this->login(['phone' => $l['phone'], 'secret' => $l['pin']]), 'labour still cannot use the web dashboard');
+        $this->assertSame('LABOUR', $this->assertStatus(200, $this->login(['phone' => $l['phone'], 'secret' => $l['pin']]))['user']['role'], 'labour web login (own data only, see LabourWebTest)');
         $before = (int)$this->db()->val('SELECT COUNT(*) FROM sessions');
         $this->db()->exec("UPDATE tenants SET status = 'SUSPENDED' WHERE id = ?", [$a['tid']]);
         $this->assertError('firm_suspended', $this->login(['phone' => $a['admin']['phone'], 'secret' => 'AdminPass123']), 'suspended firm: correct secret but no session');

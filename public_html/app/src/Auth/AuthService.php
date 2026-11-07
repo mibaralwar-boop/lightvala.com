@@ -18,7 +18,17 @@ final class AuthService
 
     public const MAX_FAILED = 8;          // then the account is locked for LOCK_MINUTES
     public const LOCK_MINUTES = 15;
-    public const MAX_FIRMS_PER_PHONE = 10; // a phone may work for several firms; firm-less login checks at most this many
+    public const MAX_FIRMS_PER_PHONE = 10;
+    /** What a Labour may do in a WEB session: read own data, ask for an advance, language, PIN change, logout. Nothing else. */
+    public const LABOUR_WEB_ROUTES = [
+        'GET' => ['#^/me$#', '#^/me/(dashboard|calendar|jobs|attendance|ledger|advances|media|notifications)$#', '#^/duty/state$#', '#^/media/[0-9a-f-]{36}/url$#'],
+        'POST' => ['#^/me/advances$#', '#^/me/lang$#', '#^/auth/secret/change$#', '#^/auth/logout$#'],
+    ];
+    public static function labourWebAllowed(string $method, string $path): bool
+    {
+        foreach (self::LABOUR_WEB_ROUTES[strtoupper($method)] ?? [] as $re) if (preg_match($re, $path)) return true;
+        return false;
+    } // a phone may work for several firms; firm-less login checks at most this many
     private static ?string $dummy = null;
     /** A real hash, so password_verify costs the same for unknown users (no timing-based enumeration). */
     private static function dummyHash(): string { return self::$dummy ??= password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT); }
@@ -65,8 +75,9 @@ final class AuthService
         $user = $db->one('SELECT * FROM users WHERE id = ?', [$user['id']]);
         return Db::get()->tx(function (Db $db) use ($tenant, $user, $client, $b, $r) {
             if ($client === 'web') {
-                if ($user['role'] === 'LABOUR') throw HttpError::forbidden('labour_use_mobile_app');
-                return self::openSession($tenant, $user, null, 'WEB', 12 * 3600);
+                // Labour may use the website too, but only for their OWN data (see LABOUR_WEB_ROUTES in guard()).
+                // Duty/GPS/attendance/voice/photos stay on the one Admin-approved phone (One Labour – One Device).
+                return self::openSession($tenant, $user, null, 'WEB', ($user['role'] === 'LABOUR' ? 8 : 12) * 3600);
             }
             $installId = V::str($b, 'install_id', 100);
             if (strlen($installId) < 16) V::invalid('install_id');
@@ -205,6 +216,9 @@ final class AuthService
         if ($readOnly && $r->method !== 'GET') throw new HttpError(402, 'subscription_expired', 'प्लान की अवधि खत्म। केवल देख सकते हैं।', 'Subscription expired: read-only');
         if ($s['last_used_at'] === null || Clock::now()->getTimestamp() - Clock::parse($s['last_used_at'])->getTimestamp() > 300) {
             $db->exec('UPDATE sessions SET last_used_at = ? WHERE id = ?', [Clock::nowSql(), $s['id']]);
+        }
+        if ($user['role'] === 'LABOUR' && $s['kind'] === 'WEB' && !self::labourWebAllowed($r->method, $r->path)) {
+            throw new HttpError(403, 'labour_app_only', 'यह काम सिर्फ़ आपके रजिस्टर्ड फ़ोन के ऐप से होगा।', 'Only from your registered phone (Lighthouse app)');
         }
         if ((int)($user['must_change_secret'] ?? 0) === 1 && !in_array($r->path, ['/me', '/auth/secret/change', '/auth/logout'], true)) {
             throw new HttpError(403, 'secret_change_required', 'पहले अपना पासवर्ड/PIN बदलें।', 'Change your password/PIN first');

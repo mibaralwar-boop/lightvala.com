@@ -1,6 +1,6 @@
 {
  "base": "http://127.0.0.1:8099",
- "ran_at": "2026-11-07T12:25:17.607Z",
+ "ran_at": "2026-11-07T13:30:00.395Z",
  "results": [
   {
    "check": "login page has only mobile/e-mail + password (no firm code, no role choice)",
@@ -38,7 +38,22 @@
    "detail": ""
   },
   {
-   "check": "Labour on website → Hindi \"use the mobile app\" page (no dashboard, no token)",
+   "check": "Labour → own web dashboard (money, days, jobs; firm A)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "Labour opening a staff page (#workers) → back to own dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "server refuses Labour web session: duty start, workers list, voice report (403); own ledger 200",
+   "status": "PASS",
+   "detail": "{\"duty\":403,\"workers\":403,\"voice\":403,\"own\":200}"
+  },
+  {
+   "check": "Labour asks for a ₹1,000 advance from the website (pending, own account)",
    "status": "PASS",
    "detail": ""
   },
@@ -69,6 +84,21 @@
   },
   {
    "check": "suspended firm: login refused with a clear message, no dashboard, no token",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "/platform opens the common login (operator signs in with e-mail)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "/admin/settings as a Manager → Manager's own dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "/labour/myMoney path works for the Labour",
    "status": "PASS",
    "detail": ""
   },
