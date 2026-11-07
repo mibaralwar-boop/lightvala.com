@@ -53,5 +53,7 @@ ServerSignature Off
   Header always set Strict-Transport-Security "max-age=31536000"
   <FilesMatch "\.(html)$">
     Header set Cache-Control "no-cache"
+    # real CSP header for the dashboard (frame-ancestors only works as a header; install/ sends its own nonce CSP from PHP)
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
   </FilesMatch>
 </IfModule>

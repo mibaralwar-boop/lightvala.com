@@ -1,8 +1,17 @@
 # Lighthouse — public_html/api/.htaccess : all API calls go to index.php (front controller)
+# NOTE: rewrite rules in this folder REPLACE the parent .htaccess rules for /api/, so HTTPS is enforced here again.
 Options -Indexes
 DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # 1. HTTPS only (bearer tokens must never travel in clear text)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # 2. Hand the Authorization header to PHP (Apache and LiteSpeed drop it when rewriting to index.php)
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  # 3. Front controller
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ index.php [QSA,L]
 </IfModule>

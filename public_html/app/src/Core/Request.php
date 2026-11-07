@@ -27,6 +27,15 @@ final class Request
             if (str_starts_with($k, 'HTTP_')) $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = $v;
         }
         if (isset($_SERVER['CONTENT_TYPE'])) $headers['content-type'] = $_SERVER['CONTENT_TYPE'];
+        // Authorization is dropped by Apache/LiteSpeed on rewrites unless api/.htaccess re-exports it (then it arrives as
+        // REDIRECT_HTTP_AUTHORIZATION); mod_php also exposes it through apache_request_headers().
+        if (!isset($headers['authorization'])) {
+            $auth = $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
+            if ($auth === null && function_exists('apache_request_headers')) {
+                foreach ((array)apache_request_headers() as $k => $v) if (strtolower((string)$k) === 'authorization') { $auth = $v; break; }
+            }
+            if (is_string($auth) && $auth !== '') $headers['authorization'] = $auth;
+        }
         $body = [];
         $ct = $headers['content-type'] ?? '';
         if (str_contains($ct, 'application/json')) {
