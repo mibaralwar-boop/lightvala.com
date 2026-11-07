@@ -33,6 +33,7 @@ final class Platform
         $slug = V::str($b, 'slug', 60);
         if (!preg_match('/^[a-z0-9][a-z0-9\-]{2,59}$/', $slug)) V::invalid('slug');
         $plan = V::uuid($b, 'plan_id', false);
+        if ($plan !== null && !Db::get()->val('SELECT 1 FROM plans WHERE id = ?', [$plan])) throw HttpError::notFound('plan');
         $id = Setup::createTenant($slug, V::str($b, 'name_hi', 160), V::str($b, 'name_en', 160), $plan);
         $trialDays = V::int($b, 'trial_days', 0, 365, false);
         if ($trialDays) Db::get()->exec('UPDATE tenants SET trial_ends_at = ?, service_expires_at = ? WHERE id = ?', [Clock::sql(Clock::now()->modify("+$trialDays days")), Clock::sql(Clock::now()->modify("+$trialDays days")), $id]);

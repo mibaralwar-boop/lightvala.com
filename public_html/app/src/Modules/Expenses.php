@@ -18,10 +18,12 @@ final class Expenses
         $sub = V::str($b, 'client_submission_id', 64);
         $siteId = V::uuid($b, 'event_site_id', false);
         $tripId = V::uuid($b, 'trip_id', false);
-        if ($siteId) { Repo::must('event_sites', $c->tid(), $siteId); if (!$c->isAdmin() && !Perm::has($c, 'driver')) Perm::requireSite($c, $siteId); }
+        $t = null;
         if ($tripId) { $t = Repo::must('trips', $c->tid(), $tripId); if (!$c->isAdmin() && $t['driver_user_id'] !== $c->uid()) throw HttpError::forbidden('not_your_trip'); }
+        if ($siteId) { Repo::must('event_sites', $c->tid(), $siteId); Perm::requireSiteOrOwnTrip($c, $siteId, $t); }
         $vendor = V::uuid($b, 'vendor_party_id', false);
-        if ($vendor) Repo::must('parties', $c->tid(), $vendor);
+        if ($vendor && Repo::must('parties', $c->tid(), $vendor)['kind'] !== 'VENDOR') V::invalid('vendor_party_id');
+        $receipt = Repo::ref('media', $c->tid(), $b, 'receipt_media_id');
         $db = Db::get();
         $ex = $db->one('SELECT * FROM expenses WHERE tenant_id = ? AND client_submission_id = ?', [$c->tid(), $sub]);
         if ($ex) return self::pub($ex);
@@ -29,7 +31,7 @@ final class Expenses
         if (!$db->insertOrSkip('expenses', ['id' => $id, 'tenant_id' => $c->tid(), 'category' => $cat, 'amount_paise' => $amount, 'occurred_on' => V::date($b, 'date', false) ?? Clock::localDate($c->tz()),
                 'event_site_id' => $siteId, 'trip_id' => $tripId, 'vendor_party_id' => $vendor, 'pay_account_code' => V::enum($b, 'pay_account', ['CASH', 'BANK', 'UPI', 'CARD', 'VENDOR_CREDIT'], false),
                 'note' => V::str($b, 'note', 255, false), 'status' => 'SUBMITTED', 'client_submission_id' => $sub, 'submitted_by' => $c->uid(), 'decided_by' => null, 'decided_at' => null,
-                'posted_entry_id' => null, 'receipt_media_id' => V::uuid($b, 'receipt_media_id', false), 'source_voice_report_id' => $voiceReportId, 'version' => 1, 'created_at' => Clock::nowSql()])) {
+                'posted_entry_id' => null, 'receipt_media_id' => $receipt['id'] ?? null, 'source_voice_report_id' => $voiceReportId, 'version' => 1, 'created_at' => Clock::nowSql()])) {
             return self::pub($db->one('SELECT * FROM expenses WHERE tenant_id = ? AND client_submission_id = ?', [$c->tid(), $sub]));
         }
         Audit::log($c->tid(), $c->uid(), 'expense.submit', 'expense', $id, ['category' => $cat, 'amount_paise' => $amount], $c->ip);

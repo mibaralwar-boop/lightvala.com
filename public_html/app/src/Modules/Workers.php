@@ -118,7 +118,9 @@ final class Workers
         Perm::requireAdmin($c);
         $role = V::enum($b, 'role', ['ADMIN', 'MANAGER']);
         $caps = $role === 'MANAGER' ? Perm::normalizeCaps(array_merge(Perm::TEMPLATES[$b['template'] ?? ''] ?? [], is_array($b['capabilities'] ?? null) ? $b['capabilities'] : [])) : [];
-        $uid = Setup::addUser($c->tid(), AuthService::normalizePhone(V::str($b, 'phone', 20)), V::str($b, 'name', 120), $role, $caps, V::uuid($b, 'worker_id', false), (string)V::str($b, 'password', 200), true);
+        $worker = Repo::ref('workers', $c->tid(), $b, 'worker_id');
+        if ($worker && Db::get()->val('SELECT 1 FROM users WHERE tenant_id = ? AND worker_id = ?', [$c->tid(), $worker['id']])) throw HttpError::conflict('login_exists', 'इस लेबर का लॉगिन पहले से है।', 'Worker already linked to a login');
+        $uid = Setup::addUser($c->tid(), AuthService::normalizePhone(V::str($b, 'phone', 20)), V::str($b, 'name', 120), $role, $caps, $worker['id'] ?? null, (string)V::str($b, 'password', 200), true);
         Audit::log($c->tid(), $c->uid(), 'staff.create', 'user', $uid, ['role' => $role, 'caps' => $caps], $c->ip);
         return ['user_id' => $uid, 'capabilities' => $caps];
     }

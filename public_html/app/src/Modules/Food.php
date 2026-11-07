@@ -19,13 +19,16 @@ final class Food
         $kind = V::enum($b, 'kind', ['ORDERED', 'RECEIVED', 'CONSUMED']);
         $count = V::int($b, 'count', 0, 5000);
         $batch = V::int($b, 'batch_no', 1, 50, false);
+        $shift = Repo::ref('shift_instances', $c->tid(), $b, 'shift_instance_id');
+        $vendor = Repo::ref('parties', $c->tid(), $b, 'vendor_party_id');
+        if ($vendor && $vendor['kind'] !== 'VENDOR') V::invalid('vendor_party_id');
         $db = Db::get();
         if ($ex = $db->one('SELECT * FROM food_entries WHERE tenant_id = ? AND idempotency_key = ?', [$c->tid(), $idemKey])) return ['entry' => $ex, '_replayed' => true];
         $batch ??= (int)$db->val('SELECT COALESCE(MAX(batch_no),0) FROM food_entries WHERE tenant_id = ? AND event_site_id = ? AND business_date = ? AND meal = ? AND kind = ?', [$c->tid(), $siteId, $date, $meal, $kind]) + 1;
         $id = Util::uuid();
         try {
-            $db->insert('food_entries', ['id' => $id, 'tenant_id' => $c->tid(), 'event_site_id' => $siteId, 'shift_instance_id' => V::uuid($b, 'shift_instance_id', false), 'business_date' => $date, 'meal' => $meal, 'kind' => $kind,
-                'batch_no' => $batch, 'count_n' => $count, 'charge_paise' => V::int($b, 'charge_paise', 0, 10_000_000, false), 'vendor_party_id' => V::uuid($b, 'vendor_party_id', false), 'status' => 'CONFIRMED',
+            $db->insert('food_entries', ['id' => $id, 'tenant_id' => $c->tid(), 'event_site_id' => $siteId, 'shift_instance_id' => $shift['id'] ?? null, 'business_date' => $date, 'meal' => $meal, 'kind' => $kind,
+                'batch_no' => $batch, 'count_n' => $count, 'charge_paise' => V::int($b, 'charge_paise', 0, 10_000_000, false), 'vendor_party_id' => $vendor['id'] ?? null, 'status' => 'CONFIRMED',
                 'source_group_id' => null, 'submitted_by' => $c->uid(), 'confirmed_by' => $c->uid(), 'idempotency_key' => $idemKey, 'created_at' => Clock::nowSql()]);
         } catch (\PDOException $e) {
             if (!Db::isUniqueViolation($e)) throw $e;

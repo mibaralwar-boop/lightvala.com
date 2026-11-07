@@ -67,7 +67,11 @@ final class Stock
         if ($from !== null && !in_array($from['kind'] ?? null, $fromKinds, true)) V::invalid('from');
         if (!in_array($to['kind'] ?? null, $toKinds, true)) V::invalid('to');
         $siteId = V::uuid($b, 'event_site_id', false) ?? (($to['kind'] ?? '') === 'SITE' ? $to['id'] : (($from['kind'] ?? '') === 'SITE' ? $from['id'] : null));
-        if ($siteId && !$c->isAdmin() && !Perm::has($c, 'driver')) Perm::requireSite($c, $siteId);
+        if ($siteId !== null) Repo::must('event_sites', $c->tid(), $siteId);
+        $trip = Repo::ref('trips', $c->tid(), $b, 'trip_id');
+        if ($trip && !$c->isAdmin() && $trip['driver_user_id'] !== $c->uid() && !($siteId && Perm::canSite($c, $siteId))) throw HttpError::forbidden('not_your_trip');
+        $evidence = Repo::ref('media', $c->tid(), $b, 'evidence_media_id');
+        if ($siteId) Perm::requireSiteOrOwnTrip($c, $siteId, $trip);
         $fromId = $from ? self::resolveLoc($c, $from) : null;
         $toId = self::resolveLoc($c, $to);
         if ($fromId === $toId) V::invalid('to');
@@ -79,7 +83,7 @@ final class Stock
         self::adjust($c->tid(), $toId, $item['id'], $qty);
         $id = Util::uuid();
         $db->insert('stock_movements', ['id' => $id, 'tenant_id' => $c->tid(), 'item_id' => $item['id'], 'from_location_id' => $fromId, 'to_location_id' => $toId, 'qty' => $qty, 'kind' => $kind,
-            'event_site_id' => $siteId, 'trip_id' => V::uuid($b, 'trip_id', false), 'note' => V::str($b, 'note', 255, false), 'actor_user_id' => $c->uid(), 'evidence_media_id' => V::uuid($b, 'evidence_media_id', false),
+            'event_site_id' => $siteId, 'trip_id' => $trip['id'] ?? null, 'note' => V::str($b, 'note', 255, false), 'actor_user_id' => $c->uid(), 'evidence_media_id' => $evidence['id'] ?? null,
             'idempotency_key' => $idemKey, 'created_at' => Clock::nowSql()]);
         Audit::log($c->tid(), $c->uid(), 'stock.' . strtolower($kind), 'stock_movement', $id, ['item' => $item['sku'], 'qty' => $qty, 'site' => $siteId], $c->ip);
         return ['movement_id' => $id];
@@ -93,7 +97,13 @@ final class Stock
         $received = V::int($b, 'received_qty', 0, 100000);
         if ($received > $expected) throw HttpError::bad('received_more', 'भेजे से ज़्यादा प्राप्त नहीं हो सकता। पहले dispatch जाँचें।', 'Received exceeds expected');
         $siteId = V::uuid($b, 'event_site_id');
-        $vehicleId = V::uuid($b, 'vehicle_id');
+        Repo::must('event_sites', $c->tid(), $siteId);
+        $vehicleId = Repo::ref('vehicles', $c->tid(), $b, 'vehicle_id', true)['id'];
+        Repo::ref('items', $c->tid(), $b, 'item_id', true);
+        $trip = Repo::ref('trips', $c->tid(), $b, 'trip_id');
+        Repo::ref('media', $c->tid(), $b, 'evidence_media_id');
+        // v0.2.1: a manager may receive only at sites granted to them; a driver only for their own trip
+        Perm::requireSiteOrOwnTrip($c, $siteId, $trip);
         $res = ['received' => $received, 'discrepancy' => $expected - $received];
         if ($received > 0) {
             $res += self::move($c, ['kind' => 'RECEIVE', 'item_id' => $b['item_id'] ?? null, 'qty' => $received, 'from' => ['kind' => 'VEHICLE', 'id' => $vehicleId], 'to' => ['kind' => 'SITE', 'id' => $siteId],

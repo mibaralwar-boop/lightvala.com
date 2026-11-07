@@ -16,4 +16,16 @@ final class Repo
     {
         return self::find($table, $tenantId, $id, $forUpdate) ?? throw HttpError::notFound($table);
     }
+
+    /**
+     * Validate an OPTIONAL (or required) reference id from a request body and prove it belongs to this tenant.
+     * Every id that is stored as a reference must go through here or must(): a well-formed UUID of another firm → 404.
+     * Returns the full row (or null when the optional field is absent).
+     */
+    public static function ref(string $table, string $tenantId, array $b, string $key, bool $required = false): ?array
+    {
+        $id = V::uuid($b, $key, $required);
+        if ($id === null) return null;
+        return self::find($table, $tenantId, $id) ?? throw HttpError::notFound($table);
+    }
 }

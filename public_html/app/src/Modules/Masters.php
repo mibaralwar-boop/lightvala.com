@@ -56,7 +56,7 @@ final class Masters
         $start = V::date($b, 'start_date'); $end = V::date($b, 'end_date');
         if ($end < $start) V::invalid('end_date');
         $client = V::uuid($b, 'client_party_id', false);
-        if ($client) Repo::must('parties', $c->tid(), $client);
+        if ($client && Repo::must('parties', $c->tid(), $client)['kind'] !== 'CLIENT') V::invalid('client_party_id');
         $id = Util::uuid();
         $code = V::str($b, 'code', 30, false) ?? 'EV-' . strtoupper(substr(str_replace('-', '', $id), 0, 6));
         Db::get()->insert('events', ['id' => $id, 'tenant_id' => $c->tid(), 'code' => $code, 'title' => V::str($b, 'title', 200), 'client_party_id' => $client, 'start_date' => $start, 'end_date' => $end,
@@ -71,7 +71,7 @@ final class Masters
         $event = Repo::must('events', $c->tid(), V::uuid($b, 'event_id'));
         $venue = Repo::must('venues', $c->tid(), V::uuid($b, 'venue_id'));
         $vendor = V::uuid($b, 'vendor_party_id', false);
-        if ($vendor) Repo::must('parties', $c->tid(), $vendor);
+        if ($vendor && Repo::must('parties', $c->tid(), $vendor)['kind'] !== 'VENDOR') V::invalid('vendor_party_id');
         $starts = V::datetime($b, 'starts_at'); $ends = V::datetime($b, 'ends_at');
         if ($ends <= $starts) V::invalid('ends_at');
         $id = Util::uuid();

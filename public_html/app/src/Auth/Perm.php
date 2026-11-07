@@ -74,4 +74,16 @@ final class Perm
     {
         if (!self::canSite($c, $eventSiteId)) throw HttpError::forbidden('site_out_of_scope');
     }
+
+    /**
+     * Site scope for actions a driver may also perform (stock handoff, trip expenses).
+     * Admin / sites.all / granted manager site: allowed. Otherwise only a manager with the `driver` capability, and only
+     * when the action is tied to a trip that this driver is driving ($trip must already be tenant-resolved).
+     */
+    public static function requireSiteOrOwnTrip(Ctx $c, string $eventSiteId, ?array $trip): void
+    {
+        if (self::canSite($c, $eventSiteId)) return;
+        if (self::has($c, 'driver') && $trip !== null && $trip['driver_user_id'] === $c->uid()) return;
+        throw HttpError::forbidden('site_out_of_scope');
+    }
 }
