@@ -23,7 +23,7 @@ Test names refer to `tests/*.php` (backend, run on MariaDB 10.11 and PostgreSQL 
 | A2 | Cross-firm IDs refused on write, even for firm Admins | `Repo::ref`, `Perm::canSite` | `testCrossTenantReferenceIdsRefused` | V-NOW |
 | A3 | Exactly 3 firm roles; Driver = Manager capability template | `Auth/Perm`, `users.role` CHECK | `RolesTest::testOnlyThreeRolesAndDriverIsNotARole`, `PermissionMatrixTest` | V-NOW |
 | A4 | Role + tenant + site + ownership on every API operation | `Auth/Perm`, every module | `RouteAuditTest` (101 routes), `PermissionMatrixTest` (4 roles × all routes) | V-NOW |
-| A5 | Platform operator as a separate control plane | `Modules/Platform`, `platform_admins` | `AuthDeviceTest::testPlatformOperatorSeparateFromFirmRoles` | V-NOW (API); platform web UI MISSING |
+| A5 | Platform operator as a separate control plane | `Modules/Platform`, `platform_admins` | `AuthDeviceTest::testPlatformOperatorSeparateFromFirmRoles` | V-NOW (API + web console `#platform`/`/platform` on lightvala.com, v0.3.0: browser checks; production pending approval) |
 | A6 | Plans/entitlements enforced per endpoint | stored only | — | MISSING |
 | A7 | Subscription payments | — | — | BLOCKED (owner approval and provider) |
 | A8 | Branding name/colours; logo upload UI | `tenants.branding_json` | — | PARTIAL (logo UI MISSING) |
@@ -36,7 +36,8 @@ Test names refer to `tests/*.php` (backend, run on MariaDB 10.11 and PostgreSQL 
 | B3 | Admin-created accounts, reset, forced change | `setSecret`, `must_change_secret` | `…SecretPolicyResetAndMustChange`; Flutter `widget_test` role router | V-NOW |
 | B4 | One active phone; second phone waits for Admin; approval revokes the old one | `device_bindings`, `decideDevice` | `…SecondDeviceBlockedUntilAdminApproval`, `…DeviceRejectKeepsOldPhone`; Flutter login test | V-NOW (API/widget); device D5 NOT RUN |
 | B5 | Keystore-backed secrets; random install credential | `mobile/lib/core/session.dart`, `kv.dart` | `mobile/test/unit_test.dart` session | V-NOW (unit); device NOT RUN |
-| B6 | Labour cannot use the web dashboard | `AuthService::login` | `…LabourCannotUseWebDashboard` | V-NOW |
+| B6 | Labour on the website: own data only; device-bound actions app-only | `AuthService::LABOUR_WEB_ROUTES`, `guard()` | `LabourWebTest` ×5, `AuthDeviceTest::testLabourWebSessionIsOwnDataOnly`, browser, staging 39/39 | V-NOW (v0.3.0, staging; production pending approval) |
+| B7 | One login for all: firm and role from the account (no firm code, no role choice); choose-firm only for multi-firm people | `AuthService::login/verifyCandidates` | `UnifiedLoginTest` ×6, browser 21/21, staging 39/39 | V-NOW (v0.3.0, staging; production pending approval) |
 
 ## C. Events, sites, calendar
 | # | Requirement | Where | Evidence | Status |

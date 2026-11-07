@@ -1,3 +1,5 @@
+> **Superseded by `docs/single-domain/` (v0.3.0-rc2):** Labour now has a real own-data web dashboard (server-enforced), clean role paths, an asset-path fix. See `SINGLE_DOMAIN_ARCHITECTURE.md`, `GAP_MATRIX.md`, `SECURITY_TEST_REPORT.md`, `HOSTINGER_DEPLOYMENT.md`. The text below is the v0.3.0-rc1 record.
+
 # LightVala: single-website architecture (v0.3.0-rc1)
 
 **Decision (owner, 2026-11-07):** `https://lightvala.com` is the ONE production website for the whole Lighthouse SaaS.

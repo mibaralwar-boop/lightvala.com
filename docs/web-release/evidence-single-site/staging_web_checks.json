@@ -1,7 +1,7 @@
 {
  "base": "https://staging.lightvala.com",
  "env": "staging",
- "ran_at": "2026-11-07T12:30:22+00:00",
+ "ran_at": "2026-11-07T13:39:56+00:00",
  "total": 39,
  "fail": 0,
  "results": [
@@ -113,7 +113,7 @@
   {
    "check": "S4 probe table",
    "status": "INFO",
-   "detail": "[[\"app\\/_lh_probe_7f52d383bd9c.txt\",403,\"PROTECTED\"],[\"app\\/config\\/_lh_probe_4f5f44fb57fb.txt\",403,\"PROTECTED\"],[\"app\\/src\\/_lh_probe_cd94cb1bbef2.txt\",403,\"PROTECTED\"],[\"app\\/bin\\/_lh_probe_38888478a332.txt\",403,\"PROTECTED\"],[\"app\\/migrations\\/_lh_probe_7e19f21a00af.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/_lh_probe_3cdfbbd63b9b.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/media\\/_lh_probe_af2b05eb1f8c.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/backups\\/_lh_probe_350220e5907f.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/logs\\/_lh_probe_f94d3031cf51.txt\",403,\"PROTECTED\"],[\"app\\/docs\\/_lh_probe_367aa41aa5fc.txt\",403,\"PROTECTED\"],[\"app\\/config\\/config.php\",403,\"PROTECTED\"],[\"app\\/migrations\\/001_core_schema.sql\",403,\"PROTECTED\"],[\"app\\/src\\/bootstrap.php\",403,\"PROTECTED\"],[\"app\\/bin\\/cron.php\",403,\"PROTECTED\"],[\"app\\/.htaccess\",403,\"PROTECTED\"],[\".user.ini\",403,\"PROTECTED\"],[\".htaccess\",403,\"PROTECTED\"]]"
+   "detail": "[[\"app\\/_lh_probe_ce480c3797e5.txt\",403,\"PROTECTED\"],[\"app\\/config\\/_lh_probe_ed765316f4ce.txt\",403,\"PROTECTED\"],[\"app\\/src\\/_lh_probe_acdcd38eda09.txt\",403,\"PROTECTED\"],[\"app\\/bin\\/_lh_probe_3950f8a1e03e.txt\",403,\"PROTECTED\"],[\"app\\/migrations\\/_lh_probe_9098cc4b83cf.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/_lh_probe_a1375692f0b3.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/media\\/_lh_probe_41789959d250.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/backups\\/_lh_probe_ac6ee423eac2.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/logs\\/_lh_probe_705fe18d4243.txt\",403,\"PROTECTED\"],[\"app\\/docs\\/_lh_probe_f67323b3f6e9.txt\",403,\"PROTECTED\"],[\"app\\/config\\/config.php\",403,\"PROTECTED\"],[\"app\\/migrations\\/001_core_schema.sql\",403,\"PROTECTED\"],[\"app\\/src\\/bootstrap.php\",403,\"PROTECTED\"],[\"app\\/bin\\/cron.php\",403,\"PROTECTED\"],[\"app\\/.htaccess\",403,\"PROTECTED\"],[\".user.ini\",403,\"PROTECTED\"],[\".htaccess\",403,\"PROTECTED\"]]"
   },
   {
    "check": "generic errors (no file paths / class names)",
@@ -181,9 +181,9 @@
    "detail": ""
   },
   {
-   "check": "labour refused on web dashboard",
+   "check": "labour web: own data only (ledger 200; duty start + workers list refused: labour_app_only)",
    "status": "PASS",
-   "detail": ""
+   "detail": "200/200/403/403"
   },
   {
    "check": "labour mobile login + own dashboard",
