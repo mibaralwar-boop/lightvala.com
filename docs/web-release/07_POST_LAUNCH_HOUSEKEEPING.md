@@ -54,7 +54,7 @@ Note: `cron.php` every 5 minutes is already observed running on schedule for bot
 - **Rollback:** recreate the subdomain on the old folder (step 2 in reverse).
 - **Needs owner approval** (it changes staging DNS and hosting layout).
 
-## 4. Owner credential handoff and APP_KEY: WAITING FOR OWNER
+## 4. Owner credential handoff and APP_KEY: COMPLETED
 Credentials were never shown in chat and are not in git. Please do this yourself:
 1. hPanel → Websites → lightvala.com → **File Manager** → `public_html/app/config/initial_credentials.php` → **Edit** (view only).
 2. Go to https://lightvala.com/ and log in with firm code `lightvala`, your mobile, and the password from the file.
@@ -66,9 +66,9 @@ Credentials were never shown in chat and are not in git. Please do this yourself
 | Step | Status |
 |---|---|
 | Admin password reset (owner-authorized) | **DONE** 08:42 UTC. New password only in `admin_password_reset.php`; live login verified HTTP 200 |
-| Owner login + own password change | **WAITING** (owner) |
-| APP_KEY offline copy | **WAITING** (owner) |
-| Delete production `initial_credentials.php` and `admin_password_reset.php` | **NOT DONE**: only after owner confirms successful login |
+| Owner login + own password change | **DONE**: owner confirmed login, own password set, APP_KEY and platform credentials saved offline |
+| APP_KEY offline copy | **DONE** (owner confirmed) |
+| Delete production `initial_credentials.php` and `admin_password_reset.php` | **DONE**, 2026-11-07 09:14 UTC, one-off script. Both existed and were unlinked. `config.php` fingerprint identical before and after, APP_KEY present, mode 600. The Hostinger file API now lists `app/config` = `.htaccess`, `config.php`, `installed.lock.php`. Health `db:true`. The staging copy is kept for Android testing |
 
 ### 4a. Admin login failure report: diagnosed 2026-11-07 08:30–08:36 UTC (no reset needed)
 The owner reported "फर्म कोड, मोबाइल या पासवर्ड/PIN गलत है।" on https://lightvala.com (phone browser). It was diagnosed with one-off, read-only CLI scripts run by Hostinger cron. They printed no credentials and no hashes, and were removed afterwards (`app/bin` holds only the 4 release scripts again; the temporary cron jobs were deleted).
