@@ -4,7 +4,7 @@ namespace Lighthouse;
 
 use Lighthouse\Auth\{AuthService, Perm};
 use Lighthouse\Core\{Config, Ctx, Db, HttpError, Idempotency, Request, Response, Router, Util, V};
-use Lighthouse\Modules\{AdminOverview, Attendance, Duty, Expenses, Finance, Food, Masters, Me, Media, Payroll, Platform, Stock, Suggestions, Transport, Workers};
+use Lighthouse\Modules\{AdminOverview, Attendance, Duty, Expenses, Finance, Food, Masters, Me, Media, Payroll, Platform, Stock, Suggestions, Transport, Workers, Staff};
 use Lighthouse\Modules\Voice\{AiGateway, VoiceService};
 
 final class App
@@ -97,6 +97,25 @@ final class App
         $r->post('/workers/{id}/link-login', $auth(fn(Ctx $c, Request $q, array $p) => Workers::linkLogin($c, $p['id'], $q->body)));
         $r->get('/workers/{id}/ledger', $auth(function (Ctx $c, Request $q, array $p) { if (!$c->isAdmin() && !Perm::has($c, 'payroll.view')) throw HttpError::forbidden('payroll_view'); \Lighthouse\Core\Repo::must('workers', $c->tid(), $p['id']); return ['balance' => Payroll::balance($c->tid(), $p['id']), 'days' => Payroll::earningStatuses($c->tid(), $p['id'])]; }));
         $r->post('/staff', $auth(fn(Ctx $c, Request $q) => Workers::createStaff($c, $q->body)));
+        // Staff & Labour management (Admin; managers may list names only)
+        $r->get('/staff', $auth(fn(Ctx $c, Request $q) => Staff::list($c, $q->query)));
+        $r->post('/staff/onboard', function (Request $q) {
+            $c = AuthService::guard($q);
+            \Lighthouse\Auth\Perm::requireAdmin($c); // authorize before validating input
+            $payload = $q->body; if (isset($payload['login']['secret'])) $payload['login']['secret'] = '***'; // never hash a PIN/password into the idempotency log
+            return Idempotency::run($c->tid(), 'staff_onboard', $q->idempotencyKey(), $payload, fn() => Staff::onboard($c, $q->body));
+        });
+        $r->post('/staff/import/preview', $auth(fn(Ctx $c, Request $q) => Staff::importPreview($c, $q->body)));
+        $r->post('/staff/import/commit', function (Request $q) {
+            $c = AuthService::guard($q);
+            \Lighthouse\Auth\Perm::requireAdmin($c);
+            return Idempotency::run($c->tid(), 'staff_import', $q->idempotencyKey(), $q->body, fn() => Staff::importCommit($c, $q->body));
+        });
+        $r->get('/staff/workers/{id}', $auth(fn(Ctx $c, Request $q, array $p) => Staff::profile($c, $p['id'])));
+        $r->post('/staff/workers/{id}/update', $auth(fn(Ctx $c, Request $q, array $p) => Staff::update($c, $p['id'], $q->body)));
+        $r->post('/staff/workers/{id}/status', $auth(fn(Ctx $c, Request $q, array $p) => Staff::setWorkerStatus($c, $p['id'], $q->body)));
+        $r->post('/users/{id}/status', $auth(fn(Ctx $c, Request $q, array $p) => Staff::setUserStatus($c, $p['id'], $q->body)));
+        $r->post('/users/{id}/device/revoke', $auth(fn(Ctx $c, Request $q, array $p) => Staff::revokeDevice($c, $p['id'], $q->body)));
         $r->post('/users/{id}/capabilities', $auth(fn(Ctx $c, Request $q, array $p) => Workers::setCapabilities($c, $p['id'], $q->body)));
         $r->get('/admin/devices', $auth(fn(Ctx $c) => AuthService::pendingDevices($c)));
         $r->post('/admin/devices/{id}/decide', $auth(function (Ctx $c, Request $q, array $p) { Perm::requireAdmin($c); return AuthService::decideDevice($c, $p['id'], V::enum($q->body, 'decision', ['approve', 'reject']), V::str($q->body, 'reason', 255, false)); }));

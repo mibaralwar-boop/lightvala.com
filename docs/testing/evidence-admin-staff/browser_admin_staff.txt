@@ -1,0 +1,19 @@
+  PASS  desktop: Admin sees "स्टाफ और लेबर" menu and "+ लेबर / स्टाफ जोड़ें" on the dashboard
+  PASS  desktop: Staff page has the Add button and search
+  PASS  phone: Admin sees "स्टाफ और लेबर" menu and "+ लेबर / स्टाफ जोड़ें" on the dashboard
+  PASS  phone: Staff page has the Add button and search
+  PASS  wizard: smartphone Labour created; summary shows code, rate, login  (✓ कर्मचारी जुड़ गया | कर्मचारी कोड	LB-101 | पूरा नाम	रमेश 503879)
+  PASS  double-click Save created exactly one employee
+  PASS  wizard: no-phone Labour saved without login (assisted attendance note)
+  PASS  wizard: site_manager created as MANAGER login (site manager)
+  PASS  wizard: driver created as MANAGER login (driver template)
+  PASS  profile edit is audited with old → new  (staff_type: GENERAL_LABOUR → TRUSS (profile edit))
+  PASS  deactivate → rehire from the profile
+  PASS  new Labour logs in with the Admin-set PIN, must change it, then sees own dashboard  (पासवर्ड बदलें)
+  PASS  new Driver = Manager with restricted menu (no payroll, cashbook, settings, add-staff)  (⌂ होम ✔ जाँच और मंज़ूरी ▦ कैलेंडर 👥 स्टाफ और लेबर 📦 स्टॉक 🧾 खर्च)
+  PASS  Driver opening the Add wizard is sent back (server also refuses)
+  PASS  CSV import preview: 2 OK, 1 error, nothing saved yet  (सही: 2 · शायद पहले से: 0 · गलती: 1)
+  PASS  CSV import confirm adds exactly the 2 valid people
+  PASS  no JavaScript errors
+
+17 checks, 0 fail

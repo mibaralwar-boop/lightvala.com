@@ -120,7 +120,7 @@ function changeSecretView() {
 // ---------------------------------------------------------------- shell
 const NAV = [
   ['home', '⌂', 'home', () => true], ['approvals', '✔', 'approvalQueue', () => true], ['attendance', '☑', 'attendance', () => can('attendance.approve')],
-  ['map', '◎', 'map', () => can('map.view')], ['calendar', '▦', 'calendar', () => true], ['workers', '👷', 'workers', () => true],
+  ['map', '◎', 'map', () => can('map.view')], ['calendar', '▦', 'calendar', () => true], ['staff', '👥', 'staffAndLabour', () => true],
   ['payroll', '₹', 'payroll', () => isAdmin() || can('payroll.view')], ['cashbook', '📒', 'cashbook', () => isAdmin() || can('finance.post')],
   ['stock', '📦', 'stock', () => can('stock.handoff')], ['expenses', '🧾', 'expenses', () => can('expense.submit') || can('finance.post')],
   ['devices', '📱', 'devices', () => isAdmin()], ['settings', '⚙', 'settings', () => isAdmin()],
@@ -128,7 +128,7 @@ const NAV = [
 function shell(content, title, actions) {
   return h('div', { class: 'shell' },
     h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
-      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
+      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route.split(':')[0] === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
       h('div', { style: 'margin-top:18px;padding:0 8px' }, h('div', { class: 'muted', style: 'color:#bfe6dc' }, S.user?.name + ' · ' + S.user?.role), h('button', { class: 'btn-light btn-sm', style: 'margin-top:8px', onclick: logout }, t('logout')))),
     h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : ''))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
 }
@@ -153,7 +153,7 @@ async function homeView() {
     h('div', { class: 'muted' }, `${s.code} · ${s.event || ''} · ${s.client || ''}${s.vendor ? ' · ' + s.vendor : ''}`),
     h('div', { class: 'row', style: 'margin-top:8px' }, h('span', { class: 'pill p-grey' }, `${s.assigned} assigned`), h('span', { class: 'pill p-green' }, `${t('approved')} ${s.attendance.approved}`), h('span', { class: 'pill p-orange' }, `${t('pending')} ${s.attendance.pending}`), s.attendance.assisted ? h('span', { class: 'pill p-purple' }, `${t('proxyAttendance')} ${s.attendance.assisted}`) : null, h('span', { class: 'pill p-grey' }, `${t('photos')} ${s.photos_today}`)),
     foodLine(s.food)))) : empty());
-  return shell(h('div', {}, ...out), isAdmin() ? t('adminDashboard') : t('managerDashboard'));
+  return shell(h('div', {}, ...out), isAdmin() ? t('adminDashboard') : t('managerDashboard'), isAdmin() ? addStaffBtn() : null);
 }
 function foodLine(f) {
   const meals = Object.entries(f?.by_meal || {});
@@ -508,6 +508,245 @@ async function settingsView() {
 }
 
 // ---------------------------------------------------------------- router
+// ---------------------------------------------------------------- Staff & Labour (Admin: full; Manager: names only)
+// One employee profile per person (phone optional) + an optional login (ADMIN / MANAGER / LABOUR only).
+// Driver = MANAGER login with the driver template; Electrician/Truss/... are staff types, never roles.
+const STAFF_TYPES = ['ELECTRICIAN', 'LIGHT_TECHNICIAN', 'PAR_LIGHT', 'TRUSS', 'MOVING_HEAD', 'LED', 'DRIVER', 'GENERAL_LABOUR', 'SUPERVISOR', 'OFFICE', 'OTHER'];
+const tt = (k, fb) => { const v = t(k); return v === k ? (fb ?? k) : v; };
+function addStaffBtn() { return h('a', { class: 'btn add-staff', href: '#staffNew', onclick: () => { S.wiz = null; } }, '+ ' + t('addStaff')); }
+const rolePill = l => !l ? h('span', { class: 'pill p-grey' }, t('noLogin')) : h('span', { class: 'pill ' + (l.status === 'ACTIVE' ? 'p-green' : 'p-orange') },
+  (l.role === 'MANAGER' && l.template === 'driver' ? t('driverRole') : tt('role_' + l.role, l.role)) + (l.status !== 'ACTIVE' ? ' · ' + tt('st_' + l.status, l.status) : '') + (l.locked ? ' · 🔒' : ''));
+const phoneIcon = pt => pt === 'NONE' ? t('noPhone') : (pt === 'FEATURE' ? t('featurePhone') : '📱');
+
+async function staffView() {
+  S.staffFilter = S.staffFilter || { q: '', status: 'ACTIVE', login: 'ALL', phone: 'ALL' };
+  const F = S.staffFilter;
+  const d = await api('/staff?status=' + F.status);
+  const list = h('div', { class: 'grid g2 staff-list' });
+  const q = h('input', { type: 'search', value: F.q, placeholder: t('searchStaff'), 'aria-label': t('searchStaff'), class: 'staff-search' });
+  const sel = (key, opts) => { const el = h('select', { 'aria-label': key }, ...opts.map(([v, l]) => h('option', { value: v, selected: F[key] === v }, l))); el.addEventListener('change', () => { F[key] = el.value; key === 'status' ? render() : draw(); }); return el; };
+  const draw = () => {
+    const term = F.q.trim().toLowerCase();
+    const rows = d.staff.filter(w => (!term || [w.name_hi, w.name_en, w.display_name, w.code, w.phone, w.staff_type, ...(w.skills || [])].some(x => x && String(x).toLowerCase().includes(term)))
+      && (F.login === 'ALL' || (F.login === 'NONE' ? !w.login : w.login && (F.login === 'DRIVER' ? w.login.template === 'driver' : w.login.role === F.login)))
+      && (F.phone === 'ALL' || w.phone_type === F.phone)
+      && (!F.today || (F.today === 'NO_PHONE' ? w.phone_type === 'NONE' : F.today === 'DEVICE' ? w.login?.device_pending : w.today === F.today)));
+    list.replaceChildren(...(rows.length ? rows.map(w => h('a', { class: 'card staff-card', href: '#staffProfile:' + w.id, 'data-worker': w.id },
+      h('div', { class: 'row' }, h('b', {}, w.display_name || w.name_hi), h('span', { class: 'muted' }, w.code), w.today ? h('span', { class: 'pill ' + ({ ON_DUTY: 'p-green', PRESENT: 'p-green', PENDING: 'p-orange', NOT_REPORTED: 'p-red' }[w.today] || 'p-grey') }, tt('today_' + w.today, w.today)) : null, h('span', { class: 'right' }, rolePill(w.login))),
+      h('div', { class: 'muted' }, [w.staff_type ? tt('type_' + w.staff_type, w.staff_type) : null, phoneIcon(w.phone_type), ...(w.skills || [])].filter(Boolean).join(' · ')),
+      w.balance ? h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'pill p-grey' }, t('wagesPending') + ' ' + inr(w.balance.pending_wages_paise)), w.balance.advance_outstanding_paise ? h('span', { class: 'pill p-orange' }, t('advanceOutstanding') + ' ' + inr(w.balance.advance_outstanding_paise)) : null) : null,
+      w.login?.device_pending ? h('div', { class: 'warn', style: 'margin-top:6px' }, t('devicesPending')) : null)) : [empty()]));
+  };
+  q.addEventListener('input', () => { F.q = q.value; draw(); });
+  draw();
+  const SUM = [['on_duty', 'ON_DUTY', t('onDutyNow')], ['present', 'PRESENT', t('presentToday')], ['pending', 'PENDING', t('attendancePending')], ['not_reported', 'NOT_REPORTED', t('notReported')], ['no_phone', 'NO_PHONE', t('noPhone')], ['device_pending', 'DEVICE', t('devicesPending')]];
+  const out = [
+    h('div', { class: 'grid g6 today-board' }, ...SUM.map(([k, f, l]) => h('button', { class: 'card today-tile' + (F.today === f ? ' on' : ''), onclick: () => { F.today = F.today === f ? null : f; draw(); render(); } }, h('div', { class: 'kpi' }, String(d.summary[k]), h('small', {}, l))))),
+    h('div', { class: 'card staff-filters' }, q, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' },
+      sel('status', [['ACTIVE', t('activeStaff')], ['INACTIVE', t('inactiveStaff')], ['ALL', t('all')]]),
+      sel('login', [['ALL', t('allLogins')], ['LABOUR', tt('role_LABOUR')], ['MANAGER', tt('role_MANAGER')], ['DRIVER', t('driverRole')], ['ADMIN', tt('role_ADMIN')], ['NONE', t('noLogin')]]),
+      sel('phone', [['ALL', t('allPhones')], ['SMARTPHONE', '📱 ' + t('smartphone')], ['FEATURE', t('featurePhone')], ['NONE', t('noPhone')]]))),
+    h('div', { class: 'muted', style: 'margin:10px 2px' }, `${d.staff.length} ${t('people')}`), list];
+  if (isAdmin() && d.logins_without_profile.length) out.push(h('h2', {}, t('loginsWithoutProfile')), h('div', { class: 'grid g2' }, ...d.logins_without_profile.map(u => h('div', { class: 'card' },
+    h('div', { class: 'row' }, h('b', {}, u.name), h('span', { class: 'right' }, rolePill(u))), h('div', { class: 'muted' }, u.phone), loginActions(u)))));
+  if (isAdmin()) out.push(h('details', { class: 'card', style: 'margin-top:16px' }, h('summary', {}, t('bulkImport')), importBox()));
+  if (isAdmin()) out.push(h('details', { class: 'card', style: 'margin-top:16px' }, h('summary', {}, t('oneDayQuick')), await oneDayForm()));
+  return shell(h('div', {}, ...out), t('staffAndLabour'), isAdmin() ? addStaffBtn() : null);
+}
+
+// ---- bulk import: CSV (UTF-8) → preview/validation → confirm. Profiles only (logins are enabled per person later).
+const IMPORT_COLS = ['name_hi', 'name_en', 'phone', 'phone_type', 'staff_type', 'skills', 'rate', 'rate_from', 'joined_on', 'notes'];
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ',') { row.push(cur); cur = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; } else cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
+const csvCell = v => /[",\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+function downloadCsv(name, rows) { const a = h('a', { href: URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n')], { type: 'text/csv' })), download: name }); document.body.append(a); a.click(); a.remove(); }
+function importBox() {
+  const box = h('div'), msg = h('div');
+  const file = h('input', { type: 'file', accept: '.csv,text/csv', 'aria-label': t('chooseCsv') });
+  let rows = [], key = 'imp-' + idem();
+  const show = (pv) => {
+    const allow = new Set();
+    const tbl = h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, t('status')), h('th', {}, t('fullName')), h('th', {}, t('phone')), h('th', {}, t('staffType')), h('th', {}, t('ratePerShift')), h('th', {}, ''))),
+      h('tbody', {}, ...pv.rows.map(r => h('tr', { class: 'imp-' + r.status.toLowerCase() }, h('td', {}, String(r.row)), h('td', {}, statusPill(r.status === 'OK' ? 'APPROVED' : r.status === 'DUPLICATE' ? 'PENDING' : 'REJECTED'), ' ', r.status),
+        h('td', {}, r.data?.name_hi || '—'), h('td', {}, r.data?.phone || '—'), h('td', {}, r.data?.staff_type || '—'), h('td', {}, r.data?.rate_paise ? inr(r.data.rate_paise) : '—'),
+        h('td', { class: 'muted' }, r.status === 'ERROR' ? r.errors.join(', ') : r.status === 'DUPLICATE' ? h('label', { class: 'row', style: 'gap:6px' }, (() => { const c = h('input', { type: 'checkbox', disabled: r.duplicate.some(x => x.startsWith('PHONE_REPEATED')) }); c.addEventListener('change', () => c.checked ? allow.add(r.row) : allow.delete(r.row)); return c; })(), r.duplicate.join(', ')) : '')))));
+    box.replaceChildren(h('p', {}, `${t('importOk')}: ${pv.ok} · ${t('importDup')}: ${pv.duplicates} · ${t('importErr')}: ${pv.errors}`), h('div', { style: 'overflow-x:auto' }, tbl),
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:10px' },
+        h('button', { class: 'btn', onclick: async () => { msg.replaceChildren(); try { const r = await api('/staff/import/commit', { method: 'POST', body: { rows, allow_duplicate_rows: [...allow] }, key }); toast(`${r.created.length} ${t('people')} ✓`); key = 'imp-' + idem(); render(); } catch (e) { msg.append(errBox(e)); } } }, t('importConfirm')),
+        pv.errors + pv.duplicates ? h('button', { class: 'btn-light', onclick: () => downloadCsv('lightvala_import_problems.csv', [['row', 'status', 'problem', ...IMPORT_COLS], ...pv.rows.filter(r => r.status !== 'OK').map(r => [r.row, r.status, (r.errors.length ? r.errors : r.duplicate).join('; '), ...IMPORT_COLS.map(k => rows[r.row - 1]?.[k] ?? '')])]) }, t('downloadProblems')) : null));
+  };
+  file.addEventListener('change', async () => {
+    msg.replaceChildren(); box.replaceChildren();
+    const f = file.files[0]; if (!f) return;
+    const grid = parseCsv(await f.text());
+    if (grid.length < 2) { msg.append(errBox(new Error(t('csvEmpty')))); return; }
+    const head = grid[0].map(x => x.trim().toLowerCase());
+    if (!head.includes('name_hi')) { msg.append(errBox(new Error(t('csvHeader')))); return; }
+    rows = grid.slice(1).map(r => Object.fromEntries(head.map((k, i) => [k, (r[i] ?? '').trim()])).valueOf()).map(o => Object.fromEntries(IMPORT_COLS.map(k => [k, o[k] ?? ''])));
+    try { show(await api('/staff/import/preview', { method: 'POST', body: { rows } })); } catch (e) { msg.append(errBox(e)); }
+  });
+  return h('div', {}, h('p', { class: 'muted' }, t('importNote')),
+    h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('button', { class: 'btn-light', onclick: () => downloadCsv('lightvala_staff_template.csv', [IMPORT_COLS, ['रमेश', 'Ramesh', '9876543210', 'SMARTPHONE', 'ELECTRICIAN', 'PAR;Truss', '800', todayIst(), todayIst(), ''], ['भोला', '', '', 'NONE', 'GENERAL_LABOUR', '', '700', todayIst(), '', 'no phone']]) }, t('downloadTemplate')), file),
+    msg, box);
+}
+
+// ---- 3-step wizard. Draft (never the PIN/password) is kept in this browser tab; one Idempotency-Key per new person.
+async function staffWizardView() {
+  if (!isAdmin()) { location.hash = 'staff'; return shell(empty(), t('staffAndLabour')); }
+  let draft = {}; try { draft = JSON.parse(sessionStorage.getItem('lh_staff_draft') || '{}'); } catch (_) {}
+  const W = S.wiz = S.wiz || { step: 1, key: 'ob-' + idem(), v: Object.assign({ phone_type: 'SMARTPHONE', staff_type: 'GENERAL_LABOUR', category: 'PERMANENT', rate: '', rate_from: todayIst(), joined_on: todayIst(), shift_preference: 'ANY', login_on: true, role: 'LABOUR', template: 'site_manager' }, draft), result: null };
+  const v = W.v;
+  const save = () => { const { secret, ...rest } = v; void secret; try { sessionStorage.setItem('lh_staff_draft', JSON.stringify(rest)); } catch (_) {} };
+  const msg = h('div');
+  const inp = (k, a = {}) => { const el = h('input', { value: v[k] ?? '', ...a }); el.addEventListener('input', () => { v[k] = a.type === 'checkbox' ? el.checked : el.value; save(); }); if (a.type === 'checkbox') { el.checked = !!v[k]; el.addEventListener('change', () => { v[k] = el.checked; save(); }); } return el; };
+  const choice = (k, opts, onPick) => h('div', { class: 'choice', role: 'radiogroup' }, ...opts.map(([val, label]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(v[k] === val), class: v[k] === val ? 'btn' : 'btn-light', onclick: () => { v[k] = val; save(); onPick && onPick(); render(); } }, label)));
+  const steps = h('ol', { class: 'steps' }, ...[t('stepProfile'), t('stepPay'), t('stepLogin')].map((l, i) => h('li', { class: W.step === i + 1 ? 'on' : (W.step > i + 1 ? 'done' : '') }, l)));
+  if (W.result) return shell(wizardSummary(W.result), t('addStaff'));
+  let body;
+  if (W.step === 1) {
+    body = [field(t('fullName') + ' *', inp('name_hi', { autocomplete: 'off', 'aria-required': 'true' })), field(t('nameEnglish'), inp('name_en')), field(t('displayName'), inp('display_name')),
+      h('label', {}, t('phoneAvailability')), choice('phone_type', [['SMARTPHONE', '📱 ' + t('smartphone')], ['FEATURE', t('featurePhone')], ['NONE', t('noPhone')]], () => { if (v.phone_type !== 'SMARTPHONE' && v.role === 'LABOUR') v.login_on = false; }),
+      v.phone_type !== 'NONE' ? field(t('phone') + ' *', inp('phone', { type: 'tel', inputmode: 'numeric', autocomplete: 'off' })) : h('p', { class: 'muted' }, t('noPhoneNote')),
+      field(t('staffType'), (() => { const el = h('select', {}, ...STAFF_TYPES.map(x => h('option', { value: x, selected: v.staff_type === x }, tt('type_' + x, x)))); el.addEventListener('change', () => { v.staff_type = el.value; save(); }); return el; })()),
+      field(t('skillsComma'), inp('skills', { placeholder: 'PAR, Truss, LED' })), field(t('joinedOn'), inp('joined_on', { type: 'date' })), field(t('notes'), inp('notes'))];
+  } else if (W.step === 2) {
+    body = [h('div', { class: 'card hint' }, t('rateRule')), field(t('ratePerShift') + ' (₹)', inp('rate', { type: 'number', inputmode: 'numeric', min: '1', placeholder: '800' })), field(t('rateFrom'), inp('rate_from', { type: 'date' })),
+      h('label', {}, t('shiftPreference')), choice('shift_preference', [['ANY', t('any')], ['DAY', t('day')], ['NIGHT', t('night')]]),
+      h('label', {}, t('category')), choice('category', [['PERMANENT', t('permanent')], ['TEMPORARY', t('temporary')]]),
+      h('label', { class: 'row', style: 'gap:8px;margin-top:12px' }, inp('pickup_available', { type: 'checkbox' }), t('pickupAvailable'))];
+  } else {
+    const canLabour = v.phone_type === 'SMARTPHONE';
+    const sec = inp('secret', { type: 'password', autocomplete: 'new-password', autocapitalize: 'off', inputmode: v.role === 'LABOUR' ? 'numeric' : 'text' });
+    body = [h('label', { class: 'row', style: 'gap:8px' }, (() => { const c = h('input', { type: 'checkbox' }); c.checked = !!v.login_on; c.disabled = v.phone_type === 'NONE'; c.addEventListener('change', () => { v.login_on = c.checked; save(); render(); }); return c; })(), h('b', {}, t('enableLogin'))),
+      v.phone_type === 'NONE' ? h('p', { class: 'muted' }, t('noLoginNoPhone')) : null];
+    if (v.login_on && v.phone_type !== 'NONE') {
+      if (!canLabour && v.role === 'LABOUR') v.role = 'MANAGER';
+      body.push(h('label', {}, t('loginRole')), choice('role', [...(canLabour ? [['LABOUR', tt('role_LABOUR')]] : []), ['MANAGER', tt('role_MANAGER')], ['ADMIN', tt('role_ADMIN')]]),
+        v.role === 'MANAGER' ? h('div', {}, h('label', {}, t('managerKind')), choice('template', [['site_manager', t('siteManager')], ['driver', t('driverRole')]]), h('p', { class: 'muted' }, v.template === 'driver' ? t('driverNote') : t('siteManagerNote'))) : null,
+        v.role === 'ADMIN' ? h('div', { class: 'warn' }, t('adminWarn')) : null,
+        field(v.role === 'LABOUR' ? t('firstPin') : t('firstPassword'), sec), h('p', { class: 'muted' }, v.role === 'LABOUR' ? t('pinNote') : t('passwordNote')));
+    }
+  }
+  const back = W.step > 1 ? h('button', { class: 'btn-light', onclick: () => { W.step--; render(); } }, t('back')) : h('a', { class: 'btn-light', href: '#staff' }, t('cancel'));
+  const validate = () => {
+    if (W.step === 1 && !String(v.name_hi || '').trim()) return t('nameRequired');
+    if (W.step === 1 && v.phone_type !== 'NONE' && !String(v.phone || '').trim()) return t('phoneRequired');
+    if (W.step === 2 && v.rate !== '' && !(parseFloat(v.rate) > 0)) return t('enterAmount');
+    return null;
+  };
+  const submit = async (confirmDup) => {
+    msg.replaceChildren();
+    const body = { name_hi: v.name_hi.trim(), name_en: v.name_en || null, display_name: v.display_name || null, phone_type: v.phone_type, phone: v.phone_type === 'NONE' ? null : v.phone,
+      staff_type: v.staff_type, skills: String(v.skills || '').split(',').map(x => x.trim()).filter(Boolean), joined_on: v.joined_on || null, notes: v.notes || null,
+      rate_paise: v.rate !== '' ? rupeesToPaise(v.rate) : null, rate_from: v.rate_from || null, shift_preference: v.shift_preference, category: v.category, pickup_available: !!v.pickup_available,
+      login: v.login_on && v.phone_type !== 'NONE' ? { enabled: true, role: v.role, template: v.role === 'MANAGER' ? v.template : null, secret: v.secret || '' } : { enabled: false } };
+    if (confirmDup) body.confirm_duplicate = true;
+    try {
+      const r = await api('/staff/onboard', { method: 'POST', body, key: W.key + (confirmDup ? '-c' : '') });
+      if (r.needs_decision) {
+        msg.append(h('div', { class: 'warn' }, h('b', {}, t('possibleDuplicate')), h('ul', {}, ...r.matches.map(m => h('li', {}, h('a', { href: '#staffProfile:' + m.worker.id }, `${m.worker.name_hi} (${m.worker.code})`), ' · ' + m.evidence.join('+')))),
+          h('button', { class: 'btn-light btn-sm', onclick: () => submit(true) }, t('createAnyway'))));
+        return;
+      }
+      W.result = r; v.secret = ''; try { sessionStorage.removeItem('lh_staff_draft'); } catch (_) {} render();
+    } catch (e) { msg.append(errBox(e)); }
+  };
+  const next = W.step < 3 ? h('button', { class: 'btn', onclick: () => { const e = validate(); if (e) { msg.replaceChildren(errBox(new Error(e))); return; } W.step++; render(); } }, t('next'))
+    : h('button', { class: 'btn wizard-save', onclick: () => submit(false) }, t('saveStaff'));
+  return shell(h('div', { class: 'wizard' }, steps, h('div', { class: 'card' }, ...body.filter(Boolean)), h('div', { class: 'row wizard-nav' }, back, h('span', { class: 'right' }, next)), msg), t('addStaff'));
+}
+function wizardSummary(r) {
+  const w = r.worker, u = r.user;
+  const rows = [[t('employeeCode'), w.code], [t('fullName'), w.name_hi], [t('staffType'), w.staff_type ? tt('type_' + w.staff_type, w.staff_type) : '—'], [t('phone'), w.phone_type === 'NONE' ? t('noPhone') : (w.phone || '') + ' · ' + phoneIcon(w.phone_type)],
+    [t('ratePerShift'), r.rate_paise ? inr(r.rate_paise) + ' (' + r.rate_from + ')' : '—'], [t('loginRole'), u ? (u.template === 'driver' ? t('driverRole') : tt('role_' + u.role, u.role)) : t('noLogin')],
+    [t('loginState'), u ? t('loginReadyMustChange') : t('assistedOnly')], [t('permissions'), u && u.capabilities.length ? u.capabilities.join(', ') : '—']];
+  return h('div', { class: 'card wizard-summary' }, h('h2', { style: 'margin-top:0' }, '✓ ' + t('staffCreated')),
+    h('table', {}, h('tbody', {}, ...rows.map(([k, val]) => h('tr', {}, h('th', {}, k), h('td', {}, val))))),
+    h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:14px' },
+      h('button', { class: 'btn', onclick: () => { S.wiz = null; render(); } }, t('saveAndAddAnother')),
+      h('a', { class: 'btn-light', href: '#staffProfile:' + w.id, onclick: () => { S.wiz = null; } }, t('openProfile')),
+      h('a', { class: 'btn-light', href: '#calendar', onclick: () => { S.wiz = null; } }, t('assignDuty'))));
+}
+
+// ---- profile with tabs; every action is enforced again by the server (Admin only)
+function loginActions(u, onDone) {
+  const done = onDone || (() => render());
+  const sec = h('input', { type: 'password', autocomplete: 'new-password', autocapitalize: 'off', placeholder: u.role === 'LABOUR' ? t('newPin') : t('newPassword'), style: 'max-width:220px' });
+  const m = h('div');
+  const call = async (path, body, okMsg) => { m.replaceChildren(); try { await api(path, { method: 'POST', body }); toast(okMsg || t('saved')); done(); } catch (e) { m.append(errBox(e)); } };
+  return h('div', { class: 'login-actions' },
+    h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' }, sec, h('button', { class: 'btn btn-sm', onclick: () => call('/users/' + u.user_id + '/secret', { secret: sec.value }, t('resetDone')) }, u.role === 'LABOUR' ? t('resetPin') : t('resetPassword'))),
+    h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' },
+      u.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', onclick: () => { const why = prompt(t('reasonPrompt')); if (why !== null) call('/users/' + u.user_id + '/status', { status: 'SUSPENDED', reason: why }); } }, t('suspendLogin'))
+        : h('button', { class: 'btn-light btn-sm', onclick: () => call('/users/' + u.user_id + '/status', { status: 'ACTIVE' }) }, t('activateLogin')),
+      u.role !== 'ADMIN' ? h('button', { class: 'btn-light btn-sm', onclick: () => { if (confirm(t('confirmRevokeDevice'))) call('/users/' + u.user_id + '/device/revoke', { reason: 'admin' }); } }, t('revokeDevice')) : null,
+      u.role === 'MANAGER' ? (() => { const s2 = h('select', {}, ...[['site_manager', t('siteManager')], ['driver', t('driverRole')]].map(([k, l]) => h('option', { value: k, selected: u.template === k }, l)));
+        return h('span', { class: 'row', style: 'gap:6px' }, s2, h('button', { class: 'btn-light btn-sm', onclick: () => call('/users/' + u.user_id + '/capabilities', { template: s2.value }) }, t('setPermissions'))); })() : null), m);
+}
+async function staffProfileView() {
+  if (!isAdmin()) { location.hash = 'staff'; return shell(empty(), t('staffAndLabour')); }
+  const id = S.param;
+  const d = await api('/staff/workers/' + id);
+  const w = d.worker, u = d.user, b = d.balance || {};
+  const tab = S.staffTab || 'overview';
+  const tabs = h('div', { class: 'tabs', role: 'tablist' }, ...[['overview', t('overview')], ['attendance', t('attendance')], ['money', t('wagesAndAdvances')], ['access', t('devicesAndAccess')], ['audit', t('auditHistory')]]
+    .map(([k, l]) => h('button', { role: 'tab', 'aria-selected': String(tab === k), class: tab === k ? 'btn btn-sm' : 'btn-light btn-sm', onclick: () => { S.staffTab = k; render(); } }, l)));
+  const m = h('div');
+  const post = async (path, body) => { m.replaceChildren(); try { await api(path, { method: 'POST', body }); toast(t('saved')); render(); } catch (e) { m.append(errBox(e)); } };
+  let body;
+  if (tab === 'overview') {
+    const e = { name_hi: h('input', { value: w.name_hi }), name_en: h('input', { value: w.name_en || '' }), display_name: h('input', { value: w.display_name || '' }), notes: h('input', { value: w.notes || '' }),
+      skills: h('input', { value: (w.skills || []).join(', ') }), joined_on: h('input', { type: 'date', value: w.joined_on || '' }),
+      staff_type: h('select', {}, h('option', { value: '' }, '—'), ...STAFF_TYPES.map(x => h('option', { value: x, selected: w.staff_type === x }, tt('type_' + x, x)))),
+      phone_type: h('select', {}, ...['SMARTPHONE', 'FEATURE', 'NONE'].map(x => h('option', { value: x, selected: w.phone_type === x }, phoneIcon(x)))) };
+    const rate = h('input', { type: 'number', min: '1', inputmode: 'numeric', placeholder: d.current_rate_paise ? String(d.current_rate_paise / 100) : '800' }), rateFrom = h('input', { type: 'date', value: todayIst() });
+    body = [h('div', { class: 'grid g4' }, ...[[t('employeeCode'), w.code], [t('staffType'), w.staff_type ? tt('type_' + w.staff_type, w.staff_type) : '—'], [t('phone'), (w.phone || '') + ' ' + phoneIcon(w.phone_type)], [t('ratePerShift'), d.current_rate_paise ? inr(d.current_rate_paise) : '—'], [t('joinedOn'), w.joined_on || '—'], [t('status'), tt('st_' + w.status, w.status)]].map(([k, val]) => h('div', { class: 'card' }, h('div', { class: 'muted' }, k), h('b', {}, val)))),
+      h('h2', {}, t('editProfile')), h('div', { class: 'card grid g2' }, field(t('fullName'), e.name_hi), field(t('nameEnglish'), e.name_en), field(t('displayName'), e.display_name), field(t('staffType'), e.staff_type), field(t('skillsComma'), e.skills), field(t('joinedOn'), e.joined_on), field(t('phoneAvailability'), e.phone_type), field(t('notes'), e.notes),
+        h('div', {}, h('button', { class: 'btn', style: 'margin-top:20px', onclick: () => post('/staff/workers/' + id + '/update', { name_hi: e.name_hi.value, name_en: e.name_en.value || null, display_name: e.display_name.value || null, notes: e.notes.value || null, staff_type: e.staff_type.value || null, skills: e.skills.value.split(',').map(x => x.trim()).filter(Boolean), joined_on: e.joined_on.value || null, phone_type: e.phone_type.value, reason: 'profile edit' }) }, t('save')))),
+      h('h2', {}, t('changeRate')), h('div', { class: 'card row', style: 'gap:8px;flex-wrap:wrap;align-items:flex-end' }, field(t('ratePerShift') + ' (₹)', rate), field(t('rateFrom'), rateFrom), h('button', { class: 'btn', onclick: () => post('/workers/' + id + '/rate', { rate_paise: rupeesToPaise(rate.value), effective_from: rateFrom.value }) }, t('save')), h('p', { class: 'muted', style: 'flex-basis:100%' }, t('rateProspective'))),
+      h('h2', {}, t('employment')), h('div', { class: 'card' }, w.status === 'ACTIVE'
+        ? h('button', { class: 'btn-danger', onclick: () => { const why = prompt(t('reasonPrompt')); if (why !== null) post('/staff/workers/' + id + '/status', { status: 'INACTIVE', reason: why }); } }, t('deactivate'))
+        : h('button', { class: 'btn', onclick: () => post('/staff/workers/' + id + '/status', { status: 'ACTIVE', reason: 'rehire' }) }, t('rehire')), h('p', { class: 'muted' }, t('deactivateNote')))];
+  } else if (tab === 'attendance') {
+    body = [h('h2', {}, t('attendance')), d.attendance.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('tbody', {}, ...d.attendance.map(a => h('tr', {}, h('td', {}, a.business_date), h('td', {}, tt('shift_' + a.kind, a.kind)), h('td', {}, a.source), h('td', {}, statusPill(a.status))))))) : empty(),
+      h('h2', {}, t('workHistory')), d.jobs.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('tbody', {}, ...d.jobs.map(j => h('tr', {}, h('td', {}, j.business_date), h('td', {}, tt('shift_' + j.kind, j.kind)), h('td', {}, j.name_hi + ' · ' + j.code)))))) : empty()];
+  } else if (tab === 'money') {
+    body = [h('div', { class: 'grid g4' }, ...[[b.gross_earned_paise, t('earned')], [b.wage_paid_paise, t('wagePaid')], [b.pending_wages_paise, t('wagesPayable')], [b.advance_outstanding_paise, t('advanceOutstanding')], [b.net_due_after_advance_paise, t('netDue')]].map(([v2, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, inr(v2), h('small', {}, l))))),
+      h('div', { class: 'row', style: 'margin-top:10px' }, h('a', { class: 'btn-light', href: '#payroll', onclick: () => { S.payWorker = id; } }, t('settlement'))),
+      h('h2', {}, t('rateHistory')), h('div', { class: 'card' }, h('table', {}, h('tbody', {}, ...d.rates.map(r2 => h('tr', {}, h('td', {}, r2.effective_from), h('td', {}, inr(r2.rate_paise))))))),
+      h('h2', {}, t('advRequests')), d.advances.length ? h('div', { class: 'card' }, h('table', {}, h('tbody', {}, ...d.advances.map(a => h('tr', {}, h('td', {}, fmtTime(a.created_at)), h('td', {}, inr(a.amount_paise)), h('td', {}, statusPill(a.paid ? 'PAID' : a.status))))))) : empty()];
+  } else if (tab === 'access') {
+    if (u) body = [h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', {}, u.phone), h('span', { class: 'right' }, rolePill(u))), h('div', { class: 'muted' }, (u.capabilities || []).join(', ') || '—'), u.must_change ? h('div', { class: 'muted' }, t('mustChangePending')) : null, loginActions(u)),
+      h('h2', {}, t('devices')), d.devices.length ? h('div', { class: 'card' }, h('table', {}, h('tbody', {}, ...d.devices.map(x => h('tr', {}, h('td', {}, x.device_label || x.platform), h('td', {}, statusPill(x.status)), h('td', {}, fmtTime(x.requested_at))))))) : empty(),
+      d.devices.some(x => x.status === 'PENDING') ? h('a', { class: 'btn', href: '#devices' }, t('devicesPending')) : null];
+    else {
+      const ph = h('input', { type: 'tel', inputmode: 'numeric', value: w.phone || '' }), sec = h('input', { type: 'password', autocomplete: 'new-password' });
+      const kind = h('select', {}, h('option', { value: 'LABOUR' }, tt('role_LABOUR')), h('option', { value: 'site_manager' }, t('siteManager')), h('option', { value: 'driver' }, t('driverRole')));
+      body = [h('div', { class: 'card' }, h('p', {}, t('noLoginYet')), h('div', { class: 'grid g4' }, field(t('loginRole'), kind), field(t('phone'), ph), field(t('firstPinOrPassword'), sec)),
+        h('button', { class: 'btn', style: 'margin-top:10px', onclick: () => kind.value === 'LABOUR' ? post('/workers/' + id + '/link-login', { phone: ph.value, pin: sec.value, pin_must_change: true })
+          : post('/staff', { role: 'MANAGER', template: kind.value, name: w.display_name || w.name_hi, phone: ph.value, password: sec.value, worker_id: id }) }, t('enableLogin')))];
+    }
+  } else {
+    body = [d.audit.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('tbody', {}, ...d.audit.map(a => h('tr', {}, h('td', {}, fmtTime(a.at)), h('td', {}, tt('audit_' + a.action, a.action)), h('td', {}, a.by), h('td', { class: 'muted audit-detail' }, auditText(a.detail))))))) : empty()];
+  }
+  return shell(h('div', {}, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, h('a', { href: '#staff' }, '← ' + t('staffAndLabour')), h('span', { class: 'pill ' + (w.status === 'ACTIVE' ? 'p-green' : 'p-grey') }, tt('st_' + w.status, w.status)), rolePill(u ? { ...u } : null)),
+    tabs, h('div', { style: 'margin-top:12px' }, ...body.filter(Boolean)), m), (w.display_name || w.name_hi) + ' · ' + w.code);
+}
+function auditText(det) {
+  if (!det || typeof det !== 'object') return '';
+  if (det.changes) return Object.entries(det.changes).map(([k, c]) => `${k}: ${c.old ?? '—'} → ${c.new ?? '—'}`).join('; ') + (det.reason ? ` (${det.reason})` : '');
+  return Object.entries(det).filter(([k, x]) => x !== null && x !== '' && !/secret|pin|password/i.test(k)).map(([k, x]) => `${k}: ${typeof x === 'object' ? JSON.stringify(x) : x}`).join('; ');
+}
+
 // ---------------------------------------------------------------- Labour self-service on the website (own data only)
 // The server allows a Labour WEB session only these reads + advance request + PIN change (AuthService::LABOUR_WEB_ROUTES).
 // Duty, GPS, attendance marking, voice reports and photos stay on the one Admin-approved phone (Lighthouse app).
@@ -630,7 +869,7 @@ async function platformView() {
       h('div', {}, h('button', { class: 'btn', style: 'width:100%;margin-top:22px', onclick: create }, t('createFirm')), msg)));
 }
 
-const VIEWS = { home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView };
+const VIEWS = { staff: staffView, staffNew: staffWizardView, staffProfile: staffProfileView, home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView };
 async function render() {
   clearTimers();
   const app = document.getElementById('app');
@@ -645,9 +884,11 @@ async function render() {
     if (S.user.must_change_secret) { app.replaceChildren(changeSecretView()); return; }
     // only pages this account may use; anything else (old bookmark, typed URL) goes to its own dashboard
     const views = isLabour() ? LVIEWS : VIEWS;
-    const nav = curNav().find(n => n[0] === S.route);
-    if (!views[S.route] || (nav && !nav[3]())) { S.route = 'home'; if (location.hash !== '#home') history.replaceState(null, '', '#home'); }
-    const v = views[S.route];
+    if (S.route === 'workers') S.route = 'staff'; // old bookmark
+    const [base, param] = S.route.split(':'); S.param = param || null;
+    const nav = curNav().find(n => n[0] === base);
+    if (!views[base] || (nav && !nav[3]())) { S.route = 'home'; S.param = null; if (location.hash !== '#home') history.replaceState(null, '', '#home'); }
+    const v = views[S.route.split(':')[0]];
     const node = await v();
     if (S.readOnly) node.querySelector('main')?.prepend(h('div', { class: 'warn', style: 'margin-bottom:12px' }, t('readOnly')));
     app.replaceChildren(node);

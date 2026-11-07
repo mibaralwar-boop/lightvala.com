@@ -16,7 +16,7 @@ final class Workers
             $id = Util::uuid();
             $phone = isset($b['phone']) && $b['phone'] !== '' ? AuthService::normalizePhone((string)$b['phone']) : null;
             $category = V::enum($b, 'category', ['PERMANENT', 'TEMPORARY', 'ONE_DAY'], false) ?? 'PERMANENT';
-            $code = V::str($b, 'code', 30, false) ?? ('LB-' . str_pad((string)((int)$db->val('SELECT COUNT(*) FROM workers WHERE tenant_id = ?', [$c->tid()]) + 101), 3, '0', STR_PAD_LEFT));
+            $code = V::str($b, 'code', 30, false) ?? Staff::nextCode($c->tid()); // MAX-based: never collides after deletions/imports
             $db->insert('workers', ['id' => $id, 'tenant_id' => $c->tid(), 'code' => $code, 'name_hi' => V::str($b, 'name_hi', 120), 'name_en' => V::str($b, 'name_en', 120, false), 'phone' => $phone,
                 'phone_type' => V::enum($b, 'phone_type', ['SMARTPHONE', 'FEATURE', 'NONE'], false) ?? ($phone ? 'SMARTPHONE' : 'NONE'), 'category' => $category, 'photo_media_id' => null,
                 'status' => 'ACTIVE', 'created_by' => $c->uid(), 'created_at' => Clock::nowSql()]);

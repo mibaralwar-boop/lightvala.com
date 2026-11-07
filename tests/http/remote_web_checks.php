@@ -157,6 +157,13 @@ if ($mutate) {
         }
     }
     check('manager/driver refused admin-only, pay and out-of-scope site calls (14 calls)', $M && $D && !$deny, implode(', ', $deny));
+    // Staff & Labour (v0.4): Admin onboards a no-phone labour profile; the list shows it; a Manager is refused (403, not 500)
+    $ob = http('POST', "$api/staff/onboard", ['name_hi' => 'STAGING-TEST बिना फ़ोन', 'phone_type' => 'NONE', 'staff_type' => 'GENERAL_LABOUR', 'rate_paise' => 70000], $A);
+    $obId = $ob['json']['data']['worker']['id'] ?? null;
+    $lst = http('GET', "$api/staff", null, $A);
+    $inList = $obId && in_array($obId, array_column($lst['json']['data']['staff'] ?? [], 'id'), true);
+    $mOb = $M ? http('POST', "$api/staff/onboard", ['name_hi' => 'x'], $M)['status'] : 0;
+    check('staff: Admin onboards no-phone labour (profile + rate, no login); visible in Staff & Labour; Manager refused 403', $ob['status'] === 200 && $inList && ($ob['json']['data']['user'] ?? 'x') === null && $mOb === 403, "$ob[status]/" . ($inList ? 'listed' : 'missing') . "/$mOb");
     check('DRIVER is a MANAGER role, not a fourth role', (http('GET', "$api/me", null, $D)['json']['data']['user']['role'] ?? '') === 'MANAGER');
     check('no fourth role accepted', http('POST', "$api/staff", ['role' => 'DRIVER', 'name' => 'x', 'phone' => $ph(), 'password' => $pw()], $A)['status'] === 422);
     // labour: web refused; mobile login with device binding

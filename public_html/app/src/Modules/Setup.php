@@ -61,6 +61,9 @@ final class Setup
     public static function addUser(string $tenantId, string $phone, string $name, string $role, array $caps = [], ?string $workerId = null, ?string $secret = null, bool $mustChange = false): string
     {
         if ($secret !== null) \Lighthouse\Auth\AuthService::validateSecret($role, $secret);
+        if (Db::get()->val('SELECT 1 FROM users WHERE tenant_id = ? AND phone = ?', [$tenantId, $phone])) {
+            throw new \Lighthouse\Core\HttpError(409, 'phone_in_use', 'इस मोबाइल नंबर का लॉगिन इस फर्म में पहले से है।', 'This mobile already has a login in this firm'); // was a raw unique-key error (500)
+        }
         $id = Util::uuid();
         Db::get()->insert('users', ['id' => $id, 'tenant_id' => $tenantId, 'phone' => $phone, 'name' => $name, 'role' => $role, 'capabilities_json' => Util::json(array_values($caps)),
             'worker_id' => $workerId, 'lang' => 'hi', 'status' => 'ACTIVE', 'created_at' => Clock::nowSql(),

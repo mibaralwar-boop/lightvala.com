@@ -22,3 +22,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .pw-row{display:flex;gap:8px;align-items:stretch}.pw-row input{flex:1;min-width:0}.show-pw{white-space:nowrap;min-height:44px;padding:0 12px;background:#fff;border:1px solid var(--line);color:var(--ink)}
 .platform{max-width:1100px;margin:24px auto;padding:0 16px}.platform .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.labour-info h2{margin-top:0}
 .big-tile{text-decoration:none;color:inherit;display:block}.big-input{width:100%;font-size:28px;min-height:56px;margin-top:12px}.app-only{font-size:15px}
+.add-staff{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}.staff-card{text-decoration:none;color:inherit;display:block}.staff-card:hover{border-color:var(--green)}
+.staff-search{width:100%;font-size:17px;min-height:48px}.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 12px;counter-reset:s}.steps li{flex:1;padding:10px;border-radius:12px;background:#eef3f2;font-weight:700;font-size:14px;counter-increment:s}
+.steps li::before{content:counter(s) ". "}.steps li.on{background:var(--green);color:#fff}.steps li.done{background:#d6efe8}.choice{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.choice button{min-height:48px}
+.wizard .card label{display:block;margin-top:10px}.wizard-nav{margin-top:14px}.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.hint{background:#f2fbf8}.audit-detail{font-size:13px;max-width:460px}.login-actions input{min-height:40px}
+a.btn,a.btn-light{display:inline-flex;align-items:center;justify-content:center;border-radius:12px;padding:11px 16px;font-weight:700;min-height:44px;text-decoration:none;box-sizing:border-box}
+a.btn:hover{filter:brightness(1.05)}input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;flex:0 0 auto;accent-color:var(--green)}.wizard label.row{display:flex;align-items:center;gap:10px}
+.g6{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.today-board{margin-bottom:12px}.today-tile{text-align:left;cursor:pointer}.today-tile.on{border-color:var(--green);box-shadow:0 0 0 2px var(--green) inset}

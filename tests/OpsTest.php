@@ -69,7 +69,7 @@ final class OpsTest extends TestCase
         $this->assertTrue($v['ok']); $this->assertTrue($v['encrypted']);
         $this->assertSame(array_sum(array_column($m['tables'], 'rows')), $v['rows']);
         $this->assertTrue($v['rows'] > 20);
-        $this->assertSame(['001_core_schema', '002_password_auth'], $v['schema_versions']);
+        $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles'], $v['schema_versions']);
     }
 
     public function testWrongKeyTamperAndTruncationDetected(): void
@@ -175,7 +175,7 @@ final class OpsTest extends TestCase
 
     private function probeMigration(string $sql): string
     {
-        $file = Config::appRoot() . '/migrations/003_probe_upgrade.sql';
+        $file = Config::appRoot() . '/migrations/099_probe_upgrade.sql';
         file_put_contents($file, $sql);
         return $file;
     }
@@ -191,11 +191,11 @@ final class OpsTest extends TestCase
             $this->assertSame([], glob(Backup::root() . '/*preupgrade*') ?: [], 'nothing written when refused');
             $this->installState(true);
             $r = Upgrade::run($db, 'UPGRADE', 'test');
-            $this->assertSame(['003_probe_upgrade'], $r['applied']);
+            $this->assertSame(['099_probe_upgrade'], $r['applied']);
             $this->assertTrue(str_contains($r['backup'], '_preupgrade_'));
             $bdir = Backup::root() . '/' . $r['backup'];
             $v = Backup::verify($bdir);
-            $this->assertSame(['001_core_schema', '002_password_auth'], $v['schema_versions'], 'backup taken BEFORE the migration');
+            $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles'], $v['schema_versions'], 'backup taken BEFORE the migration');
             $this->assertSame(1, (int)$db->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.start'"));
             $this->assertSame(1, (int)$db->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.applied'"));
             $this->assertSame(0, (int)$db->val('SELECT COUNT(*) FROM probe_upgrade'));
@@ -203,7 +203,7 @@ final class OpsTest extends TestCase
         } finally {
             @unlink($file);
             try { Db::get()->pdo->exec('DROP TABLE probe_upgrade'); } catch (\Throwable) {}
-            Db::get()->exec("DELETE FROM schema_migrations WHERE version = '003_probe_upgrade'");
+            Db::get()->exec("DELETE FROM schema_migrations WHERE version = '099_probe_upgrade'");
             foreach (glob(Backup::root() . '/2*', GLOB_ONLYDIR) ?: [] as $d) { array_map('unlink', glob("$d/{,.}*", GLOB_BRACE) ?: []); @rmdir($d); }
         }
     }
@@ -235,17 +235,17 @@ final class OpsTest extends TestCase
         try {
             $e = $this->assertThrows(fn() => Upgrade::run(Db::get(), 'UPGRADE', 'test'), 'pre-upgrade backup');
             $this->assertSame(1, (int)Db::get()->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.failed'"));
-            $this->assertSame(0, (int)Db::get()->val("SELECT COUNT(*) FROM schema_migrations WHERE version = '003_probe_upgrade'"), 'failed migration not recorded');
+            $this->assertSame(0, (int)Db::get()->val("SELECT COUNT(*) FROM schema_migrations WHERE version = '099_probe_upgrade'"), 'failed migration not recorded');
             $half = (int)Db::get()->val("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'probe_half'" . (TestCase::$driver === 'mysql' ? ' AND table_schema = DATABASE()' : ''));
             // PostgreSQL rolled the whole migration back; MariaDB auto-committed the first DDL (documented: that is why we restore)
             $this->assertSame(TestCase::$driver === 'pgsql' ? 0 : 1, $half, 'transaction behaviour per driver');
             $bdir = glob(Backup::root() . '/*_preupgrade_*', GLOB_ONLYDIR)[0];
-            @unlink($file); // the "previous release" has no 003
+            @unlink($file); // the "previous release" has no 099 probe
             [$name, $db2] = $this->newDb();
             unset($db2);
             $r = $this->cli('restore.php', ['--migrate', $bdir], ['DB_NAME' => $name]);
             $this->assertSame(0, $r['code'], $r['out']);
-            $this->assertTrue(str_contains($r['out'], 'schema rebuilt: 001_core_schema, 002_password_auth'), $r['out']);
+            $this->assertTrue(str_contains($r['out'], 'schema rebuilt: 001_core_schema, 002_password_auth, 003_staff_profiles'), $r['out']);
             Config::set('DB_NAME', $name); $db2 = Db::fromConfig(); Config::set('DB_NAME', $GLOBALS['LH_TEST_CONFIG']['DB_NAME']);
             $this->assertSame($before, (int)$db2->val('SELECT COUNT(*) FROM journal_lines'), 'ledger restored exactly');
             $this->assertSame(0, (int)$db2->val("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'probe_half'" . (TestCase::$driver === 'mysql' ? " AND table_schema = '$name'" : '')), 'rolled-back DB has no half-applied table');
