@@ -1,4 +1,4 @@
-# WEB staging acceptance: `staging.lightvala.com`, v0.2.1-rc1 (f149fe9)
+# WEB staging acceptance: `staging.lightvala.com`, v0.2.1-rc2 (2a71faa)
 
 Status as of **2026-11-07 07:10 UTC**: **NOT STARTED.** `staging.lightvala.com` does not answer: the gateway reaches no upstream, most likely because the subdomain or DNS is not created. This session also has no Hostinger write access.
 
@@ -15,7 +15,7 @@ Legend: **PASS-NOW** = passed in this session on the real host · **LOCAL** = pa
 | S7 | Cron logs: protection PASS, auto-off, `backup ok (encrypted, verified)` | NOT RUN | logic tested | hPanel cron output |
 | S8 | Backup verify → restore into a NEW empty DB, row counts match, login works | NOT RUN on host | LOCAL PASS (`OpsTest`, MariaDB) | needs SSH or a one-off cron (DEPLOY §6a) |
 | S9 | Typed `UPGRADE`, no pending migrations | NOT RUN | LOCAL PASS | `/install/?action=upgrade` |
-| S10 | Backend suite on a Hostinger test DB | NOT RUN (shared users usually lack `CREATE DATABASE`) | **PASS-NOW locally: 63/63 MariaDB** | optional |
+| S10 | Backend suite on a Hostinger test DB | NOT RUN (shared users usually lack `CREATE DATABASE`) | **PASS-NOW locally: 64/64 MariaDB** | optional |
 | S11 | Mobile + desktop Admin login, `/me`, F5, deep link | NOT RUN | LOCAL PASS (browser 7/7) | after install |
 | S12 | Android app against staging | **BLOCKED**: needs staging + phones | debug APK: see `05_FULL_AND_MOBILE_READINESS.md` | — |
 

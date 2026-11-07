@@ -1,10 +1,14 @@
-# Hostinger web deployment checklist (LOCAL / hPanel / HOSTINGER SSH): v0.2.1-rc1
+# Hostinger web deployment checklist (LOCAL / hPanel / HOSTINGER SSH): v0.2.1-rc2
 
-**Package:** `lightvala_lighthouse_deploy_v0.2.1-rc1.zip`. It was built from commit `f149fe9` and re-verified on 7 Nov 2026: 115 entries, root maps onto `public_html`, identical to the tested tree.
+**Package:** `lightvala_lighthouse_deploy_v0.2.1-rc2.zip`.
+- Built from commit `2a71faa` (local tag `v0.2.1-rc2`); its `public_html` is identical to `e78a292`, where all suites were run.
+- Built twice with identical hashes: reproducible.
+- 115 entries, no path traversal or symlinks, root maps onto `public_html`, byte-identical to the tested tree.
+- rc2 = rc1 + the authorize-before-validate fixes. **Use rc2, not rc1.**
 
 ```
-SHA-256  0e3864d86aef5a1bbcba3ecb8cd3695645277a254a6775f453b619c807595063  lightvala_lighthouse_deploy_v0.2.1-rc1.zip
-SHA-256  6a76a2e9d64c0901ad282e4dafa189b9e9e9535f3ed04ab45c941d43c190a090  lighthouse_source_v0.2.1-rc1.zip
+SHA-256  239cad868495233d74dc6756e79d9511864cf9974302b0616c2884b0d43a9291  lightvala_lighthouse_deploy_v0.2.1-rc2.zip
+SHA-256  1e6b8541347e6dcb08f4d79245d78ab79817aa0ee150c89b2b12c15a8d954bc2  lighthouse_source_v0.2.1-rc2.zip
 ```
 
 Rules for this deployment:
@@ -56,7 +60,7 @@ sha256sum -c SHA256SUMS.txt
 ```
 ```bash
 # [LOCAL] upload it outside the web root
-scp -P <port from hPanel> lightvala_lighthouse_deploy_v0.2.1-rc1.zip <user>@<host>:~/
+scp -P <port from hPanel> lightvala_lighthouse_deploy_v0.2.1-rc2.zip <user>@<host>:~/
 ```
 ```bash
 # [HOSTINGER SSH] check the target folder (it should be empty)
@@ -64,7 +68,7 @@ ls -la ~/domains/staging.lightvala.com/public_html/
 ```
 ```bash
 # [HOSTINGER SSH] extract and remove the archive
-cd ~/domains/staging.lightvala.com/public_html && unzip -q ~/lightvala_lighthouse_deploy_v0.2.1-rc1.zip && rm ~/lightvala_lighthouse_deploy_v0.2.1-rc1.zip
+cd ~/domains/staging.lightvala.com/public_html && unzip -q ~/lightvala_lighthouse_deploy_v0.2.1-rc2.zip && rm ~/lightvala_lighthouse_deploy_v0.2.1-rc2.zip
 ```
 ```bash
 # [HOSTINGER SSH] check the PHP binaries the cron jobs will use

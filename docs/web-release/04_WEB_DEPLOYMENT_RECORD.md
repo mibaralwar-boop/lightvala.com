@@ -6,8 +6,8 @@
 | Authorization | Owner authorized staging and web deployment to lightvala.com after the WEB checks pass (master prompt, 7 Nov 2026). Not used yet: the checks have not run |
 | Blocker | This cloud session has no write access to Hostinger (no connector, no SSH/FTP). See `02_HOSTINGER_DEPLOY_CHECKLIST.md` Routes A/B/C |
 | Live state at 2026-11-07 06:57 UTC | Domain connected (Hostinger CDN answers). Document root has no application files: `/` 403 (no index), `/api/...` 404. See `01_HOSTING_DIAGNOSIS_2026-11-07.md` |
-| Candidate commit | `f149fe9910f3bfc9d5e75aaf331d32331ef3bcf8` (branch `claude/new-session-qhuv3c`) |
-| Candidate package | `lightvala_lighthouse_deploy_v0.2.1-rc1.zip`, SHA-256 `0e3864d86aef5a1bbcba3ecb8cd3695645277a254a6775f453b619c807595063` (reproducible build, re-verified) |
+| Candidate commit | `2a71faa00f0691d5b97af58a3a8b1646a17bd13e` (branch `claude/new-session-qhuv3c`; local tag `v0.2.1-rc2`: tag push refused by the session's git proxy, so create the tag on GitHub at this commit) |
+| Candidate package | `lightvala_lighthouse_deploy_v0.2.1-rc2.zip`, SHA-256 `239cad868495233d74dc6756e79d9511864cf9974302b0616c2884b0d43a9291` (reproducible; identical to the tree tested at `e78a292`) |
 | Migrations | `001_core_schema`, `002_password_auth`. No new migrations in rc1 |
 | Existing production data | None observed at the document root. Databases unknown (hPanel needed). Never reuse a staging DB |
 | Backup before deploy | Required by checklist B1.3 if the folder is not empty |
