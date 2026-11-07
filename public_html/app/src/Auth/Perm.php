@@ -66,7 +66,8 @@ final class Perm
     /** Manager scope: can this user act on this event_site? Admin: always (within tenant). */
     public static function canSite(Ctx $c, string $eventSiteId): bool
     {
-        if ($c->isAdmin() || self::has($c, 'sites.all')) return true;
+        // v0.2.1: even Admin / sites.all only ever covers sites of the caller's OWN firm (a foreign site id is never "in scope")
+        if ($c->isAdmin() || self::has($c, 'sites.all')) return (bool)Db::get()->val('SELECT 1 FROM event_sites WHERE id = ? AND tenant_id = ?', [$eventSiteId, $c->tid()]);
         if (!$c->isManager()) return false;
         return (bool)Db::get()->val('SELECT 1 FROM manager_sites WHERE tenant_id = ? AND user_id = ? AND event_site_id = ?', [$c->tid(), $c->uid(), $eventSiteId]);
     }

@@ -113,8 +113,10 @@ final class Media
 
     public static function videoChunk(Ctx $c, string $uploadId, int $index, string $data): array
     {
-        $dir = self::meta($c, $uploadId)[1];
-        if ($index < 0 || $index > 1000 || strlen($data) === 0 || strlen($data) > 1024 * 1024) V::invalid('chunk');
+        [$meta, $dir] = self::meta($c, $uploadId);
+        // v0.2.1: only as many 1 MB chunks as the declared size needs (was: up to 1001 chunks ≈ 1 GB per upload on shared disk)
+        $maxIndex = intdiv(max(1, (int)$meta['size']) - 1, 1024 * 1024);
+        if ($index < 0 || $index > $maxIndex || strlen($data) === 0 || strlen($data) > 1024 * 1024) V::invalid('chunk');
         file_put_contents($dir . '/part_' . $index, $data); // re-sending a chunk just overwrites it (idempotent)
         return ['index' => $index, 'stored' => strlen($data)];
     }
