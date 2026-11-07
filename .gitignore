@@ -18,3 +18,4 @@ public_html/app/storage/logs/*
 *.keystore
 key.properties
 build/
+dist/
