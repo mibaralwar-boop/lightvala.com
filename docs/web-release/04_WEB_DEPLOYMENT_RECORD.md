@@ -1,5 +1,7 @@
 # WEB production deployment record: https://lightvala.com
 
+> **Current release: v0.5.0-rc5, deployed 2026-11-07 16:35 UTC with the automatic upgrade pipeline (DB 002 → 004).** See `docs/deployments/PRODUCTION_v0.5.0-rc5.md`. The table below is the original rc2 go-live record.
+
 | Field | Value |
 |---|---|
 | Decision | **DEPLOYED and LIVE (WEB only)**, 2026-11-07 08:01–08:05 UTC, under the owner's authorization, after WEB staging was accepted (`03_WEB_STAGING_ACCEPTANCE.md`) |
