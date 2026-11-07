@@ -1,0 +1,54 @@
+{
+ "started_at": "2026-11-07T15:07:38.267823+00:00",
+ "target": "https://staging.lightvala.com",
+ "phases": {
+  "0_verify": {
+   "files": 105,
+   "live_health_http": 200,
+   "live_db": true
+  },
+  "1_toolchain": {
+   "uploaded": 20,
+   "errors": []
+  },
+  "2_upgrade": {
+   "result": "NOOP",
+   "detail": {
+    "id": "fc44aea2-de57-45b3-b5a3-2e3418ed2a8f",
+    "release_version": "v0.5.0-rc4",
+    "status": "NOOP",
+    "error": null,
+    "from_version": "004_release_runs",
+    "to_version": "004_release_runs",
+    "log_file": "release_20261107_150902_fc44aea2.json",
+    "applied": [],
+    "failed": [],
+    "backup": null,
+    "health_failures": []
+   }
+  },
+  "3_activate": {
+   "uploaded": 85,
+   "errors": []
+  },
+  "4_verify": {
+   "health_http": 200,
+   "db": true,
+   "upgrade_pending": false,
+   "served_files_match": {
+    "index.html": true,
+    "app.js": true
+   },
+   "server_health": "HEALTHY"
+  }
+ },
+ "result": "DEPLOYED",
+ "release": {
+  "version": "v0.5.0-rc4",
+  "commit": "c5ca67af9c7accd36006a94d4a9920ad090c5e7a",
+  "built_at": "2026-11-07T15:07:35+00:00",
+  "schema_required": "004_release_runs"
+ },
+ "package_sha256": "c464d6b923a9375572f7bf010e109b8d5a34709bf033ea21d127df796dd741a8",
+ "finished_at": "2026-11-07T15:12:04.375717+00:00"
+}

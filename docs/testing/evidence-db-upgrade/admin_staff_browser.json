@@ -1,0 +1,91 @@
+{
+ "base": "http://127.0.0.1:8099",
+ "ran_at": "2026-11-07T15:19:55.770Z",
+ "results": [
+  {
+   "check": "desktop: Admin sees \"स्टाफ और लेबर\" menu and \"+ लेबर / स्टाफ जोड़ें\" on the dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "desktop: Staff page has the Add button and search",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "phone: Admin sees \"स्टाफ और लेबर\" menu and \"+ लेबर / स्टाफ जोड़ें\" on the dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "phone: Staff page has the Add button and search",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "wizard: smartphone Labour created; summary shows code, rate, login",
+   "status": "PASS",
+   "detail": "✓ कर्मचारी जुड़ गया | कर्मचारी कोड\tLB-101 | पूरा नाम\tरमेश 755514"
+  },
+  {
+   "check": "double-click Save created exactly one employee",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "wizard: no-phone Labour saved without login (assisted attendance note)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "wizard: site_manager created as MANAGER login (site manager)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "wizard: driver created as MANAGER login (driver template)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "profile edit is audited with old → new",
+   "status": "PASS",
+   "detail": "staff_type: GENERAL_LABOUR → TRUSS (profile edit)"
+  },
+  {
+   "check": "deactivate → rehire from the profile",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "new Labour logs in with the Admin-set PIN, must change it, then sees own dashboard",
+   "status": "PASS",
+   "detail": "पासवर्ड बदलें"
+  },
+  {
+   "check": "new Driver = Manager with restricted menu (no payroll, cashbook, settings, add-staff)",
+   "status": "PASS",
+   "detail": "⌂ होम ✔ जाँच और मंज़ूरी ▦ कैलेंडर 👥 स्टाफ और लेबर 📦 स्टॉक 🧾 खर्च"
+  },
+  {
+   "check": "Driver opening the Add wizard is sent back (server also refuses)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "CSV import preview: 2 OK, 1 error, nothing saved yet",
+   "status": "PASS",
+   "detail": "सही: 2 · शायद पहले से: 0 · गलती: 1"
+  },
+  {
+   "check": "CSV import confirm adds exactly the 2 valid people",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "no JavaScript errors",
+   "status": "PASS",
+   "detail": ""
+  }
+ ]
+}

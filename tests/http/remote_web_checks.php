@@ -87,6 +87,11 @@ check('single-site login: firm found from mobile + password (no firm code)', $nf
 if ($nfTok) http('POST', "$api/auth/logout", [], ["Authorization: Bearer $nfTok"]);
 check('anonymous protected call refused', http('GET', "$api/workers")['status'] === 401);
 check('wrong password → generic 401', (http('POST', "$api/auth/login", ['firm' => $S['firm_slug'], 'phone' => $S['admin_phone'], 'secret' => 'Wrong' . bin2hex(random_bytes(4)) . '9', 'client' => 'web'])['json']['error']['code'] ?? '') === 'login_failed');
+$sys = http('GET', "$api/admin/system", null, $A);
+$sd = $sys['json']['data'] ?? [];
+check('upgrade system: Admin → System shows app + DB version, nothing pending, history present', $sys['status'] === 200 && !empty($sd['app_version']) && !empty($sd['db_version']) && ($sd['pending'] ?? ['x']) === [] && isset($sd['runs']), ($sd['app_version'] ?? '?') . ' / ' . ($sd['db_version'] ?? '?') . ' / last ' . ($sd['last_upgrade']['status'] ?? '-'));
+$hh = http('GET', "$api/health")['json']['data'] ?? [];
+check('health: upgrade_pending is false', array_key_exists('upgrade_pending', $hh) && $hh['upgrade_pending'] === false);
 $sc = http('GET', "$api/admin/security-check", null, $A);
 $rows = $sc['json']['data']['results'] ?? [];
 check('S4 Admin → Security check PASS on the real host', ($sc['json']['data']['overall'] ?? '') === 'PASS', ($sc['json']['data']['overall'] ?? $sc['status']) . ', ' . count($rows) . ' probes, method ' . ($sc['json']['data']['method'] ?? '?'));

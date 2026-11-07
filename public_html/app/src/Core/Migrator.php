@@ -19,11 +19,12 @@ final class Migrator
     public function available(): array
     {
         $out = [];
-        foreach (glob($this->dir . '/*.sql') ?: [] as $f) {
+        foreach (array_merge(glob($this->dir . '/*.sql') ?: [], glob($this->dir . '/*.php') ?: []) as $f) {
             $base = basename($f);
-            if (!preg_match('/^(\d{3}_[a-z0-9_]+)\.sql$/', $base, $m)) continue; // excludes *.down.sql and anything else
-            $sql = (string)file_get_contents($f);
-            $out[] = ['version' => $m[1], 'file' => $f, 'checksum' => hash('sha256', $sql), 'destructive' => self::isDestructive($sql)];
+            if (!preg_match('/^(\d{3}_[a-z0-9_]+)\.(sql|php)$/', $base, $m)) continue; // excludes *.down.sql and anything else
+            $src = (string)file_get_contents($f);
+            // PHP migrations change DATA: they always need a reviewed data-migration plan (header), see destructiveProblems()
+            $out[] = ['version' => $m[1], 'file' => $f, 'checksum' => hash('sha256', $src), 'kind' => $m[2], 'destructive' => $m[2] === 'php' ? true : self::isDestructive($src)];
         }
         usort($out, fn($a, $b) => strcmp($a['version'], $b['version']));
         return $out;
@@ -33,7 +34,10 @@ final class Migrator
     {
         $out = [];
         foreach ($pending as $m) {
-            if ($m['destructive'] && !str_starts_with(ltrim((string)file_get_contents($m['file'])), '-- @destructive-approved:')) $out[] = "Migration {$m['version']} contains destructive SQL without approval header — refused.";
+            $src = (string)file_get_contents($m['file']);
+            if (($m['kind'] ?? 'sql') === 'php') {
+                if (!preg_match('~^\s*//\s*@data-migration-reviewed:\s*\S+~m', $src)) $out[] = "PHP data migration {$m['version']} has no '// @data-migration-reviewed: <plan/reviewer>' header — refused.";
+            } elseif ($m['destructive'] && !str_starts_with(ltrim($src), '-- @destructive-approved:')) $out[] = "Migration {$m['version']} contains destructive SQL without approval header — refused.";
         }
         return $out;
     }
@@ -96,6 +100,14 @@ final class Migrator
         $done = [];
         foreach ($st['pending'] as $m) {
             if ($upTo !== null && strcmp($m['version'], $upTo) > 0) break;
+            if (($m['kind'] ?? 'sql') === 'php') {
+                // data migration: `return static function (Db $db): void { ... };` — runs in ONE transaction with its record
+                $fn = (static fn($f) => require $f)($m['file']);
+                if (!is_callable($fn)) throw new \RuntimeException("PHP migration {$m['version']} must return a callable");
+                $this->db->tx(function () use ($fn, $m) { $fn($this->db); $this->record($m['version'], $m['checksum']); });
+                $done[] = $m['version'];
+                continue;
+            }
             $sql = (string)file_get_contents($m['file']);
             if ($this->db->driver === 'pgsql') $sql = SqlDialect::toPostgres($sql);
             $run = function () use ($sql, $m) {

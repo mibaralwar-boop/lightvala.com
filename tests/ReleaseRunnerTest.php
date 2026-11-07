@@ -15,7 +15,8 @@ final class ReleaseRunnerTest extends TestCase
 
     private function probe(string $version, string $sql): void
     {
-        $f = Config::appRoot() . "/migrations/$version.sql";
+        foreach (['sql', 'php'] as $ext) { $old = Config::appRoot() . "/migrations/$version.$ext"; if (is_file($old)) @unlink($old); }
+        $f = Config::appRoot() . "/migrations/$version." . (str_starts_with($sql, '<?php') ? 'php' : 'sql');
         file_put_contents($f, $sql);
         $this->probes[$version] = $f;
     }
@@ -203,5 +204,32 @@ final class ReleaseRunnerTest extends TestCase
         $this->assertDenied($this->api('GET', '/admin/system', [], $this->manager($f)));
         $this->assertSame(null, $out['release']['error']);
         @unlink(dirname(ReleaseRunner::markerFile()) . '/last_result.json');
+    }
+
+    public function testPhpDataMigrationsNeedReviewHeaderRunInOneTransactionAndRollBackOnError(): void
+    {
+        $f = $this->firm();
+        $w = $this->worker($f);
+        $this->installState(true);
+        $this->db()->exec("UPDATE workers SET notes = NULL WHERE id = ?", [$w]);
+        $this->probe('098_probe_data', "<?php\nreturn static function (\\Lighthouse\\Core\\Db \$db): void { \$db->exec(\"UPDATE workers SET notes = 'migrated'\"); };\n");
+        try {
+            $r = ReleaseRunner::run(['trigger' => 'test']);
+            $this->assertSame('FAILED', $r['status']);
+            $this->assertTrue(str_contains((string)$r['error'], 'data-migration-reviewed'), (string)$r['error']);
+            $this->assertSame(null, $this->db()->val('SELECT notes FROM workers WHERE id = ?', [$w]), 'unreviewed data migration never runs');
+            // reviewed, but fails half-way: the whole data change rolls back (single transaction) and is not recorded
+            $this->probe('098_probe_data', "<?php\n// @data-migration-reviewed: test plan T-1 (rollback on error)\nreturn static function (\\Lighthouse\\Core\\Db \$db): void { \$db->exec(\"UPDATE workers SET notes = 'half'\"); throw new \\RuntimeException('boom'); };\n");
+            $r = ReleaseRunner::run(['trigger' => 'test']);
+            $this->assertSame('FAILED', $r['status']);
+            $this->assertSame(null, $this->db()->val('SELECT notes FROM workers WHERE id = ?', [$w]), 'all-or-nothing');
+            $this->assertSame(0, (int)$this->db()->val("SELECT COUNT(*) FROM schema_migrations WHERE version = '098_probe_data'"));
+            // reviewed and correct
+            $this->probe('098_probe_data', "<?php\n// @data-migration-reviewed: test plan T-2\nreturn static function (\\Lighthouse\\Core\\Db \$db): void { \$db->exec(\"UPDATE workers SET notes = 'migrated' WHERE notes IS NULL\"); };\n");
+            $r = ReleaseRunner::run(['trigger' => 'test']);
+            $this->assertSame('SUCCEEDED', $r['status'], (string)$r['error']);
+            $this->assertSame('migrated', $this->db()->val('SELECT notes FROM workers WHERE id = ?', [$w]));
+            $this->assertTrue($r['health']['ok']);
+        } finally { $this->cleanup(); }
     }
 }

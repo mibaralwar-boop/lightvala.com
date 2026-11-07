@@ -97,7 +97,8 @@ check('config.php not readable over HTTP', in_array($c['status'], [403, 404], tr
 $r = http('POST', "$base/install/", ['csrf' => csrf($r['body']), 'do' => 'migrate'], [], $jar, true);
 check('migrations applied on MariaDB', str_contains($r['body'], 'Create accounts'));
 $tables = (int)$pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$db'")->fetchColumn();
-check('54 tables created', $tables === 54, (string)$tables);
+$expectTables = 0; foreach (glob($repo . '/public_html/app/migrations/[0-9][0-9][0-9]_*.sql') as $mf) if (!str_ends_with($mf, '.down.sql')) $expectTables += preg_match_all('/CREATE TABLE (?:IF NOT EXISTS )?\w+/i', (string)file_get_contents($mf)); // + schema_migrations
+check("all tables created ($expectTables from migrations)", $tables === $expectTables + 1 || $tables === $expectTables, (string)$tables);
 $admin = ['firm_slug' => 'lightvala', 'firm_name_hi' => 'लाइटहाउस', 'firm_name_en' => 'Lighthouse', 'admin_name' => 'Owner', 'admin_phone' => '9876501234', 'admin_password' => 'OwnerPass123', 'admin_password2' => 'OwnerPass123', 'platform_email' => 'ops@example.com', 'platform_password' => 'PlatformPass99'];
 $r = http('POST', "$base/install/", ['csrf' => csrf($r['body']), 'do' => 'accounts'] + $admin, [], $jar, true);
 check('first admin created, installer locked', str_contains($r['body'], 'Setup complete'));
