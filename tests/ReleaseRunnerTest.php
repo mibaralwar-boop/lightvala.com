@@ -82,6 +82,7 @@ final class ReleaseRunnerTest extends TestCase
             $this->assertFalse(in_array('098_probe_after', $applied, true), 'later migrations never run after a failure');
             $this->assertSame($users, (int)$this->db()->val('SELECT COUNT(*) FROM users'), 'data intact');
             $this->assertSame('FAILED', $this->db()->val("SELECT status FROM schema_migration_log WHERE run_id = ? AND version = '097_probe_bad'", [$r['id']]));
+            $this->assertSame('[]', $this->db()->val('SELECT applied_json FROM schema_release_runs WHERE id = ?', [$r['id']]), 'a failed migration is never listed as applied');
             $this->assertSame(1, (int)$this->db()->val("SELECT COUNT(*) FROM notifications WHERE kind = 'SYSTEM_UPGRADE_FAILED'"));
             $this->assertFalse(is_file(ReleaseRunner::markerFile()), 'marker closed');
             $last = json_decode((string)file_get_contents(dirname(ReleaseRunner::markerFile()) . '/last_result.json'), true);

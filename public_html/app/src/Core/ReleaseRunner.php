@@ -246,7 +246,7 @@ final class ReleaseRunner
             if (!self::tableExists($db, 'schema_release_runs')) return;
             foreach ($run['migrations'] as $m) if (!$db->val('SELECT 1 FROM schema_migration_log WHERE run_id = ? AND version = ?', [$run['id'], $m['version']])) self::logMigration($db, $run['id'], $m);
             $db->insert('schema_release_runs', ['id' => $run['id'], 'release_version' => $run['release_version'], 'release_commit' => $run['release_commit'], 'trigger_source' => $run['trigger'],
-                'status' => $run['status'], 'from_version' => $run['from_version'] ?? null, 'to_version' => $run['to_version'], 'applied_json' => Util::json(array_column($run['migrations'], 'version')),
+                'status' => $run['status'], 'from_version' => $run['from_version'] ?? null, 'to_version' => $run['to_version'], 'applied_json' => Util::json(array_column(array_filter($run['migrations'], fn($m) => $m['status'] === 'APPLIED'), 'version')),
                 'backup_name' => $run['backup']['name'] ?? null, 'backup_verified' => !empty($run['backup']['verified']) ? 1 : 0, 'backup_rows' => $run['backup']['rows'] ?? null,
                 'health_json' => $run['health'] ? Util::json($run['health']) : null, 'error_text' => $run['error'], 'log_file' => $run['log_file'], 'started_at' => $run['started_at'], 'finished_at' => $run['finished_at']]);
             Audit::log(null, null, 'upgrade.' . strtolower($run['status']), 'schema', $run['id'], ['release' => $run['release_version'], 'from' => $run['from_version'] ?? null, 'to' => $run['to_version'], 'backup' => $run['backup']['name'] ?? null, 'error' => $run['error']]);
