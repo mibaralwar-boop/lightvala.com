@@ -19,6 +19,7 @@ $results = []; $fail = 0;
 function check(string $n, bool $ok, string $d = ''): void { global $results, $fail; $results[] = ['check' => $n, 'status' => $ok ? 'PASS' : 'FAIL', 'detail' => $d]; if (!$ok) $fail++; printf("  %s  %s%s\n", $ok ? 'PASS' : 'FAIL', $n, $d !== '' ? "  ($d)" : ''); }
 function http(string $method, string $url, ?array $json = null, array $headers = []): array
 {
+    static $gap = null; $gap ??= (int)(getenv('LH_THROTTLE_MS') ?: 0); if ($gap > 0) usleep($gap * 1000); // shared hosts: avoid request bursts
     for ($try = 0; $try < 4; $try++) {
         $ch = curl_init($url);
         $h = $headers;

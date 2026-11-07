@@ -62,3 +62,10 @@ Send results as a table (check, phone, Android version, PASS/FAIL, note or scree
 - **Password:** only in the protected file `public_html/staging-lightvala/app/config/staging_owner_admin.php` (mode 600, HTTP 403).
 - **Verified:** staging web login HTTP 200, role ADMIN, firm `lh-staging`, forced change; `/me` 200.
 - **Note:** the Android app is for **Labour** (PIN). Admin/Manager work happens on the website.
+
+## New staging debug APK: v0.3.0-rc1 (single-website login), 2026-11-07 12:35 UTC
+- **File:** `lighthouse_v0.3.0-rc1_staging-debug.apk`, SHA-256 `5a25a1c6bf9ef62831ea41bc394d610bf7d38a696fc38aa318197e762b2417ed`. Debug-signed, test phones only, API `https://staging.lightvala.com/api/v1`.
+- **Changes:** no firm-code field (the firm comes from mobile + PIN/password); a firm chooser appears only if the same mobile + PIN exist in several firms; PIN show/hide.
+- **Manifest:** no `ACCESS_BACKGROUND_LOCATION`; foreground service type `location`; `allowBackup=false`; cleartext off.
+- **Use it with staging:** staging already runs the v0.3.0-rc1 backend. The older rc2 APK still works there, because it sends a firm code.
+- **D3–D14 remain NOT RUN** until performed on real phones.

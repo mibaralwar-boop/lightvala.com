@@ -26,12 +26,21 @@ final class Db
         $dsn = $driver === 'mysql'
             ? "mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4"
             : "pgsql:host=$host;port=$port;dbname=$name";
-        $pdo = new PDO($dsn, Config::require('DB_USER'), Config::get('DB_PASS', ''), [
+        $opts = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_STRINGIFY_FETCHES => false,
-        ]);
+        ];
+        // Shared hosting (observed on Hostinger, 2026-11-07) briefly refuses new DB connections during request bursts:
+        // SQLSTATE[HY000] [2002] "Operation not permitted". Retry ONLY that transient error, twice, with a short pause.
+        for ($try = 0; ; $try++) {
+            try { $pdo = new PDO($dsn, Config::require('DB_USER'), Config::get('DB_PASS', ''), $opts); break; }
+            catch (\PDOException $e) {
+                if ($try >= 2 || !str_contains($e->getMessage(), '[2002]') || !str_contains($e->getMessage(), 'Operation not permitted')) throw $e;
+                usleep($try === 0 ? 150_000 : 400_000);
+            }
+        }
         if ($driver === 'mysql') {
             $pdo->exec("SET time_zone = '+00:00'");
             $pdo->exec("SET SESSION sql_mode = 'STRICT_ALL_TABLES,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO'");

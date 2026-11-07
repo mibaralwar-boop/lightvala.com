@@ -3,7 +3,7 @@
     "mariadb": "10.11.14-MariaDB-0ubuntu0.24.04.1",
     "php_sapi": "apache2handler",
     "base": "https://lh.test",
-    "ran_at": "2026-11-07T12:22:44+00:00",
+    "ran_at": "2026-11-07T12:34:11+00:00",
     "total": 55,
     "pass": 55,
     "fail": 0,
@@ -221,7 +221,7 @@
         {
             "check": "cron backup writes encrypted + verified backup",
             "status": "PASS",
-            "detail": "backup ok (encrypted, verified): 20261107_122243_4a29cb64a35775ba tables=54 rows=35"
+            "detail": "backup ok (encrypted, verified): 20261107_123407_917e072361823f8c tables=54 rows=35"
         },
         {
             "check": "backup files contain no plaintext phone/hash",
@@ -256,7 +256,7 @@
         {
             "check": "UPGRADE: pre-upgrade backup then migration",
             "status": "PASS",
-            "detail": "लाइटहाउस सेटअप · Lighthouse setupApplied: 003_e2e_probeEncrypted, verified pre-upgrade backup: 20261107_122243_preupgrade_e0b448ab4100ca35 (36 rows). Keep it until the new version is confirmed working."
+            "detail": "लाइटहाउस सेटअप · Lighthouse setupApplied: 003_e2e_probeEncrypted, verified pre-upgrade backup: 20261107_123410_preupgrade_f90617b084210923 (36 rows). Keep it until the new version is confirmed working."
         },
         {
             "check": "pre-upgrade backup exists and is encrypted",
