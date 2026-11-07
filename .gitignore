@@ -1,0 +1,25 @@
+# Secrets and per-install state — never commit
+public_html/app/config/config.php
+public_html/app/config/*.php
+public_html/app/config/*.env
+public_html/app/config/*.tmp*
+.env
+*.env
+# Runtime data (keep the protective .htaccess / index.html placeholders)
+public_html/app/storage/backups/*
+public_html/app/storage/media/*
+public_html/app/storage/logs/*
+!public_html/app/storage/*/.htaccess
+!public_html/app/storage/*/index.html
+*.enc
+*.ndjson.gz
+# Android signing / build output
+*.jks
+*.keystore
+key.properties
+build/
+dist/
+public_html/app/storage/releases/*
+public_html/app/storage/schema_state.json
+public_html/app/storage/upgrade.lock
+public_html/app/release.json

@@ -1,0 +1,8 @@
+  PASS  login form rendered  (3 inputs)
+  PASS  admin login from the browser (token in sessionStorage only)
+  PASS  token not in localStorage
+  PASS  dashboard content after login  (⌂ | होम | ✔ | जाँच और मंज़ूरी | ☑ | हाज़िरी | ◎ | लाइव मैप | ▦ | कैलेंडर | 👷 | लेबर | ₹ | मजदूरी व एडवांस)
+  PASS  authenticated API calls succeeded (no 401)  (200 /api/v1/health, 200 /api/v1/auth/login, 200 /api/v1/admin/overview)
+  PASS  no console / page errors
+  PASS  no requests to any external origin (CSP self, no CDN)
+{"pass":7,"fail":0}

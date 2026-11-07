@@ -1,0 +1,2 @@
+3d38ca5153a70293d7bf407cd70af658990e8e29fceabbcd4e58dba80fdec8ee  lightvala_lighthouse_deploy_v0.5.0-rc5.zip
+fbc63e0f36ef13f06e9db0a841c0c41620fcb5ce3141abe3ca576e217f0b4936  lighthouse_source_v0.5.0-rc5.zip

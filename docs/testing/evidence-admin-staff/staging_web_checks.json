@@ -1,0 +1,214 @@
+{
+ "base": "https://staging.lightvala.com",
+ "env": "staging",
+ "ran_at": "2026-11-07T14:38:07+00:00",
+ "total": 40,
+ "fail": 0,
+ "results": [
+  {
+   "check": "S11 dashboard shell served (Hindi login app)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "S2 header strict-transport-security",
+   "status": "PASS",
+   "detail": "max-age=31536000"
+  },
+  {
+   "check": "S2 header x-frame-options",
+   "status": "PASS",
+   "detail": "DENY"
+  },
+  {
+   "check": "S2 header x-content-type-options",
+   "status": "PASS",
+   "detail": "nosniff"
+  },
+  {
+   "check": "S2 header referrer-policy",
+   "status": "PASS",
+   "detail": "no-referrer"
+  },
+  {
+   "check": "S2 CSP header incl. frame-ancestors 'none'",
+   "status": "PASS",
+   "detail": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src"
+  },
+  {
+   "check": "S2 no PHP version leak on the dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "health JSON with db=true",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "health via index.php fallback",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "API Cache-Control no-store",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "S6 X-Robots-Tag noindex on staging API",
+   "status": "PASS",
+   "detail": "noindex, nofollow"
+  },
+  {
+   "check": "API does not leak PHP version",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "S11 deep link → dashboard shell (F5 safe)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "installer permanently locked (403)",
+   "status": "PASS",
+   "detail": "403"
+  },
+  {
+   "check": "S5 29 private paths refused by the real host (incl. existing config/lock/source)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "S11 admin login over HTTPS",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "S11 authenticated /me (Authorization survives LiteSpeed rewrite)",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "single-site login: firm found from mobile + password (no firm code)",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "anonymous protected call refused",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "wrong password → generic 401",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "S4 Admin → Security check PASS on the real host",
+   "status": "PASS",
+   "detail": "PASS, 17 probes, method server"
+  },
+  {
+   "check": "S4 probe table",
+   "status": "INFO",
+   "detail": "[[\"app\\/_lh_probe_e7ae61f97d10.txt\",403,\"PROTECTED\"],[\"app\\/config\\/_lh_probe_ef440638f0df.txt\",403,\"PROTECTED\"],[\"app\\/src\\/_lh_probe_9113cc346c6b.txt\",403,\"PROTECTED\"],[\"app\\/bin\\/_lh_probe_350655167cad.txt\",403,\"PROTECTED\"],[\"app\\/migrations\\/_lh_probe_20a1d381eed9.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/_lh_probe_b2b6319613c9.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/media\\/_lh_probe_15eea5e85cea.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/backups\\/_lh_probe_5890789556e5.txt\",403,\"PROTECTED\"],[\"app\\/storage\\/logs\\/_lh_probe_4b224ffe66be.txt\",403,\"PROTECTED\"],[\"app\\/docs\\/_lh_probe_613c311de96e.txt\",403,\"PROTECTED\"],[\"app\\/config\\/config.php\",403,\"PROTECTED\"],[\"app\\/migrations\\/001_core_schema.sql\",403,\"PROTECTED\"],[\"app\\/src\\/bootstrap.php\",403,\"PROTECTED\"],[\"app\\/bin\\/cron.php\",403,\"PROTECTED\"],[\"app\\/.htaccess\",403,\"PROTECTED\"],[\".user.ini\",403,\"PROTECTED\"],[\".htaccess\",403,\"PROTECTED\"]]"
+  },
+  {
+   "check": "generic errors (no file paths / class names)",
+   "status": "PASS",
+   "detail": "422"
+  },
+  {
+   "check": "S11 admin overview loads",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "audit trail readable by Admin",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "platform operator login (separate control plane)",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "firm admin token is not a platform token",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "second firm created",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "firm A: venue/event/site created",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "firm A: labour with PIN login created",
+   "status": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "firm B admin cannot read/write firm A records (6 calls)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "firm B sees none of firm A workers",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "manager/driver refused admin-only, pay and out-of-scope site calls (14 calls)",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "staff: Admin onboards no-phone labour (profile + rate, no login); visible in Staff & Labour; Manager refused 403",
+   "status": "PASS",
+   "detail": "200/listed/403"
+  },
+  {
+   "check": "DRIVER is a MANAGER role, not a fourth role",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "no fourth role accepted",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "labour web: own data only (ledger 200; duty start + workers list refused: labour_app_only)",
+   "status": "PASS",
+   "detail": "200/200/403/403"
+  },
+  {
+   "check": "labour mobile login + own dashboard",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "labour token without device id refused",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "labour refused on staff routes",
+   "status": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "second phone → pending Admin approval, no session",
+   "status": "PASS",
+   "detail": ""
+  }
+ ]
+}

@@ -1,0 +1,59 @@
+# ============================================================================
+# Lighthouse — public_html/.htaccess  (Hostinger: LiteSpeed/Apache compatible)
+# ============================================================================
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.php
+ServerSignature Off
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # 1. Force HTTPS
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # 2. Private application folder: never served (second layer; app/.htaccess also denies)
+  RewriteRule ^app(/|$) - [F,L]
+  # 3. Dotfiles / dot-folders anywhere (.git, .env, .user.ini, .htaccess …) except ACME challenges
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule (^|/)\. - [F,L]
+  # 4. API: /api/v1/... -> api/index.php (api/.htaccess does the same inside the folder)
+  RewriteRule ^api/ - [L]
+  RewriteRule ^install/ - [L]
+  # 5. Dashboard refresh / deep links: unknown non-file paths -> index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Sensitive file types are never served, wherever they are
+<FilesMatch "(?i)\.(env|ini|log|sql|sqlite|db|bak|backup|old|orig|swp|dist|lock|md|txt|gz|zip|tar|ndjson|json\.gz|enc|sh|yml|yaml|neon|phar|pem|key|crt|jks|keystore)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+<FilesMatch "^(composer\.(json|lock)|package(-lock)?\.json|\.user\.ini|php\.ini|web\.config)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache"
+    # real CSP header for the dashboard (frame-ancestors only works as a header; install/ sends its own nonce CSP from PHP)
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+  </FilesMatch>
+</IfModule>

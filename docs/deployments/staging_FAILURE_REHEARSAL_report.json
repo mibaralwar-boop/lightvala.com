@@ -1,0 +1,47 @@
+{
+ "started_at": "2026-11-07T15:03:21.168385+00:00",
+ "target": "https://staging.lightvala.com",
+ "phases": {
+  "0_verify": {
+   "files": 106,
+   "live_health_http": 200,
+   "live_db": true
+  },
+  "1_toolchain": {
+   "uploaded": 21,
+   "errors": []
+  },
+  "2_upgrade": {
+   "result": "FAILED",
+   "detail": {
+    "id": "60799629-1fa9-4fec-86a5-5535e5118409",
+    "release_version": "v0.5.0-rc2-FAILTEST",
+    "status": "FAILED",
+    "error": "Migration 099_rehearsal_fail failed: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'u245900320_lhstg.rehearsal_missing_table' doesn't exist. Later migrations were not run. MariaDB may have applied part of it (DDL auto-commits); the verified backup 20261107_150501_preupgrade_5aa79e2301b7d163 is the recovery point.",
+    "from_version": "004_release_runs",
+    "to_version": "004_release_runs",
+    "log_file": "release_20261107_150502_60799629.json",
+    "applied": [
+     "099_rehearsal_fail"
+    ],
+    "backup": {
+     "name": "20261107_150501_preupgrade_5aa79e2301b7d163",
+     "verified": true,
+     "rows": 1188,
+     "tables": 56
+    },
+    "health_failures": null
+   }
+  }
+ },
+ "result": "STOPPED",
+ "release": {
+  "version": "v0.5.0-rc2-FAILTEST",
+  "commit": "e9fec6d12231565d204aa32a4bafeb828ccfce18",
+  "built_at": "2026-11-07T15:03:05+00:00",
+  "schema_required": "004_release_runs"
+ },
+ "package_sha256": "5c6538fd2366d0a228c9a7b040b3272cc2416a2619f07397a410fd3a5addb37f",
+ "reason": "database upgrade FAILED: new application code NOT activated; previous version keeps running (log: release_20261107_150502_60799629.json)",
+ "finished_at": "2026-11-07T15:05:07.781742+00:00"
+}

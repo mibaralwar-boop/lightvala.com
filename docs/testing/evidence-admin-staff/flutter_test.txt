@@ -1,0 +1,31 @@
+   Woah! You appear to be trying to run flutter as root.
+   We strongly recommend running the flutter tool without superuser privileges.
+  /
+📎
+00:00 +0: loading /home/user/lightvala.com/mobile/test/unit_test.dart
+00:00 +0: /home/user/lightvala.com/mobile/test/duty_tracker_test.dart: collects only between start and stop; Off Duty stops the source before anything else
+00:00 +1: /home/user/lightvala.com/mobile/test/duty_tracker_test.dart: collects only between start and stop; Off Duty stops the source before anything else
+00:00 +2: /home/user/lightvala.com/mobile/test/duty_tracker_test.dart: collects only between start and stop; Off Duty stops the source before anything else
+00:00 +3: /home/user/lightvala.com/mobile/test/duty_tracker_test.dart: collects only between start and stop; Off Duty stops the source before anything else
+00:00 +4: /home/user/lightvala.com/mobile/test/duty_tracker_test.dart: collects only between start and stop; Off Duty stops the source before anything else
+00:00 +5: /home/user/lightvala.com/mobile/test/unit_test.dart: api client sends bearer, bound device id and an idempotency key on POST only
+00:00 +6: /home/user/lightvala.com/mobile/test/unit_test.dart: api client sends bearer, bound device id and an idempotency key on POST only
+00:00 +7: /home/user/lightvala.com/mobile/test/unit_test.dart: api client sends bearer, bound device id and an idempotency key on POST only
+00:00 +8: loading /home/user/lightvala.com/mobile/test/widget_test.dart
+00:00 +8: /home/user/lightvala.com/mobile/test/unit_test.dart: api client errors keep Hindi message and code; 401 notifies; offline is distinct
+00:00 +9: /home/user/lightvala.com/mobile/test/unit_test.dart: api client refuses a non-HTTPS API base
+00:00 +10: /home/user/lightvala.com/mobile/test/unit_test.dart: encrypted outbox (real SQLite via FFI) (setUpAll)
+00:00 +10: /home/user/lightvala.com/mobile/test/unit_test.dart: encrypted outbox (real SQLite via FFI) queues offline, stores ciphertext only, replays in order with the SAME idempotency key
+00:00 +11: /home/user/lightvala.com/mobile/test/unit_test.dart: encrypted outbox (real SQLite via FFI) permanent error is parked, network error keeps order
+00:00 +12: /home/user/lightvala.com/mobile/test/unit_test.dart: encrypted outbox (real SQLite via FFI) (tearDownAll)
+00:00 +12: /home/user/lightvala.com/mobile/test/widget_test.dart: labour home shows exactly five large actions in Hindi
+00:01 +13: /home/user/lightvala.com/mobile/test/widget_test.dart: On Duty: consent first, then start with consent version + fix, GPS tracking, one site question
+00:02 +14: /home/user/lightvala.com/mobile/test/widget_test.dart: Off Duty stops GPS on the phone before telling the server
+00:03 +15: /home/user/lightvala.com/mobile/test/widget_test.dart: Off Duty while offline: GPS stops anyway and the stop is queued
+00:03 +16: /home/user/lightvala.com/mobile/test/widget_test.dart: new phone: login refused with Hindi "waiting for Admin" and no token saved
+00:04 +17: /home/user/lightvala.com/mobile/test/widget_test.dart: role router: three roles, driver template, forced PIN change
+00:04 +18: /home/user/lightvala.com/mobile/test/widget_test.dart: grouped approval: one card, conflict shown, approving needs a counted quantity
+00:05 +19: /home/user/lightvala.com/mobile/test/widget_test.dart: voice: transcript becomes a suggestion; advance needs a spoken/tapped yes
+00:06 +20: /home/user/lightvala.com/mobile/test/widget_test.dart: single platform login: no firm field, firm chosen only when the server asks, firm saved from the account
+00:06 +21: /home/user/lightvala.com/mobile/test/widget_test.dart: PIN can be shown to check what was typed
+00:07 +22: All tests passed!

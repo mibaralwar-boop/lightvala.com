@@ -1,0 +1,52 @@
+{
+  "base": "https://staging.lightvala.com",
+  "steps": [
+    {
+      "step": "1 token page",
+      "ok": true,
+      "http": 200,
+      "page": "Setup token · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup ⬜ 1 Token &nbsp; ⬜ 2 Environment &nbsp; ⬜ 3 Private-file protection &nbsp; ⬜ 4 Database &nbsp; ⬜ 5 Migrations &nbsp; ⬜ 6 Admin &nbsp; Hindi: Hostinger File Manager में public_html/app/config/setup_token.php खोलें (Edit), उसमें लिखा SETUP TOKEN यहाँ डालें। English: open public_html/app/config/setup_token.php in Hostinger File Manager (Edit) and copy the SETUP TOKEN. This proves you control the hosting account. Setup token Continue"
+    },
+    {
+      "step": "1 token accepted -> environment ok -> protection step",
+      "ok": true,
+      "http": 200,
+      "page": "Protection check · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup ✅ 1 Token &nbsp; ✅ 2 Environment &nbsp; ⬜ 3 Private-file protection &nbsp; ⬜ 4 Database &nbsp; ⬜ 5 Migrations &nbsp; ⬜ 6 Admin &nbsp; The installer now proves that app/ (config, code, storage, backups, logs) cannot be downloaded from https://staging.lightvala.com . Setup continues only if every probe is blocked. Run protection check"
+    },
+    {
+      "step": "3 protection check (server-side probes on the real host)",
+      "ok": true,
+      "http": 200,
+      "page": "Database · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup ✅ 1 Token &nbsp; ✅ 2 Environment &nbsp; ✅ 3 Private-file protection &nbsp; ⬜ 4 Database &nbsp; ⬜ 5 Migrations &nbsp; ⬜ 6 Admin &nbsp; hPanel → Databases → MySQL Databases: create an empty database and user, then enter them here. The password is saved only in app/config/config.php (PHP, mode 0600) and is never shown again. DB host DB port DB name DB user DB password Test &amp; save",
+      "protection_rows": []
+    },
+    {
+      "step": "4 database saved (password not echoed)",
+      "ok": true,
+      "http": 200,
+      "page": "Migrations · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup ✅ 1 Token &nbsp; ✅ 2 Environment &nbsp; ✅ 3 Private-file protection &nbsp; ✅ 4 Database &nbsp; ⬜ 5 Migrations &nbsp; ⬜ 6 Admin &nbsp; Database: 11.8.9-MariaDB-log · state EMPTY 001_core_schema additive 002_password_auth additive Create / update tables"
+    },
+    {
+      "step": "5 migrations applied",
+      "ok": true,
+      "http": 200,
+      "page": "Admin · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup ✅ 1 Token &nbsp; ✅ 2 Environment &nbsp; ✅ 3 Private-file protection &nbsp; ✅ 4 Database &nbsp; ✅ 5 Migrations &nbsp; ⬜ 6 Admin &nbsp; Firm / फर्म Firm code (login) e.g. lightvala Firm name (Hindi) Firm name (English) First Admin / पहला एडमिन Name Mobile Password (≥10, letters + digits) Repeat password Platform operator (SaaS owner, for new firms & upgrades) Email Password (different from admin) Create accounts &amp; lock installer"
+    },
+    {
+      "step": "6 accounts created + installer locked",
+      "ok": true,
+      "http": 200,
+      "page": "Done · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup Setup complete. The installer is now locked. / सेटअप पूरा, इंस्टॉलर बंद। Next (hPanel → Advanced → Cron Jobs): Every 5 minutes: /usr/bin/php /home/u245900320/domains/lightvala.com/public_html/staging-lightvala/app/bin/cron.php Daily (e.g. 02:30): /usr/bin/php /home/u245900320/domains/lightvala.com/public_html/staging-lightvala/app/bin/backup.php If hPanel shows a different PHP binary (e.g. /opt/alt/php83/usr/bin/php ), use that path. Open the dashboard and sign in with firm code lh-staging , your mobile and password.",
+      "cron_commands": [
+        "/usr/bin/php /home/u245900320/domains/lightvala.com/public_html/staging-lightvala/app/bin/cron.php",
+        "/usr/bin/php /home/u245900320/domains/lightvala.com/public_html/staging-lightvala/app/bin/backup.php"
+      ]
+    },
+    {
+      "step": "lock: GET /install/ after setup",
+      "ok": true,
+      "http": 403,
+      "page": "Locked · Lighthouse setup लाइटहाउस सेटअप · Lighthouse setup Setup is complete and permanently locked. सेटअप पूरा हो चुका है और यह पेज बंद है। To apply database updates after uploading a new version, use upgrade (platform operator login)."
+    }
+  ]
+}

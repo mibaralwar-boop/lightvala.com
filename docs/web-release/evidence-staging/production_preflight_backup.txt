@@ -1,0 +1,16 @@
+== backup files (sha256 prefix)
+1409cdf00234734c  .env
+851588ea8ce83383  README.md
+704ad4dd84afad15  dotgit.tar.gz
+== originals
+1409cdf00234734c  .env
+851588ea8ce83383  README.md
+total 40
+drwx------  2 u245900320 o1007313523  4096 Nov  7 07:59 .
+drwx--x--- 21 u245900320 apache       4096 Nov  7 07:59 ..
+-rw-------  1 u245900320 o1007313523 11973 Nov  7 08:00 dotgit.tar.gz
+-rw-r--r--  1 u245900320 o1007313523   753 Nov  7 01:40 .env
+-rw-------  1 u245900320 o1007313523    15 Nov  7 01:41 README.md
+== git deploy state
+f6565be847fa8863d08314a19163a2d085639a67 Initial commit
+DONE

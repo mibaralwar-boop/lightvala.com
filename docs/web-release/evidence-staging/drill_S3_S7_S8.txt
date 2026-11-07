@@ -1,0 +1,33 @@
+== php cli
+PHP 8.3.36 (cli) (built: Oct 21 2026 00:00:00) (NTS)
+PHP 8.2.35 (cli) (built: Oct 21 2026 00:00:00) (NTS)
+== S3 plain http (server side)
+http://staging.lightvala.com/api/v1/health -> 301 https://staging.lightvala.com/api/v1/health
+http://staging.lightvala.com/ -> 301 https://staging.lightvala.com/
+http://lightvala.com/ -> 301 https://lightvala.com/
+== S7 cron.php
+2026-11-07T07:48:01+00:00 {"protectionCheck":{"overall":"PASS"},"autoOffDuty":{"auto_ended":0},"dutyEndReminders":{"reminded":0},"purgeGps":{"deleted_samples":0},"cleanup":{"rate_limits":0,"idempotency":0,"sessions":0,"cron_runs":0},"outbox":{"queued":0,"in_app_only":1}} 187ms
+== S7 backup.php
+backup ok (encrypted, verified): 20261107_074802_8c798c1cf668b0cf tables=54 rows=115
+exit=0
+== S8 verify 20261107_074802_8c798c1cf668b0cf
+verify ok: encrypted=yes tables=54 rows=115 schema=001_core_schema,002_password_auth
+== S8 restore --migrate into NEW empty drill DB
+schema rebuilt: 001_core_schema, 002_password_auth
+restore ok: tables=53 rows=113
+exit=0
+== counts staging
+tenants=2 users=5 workers=1 event_sites=1 journal_lines=0 audit_log=20 device_bindings=2 admin_hash_sha=f6fe56c40d11
+== counts drill
+tenants=2 users=5 workers=1 event_sites=1 journal_lines=0 audit_log=20 device_bindings=2 admin_hash_sha=f6fe56c40d11
+drill.pw removed
+== backups
+drwxr-xr-x 5 u245900320 o1007313523 4096 Nov  7 07:48 ..
+drwx------ 2 u245900320 o1007313523 4096 Nov  7 07:48 20261107_074802_8c798c1cf668b0cf
+-rw-r--r-- 1 u245900320 o1007313523  424 Nov  7 07:41 .htaccess
+accounts.ndjson.gz.enc
+advance_requests.ndjson.gz.enc
+ai_settings.ndjson.gz.enc
+ai_usage.ndjson.gz.enc
+approval_decisions.ndjson.gz.enc
+DONE

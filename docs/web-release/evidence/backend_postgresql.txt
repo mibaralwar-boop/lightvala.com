@@ -1,0 +1,80 @@
+  PASS  AuthDeviceTest::testHealthIsPublicAndNoOtpRoutes
+  PASS  AuthDeviceTest::testPasswordLoginLockoutNoEnumeration
+  PASS  AuthDeviceTest::testRateLimitPerIpAndAccount
+  PASS  AuthDeviceTest::testSecretsAreHashedAndNeverLogged
+  PASS  AuthDeviceTest::testWeakSecretsRefused
+  PASS  AuthDeviceTest::testLabourCannotUseWebDashboard
+  PASS  AuthDeviceTest::testMobileTokenNeedsItsDeviceId
+  PASS  AuthDeviceTest::testSecondDeviceBlockedUntilAdminApproval
+  PASS  AuthDeviceTest::testDeviceRejectKeepsOldPhone
+  PASS  AuthDeviceTest::testSecretPolicyResetAndMustChange
+  PASS  AuthDeviceTest::testLogoutRevokesServerSide
+  PASS  AuthDeviceTest::testSessionExpiry
+  PASS  AuthDeviceTest::testSuspendedFirmAndExpiredPlan
+  PASS  AuthDeviceTest::testPlatformOperatorSeparateFromFirmRoles
+  PASS  DatabaseEngineTest::testUniqueViolationCodeIsRecognised
+  PASS  DatabaseEngineTest::testUtf8mb4HindiAndStrictMode
+  PASS  DatabaseEngineTest::testDeadlockIsRetried
+  PASS  DatabaseEngineTest::testConcurrentIdempotentPaymentPostsOnce
+  SKIP  DatabaseEngineTest::testOptionalJournalTriggersOnMariaDb — MariaDB/MySQL-only migration
+  PASS  DatabaseEngineTest::testJournalIsAppendOnlyInCode
+  PASS  DatabaseEngineTest::testVideoChunksBoundedByDeclaredSize
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+  PASS  ErrorDisclosureTest::testDebugOnlyInLocalAndTest
+  PASS  ErrorDisclosureTest::testValidationErrorsCarryNoInternals
+  PASS  InstallerTest::testSetupTokenFileAndRotation
+  PASS  InstallerTest::testTokenRotatesAfterTenFailures
+  PASS  InstallerTest::testDatabaseStepRefusesForeignDbAndNeverEchoesPassword
+  PASS  InstallerTest::testFirstAccountsLockPermanently
+  PASS  InstallerTest::testProtectionCheckFailsSafe
+[lighthouse] protection result PASS not recorded: install_state row missing (database not created by the installer)
+  PASS  InstallerTest::testProtectionWithoutInstallStateIsFailSafe
+  PASS  OpsTest::testBackupIsEncryptedAndVerifiable
+  PASS  OpsTest::testWrongKeyTamperAndTruncationDetected
+  PASS  OpsTest::testRestoreRoundTripIntoNewDatabase
+  PASS  OpsTest::testFailedRestoreLeavesTargetEmpty
+  PASS  OpsTest::testSchemaMismatchRefusedAndLegacyPlainNeedsFlag
+PHP Warning:  unlink(/tmp/lh_sandbox_7838ba5e/public_html/app/storage/backups/20261107_071312_7a16cbee22019381/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
+PHP Warning:  unlink(/tmp/lh_sandbox_7838ba5e/public_html/app/storage/backups/20261107_071312_7a16cbee22019381/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
+  PASS  OpsTest::testBackupCliRefusesWithoutProtectionAndWritesEncrypted
+PHP Warning:  unlink(/tmp/lh_sandbox_7838ba5e/public_html/app/storage/backups/20261107_071313_preupgrade_84afd1748603634c/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
+PHP Warning:  unlink(/tmp/lh_sandbox_7838ba5e/public_html/app/storage/backups/20261107_071313_preupgrade_84afd1748603634c/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
+  PASS  OpsTest::testUpgradeNeedsConfirmationProtectionAndWritesPreUpgradeBackup
+  PASS  OpsTest::testDestructiveOrModifiedMigrationsRefused
+[lighthouse] upgrade failed: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "no_such_table" does not exist
+PHP Warning:  unlink(/tmp/lh_sandbox_7838ba5e/public_html/app/storage/backups/20261107_071313_preupgrade_1db66c1f8d88cff1/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
+PHP Warning:  unlink(/tmp/lh_sandbox_7838ba5e/public_html/app/storage/backups/20261107_071313_preupgrade_1db66c1f8d88cff1/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
+  PASS  OpsTest::testFailedUpgradeThenRollbackWithRestoreMigrate
+  PASS  OpsTest::testPruneKeepsNewestBackups
+  PASS  PermissionMatrixTest::testGeneratePermissionMatrix
+  PASS  RolesTest::testOnlyThreeRolesAndDriverIsNotARole
+  PASS  RolesTest::testManagerLimits
+  PASS  RolesTest::testManagerSiteScope
+  PASS  RolesTest::testStockReceiveSiteScope
+  PASS  RolesTest::testDriverLimits
+  PASS  RolesTest::testManagerCannotApproveOwnAssistedAttendance
+  PASS  RouteAuditTest::testEveryProtectedRouteRequiresAuth
+  PASS  RouteAuditTest::testLabourCannotReachStaffRoutes
+  PASS  TenantIsolationTest::testCrossTenantReadsBlocked
+  PASS  TenantIsolationTest::testCrossTenantReferenceIdsRefused
+  PASS  TenantIsolationTest::testLabourCannotSeeCoworkers
+  PASS  WorkflowTest::testConcurrentSitesAndPrefillPrefersAssignment
+  PASS  WorkflowTest::testSiteSwitchMidShiftPaysOneShift
+  PASS  WorkflowTest::testDoubleShiftAndIndividualRates
+  PASS  WorkflowTest::testAssistedAttendanceProvenance
+  PASS  WorkflowTest::testOffDutyStopsGpsAndHidesFromMap
+  PASS  WorkflowTest::testCronAutoOffDuty
+  PASS  WorkflowTest::testVoiceReportsGroupIntoOneCardWithConflict
+  PASS  WorkflowTest::testVoiceInjectionAndPaymentToOtherNeverActs
+  PASS  WorkflowTest::testAdvancePaymentLedgerAndCashbookOnce
+  PASS  WorkflowTest::testStockLifecycleReconciles
+  PASS  WorkflowTest::testFoodCountsSeparateAndIdempotent
+  PASS  WorkflowTest::testCompletionNeedsPhotoAndUploadIdempotent
+  PASS  WorkflowTest::testSiteClosureGate
+
+pgsql 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) · PHP 8.3.6 · 54 tables · 64 tests: 63 pass, 0 fail, 1 skip
