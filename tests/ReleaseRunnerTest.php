@@ -88,6 +88,14 @@ final class ReleaseRunnerTest extends TestCase
             $this->assertSame('FAILED', $last['status']); $this->assertSame('v-test-bad', $last['release']);
             // the release pipeline sees FAILED and does not activate new code; the API on the old code keeps working
             $this->ok('GET', '/me', [], $f['admin']);
+            // the cron fallback does NOT retry the same failed migrations every 5 minutes (no backup/notification spam)
+            $backups = count($this->preupgradeDirs());
+            $this->assertFalse(ReleaseRunner::due(), 'same failed set → not due');
+            $this->assertFalse(isset(Cron::runAll()['release']));
+            $this->assertSame($backups, count($this->preupgradeDirs()));
+            file_put_contents(ReleaseRunner::markerFile(), json_encode(['version' => 'v-test-retry']));
+            $this->assertTrue(ReleaseRunner::due(), 'a newly approved release (marker) always gets a run');
+            @unlink(ReleaseRunner::markerFile());
             // fix the migration (re-runnable thanks to IF NOT EXISTS) and run again
             $this->probe('097_probe_bad', "-- @statement-separator ;\nCREATE TABLE IF NOT EXISTS probe_part (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n");
             $r2 = ReleaseRunner::run(['trigger' => 'test']);

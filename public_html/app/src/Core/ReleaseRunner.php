@@ -67,6 +67,7 @@ final class ReleaseRunner
             if ($st['state'] !== 'LIGHTHOUSE') throw new \RuntimeException('Database is not an installed Lighthouse database (state ' . $st['state'] . ').');
             if ($st['problems']) throw new \RuntimeException('Preflight refused: ' . implode(' ', $st['problems']));
             $pending = array_column($st['pending'], 'version');
+            $run['pending_fp'] = self::fingerprint($st['pending']);
             $step('preflight', ['pending' => $pending]);
             if ($pending) {
                 if (empty($opt['skip_protection']) && !Cron::protectionOk()) throw new \RuntimeException('Private-file protection is not confirmed on this host; the backup (and so the upgrade) is refused. Run Admin → Security check.');
@@ -116,7 +117,7 @@ final class ReleaseRunner
             @file_put_contents(self::logDir() . '/' . $run['log_file'], json_encode($run, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             @chmod(self::logDir() . '/' . $run['log_file'], 0600);
             self::persist($db, $run);
-            if ($marker !== null) self::closeMarker($run);
+            self::closeMarker($run, $marker !== null);
             self::notify($db, $run);
             self::dbLock($db, false);
             flock($fh, LOCK_UN); fclose($fh);
@@ -127,8 +128,25 @@ final class ReleaseRunner
     /** Should the cron fallback run? Yes when an approved release left a marker, or the code ships pending migrations. */
     public static function due(): bool
     {
-        if (is_file(self::markerFile())) return true;
-        try { return (bool)(new Migrator(Db::get()))->status()['pending']; } catch (\Throwable) { return false; }
+        if (is_file(self::markerFile())) return true; // a newly approved release always gets a run
+        try { $pending = (new Migrator(Db::get()))->status()['pending']; } catch (\Throwable) { return false; }
+        if (!$pending) return false;
+        // Never retry the SAME failed migrations every 5 minutes (each try = a new backup + notification):
+        // after a FAILED run only a new approved release (marker) or a changed migration set starts another run.
+        $last = self::lastResult();
+        return !($last && $last['status'] === 'FAILED' && ($last['pending_fp'] ?? null) === self::fingerprint($pending));
+    }
+
+    public static function fingerprint(array $pending): string
+    {
+        return hash('sha256', implode('|', array_map(fn($m) => $m['version'] . ':' . $m['checksum'], $pending)));
+    }
+
+    public static function lastResult(): ?array
+    {
+        $f = dirname(self::markerFile()) . '/last_result.json';
+        $j = is_file($f) ? json_decode((string)file_get_contents($f), true) : null;
+        return is_array($j) ? $j : null;
     }
 
     // ---------------------------------------------------------------- health
@@ -235,11 +253,11 @@ final class ReleaseRunner
         } catch (\Throwable $e) { error_log('[lighthouse] could not persist release run: ' . $e->getMessage()); }
     }
 
-    private static function closeMarker(array $run): void
+    private static function closeMarker(array $run, bool $hadMarker): void
     {
-        $dest = dirname(self::markerFile()) . '/' . ($run['status'] === 'FAILED' ? 'failed_' : 'done_') . gmdate('Ymd_His') . '.json';
-        @rename(self::markerFile(), $dest);
-        @file_put_contents(dirname(self::markerFile()) . '/last_result.json', json_encode(['run_id' => $run['id'], 'status' => $run['status'], 'release' => $run['release_version'], 'to_version' => $run['to_version'], 'error' => $run['error'], 'log_file' => $run['log_file'], 'at' => gmdate('c')], JSON_PRETTY_PRINT));
+        if ($hadMarker) @rename(self::markerFile(), dirname(self::markerFile()) . '/' . ($run['status'] === 'FAILED' ? 'failed_' : 'done_') . gmdate('Ymd_His') . '.json');
+        @file_put_contents(dirname(self::markerFile()) . '/last_result.json', json_encode(['run_id' => $run['id'], 'status' => $run['status'], 'release' => $run['release_version'], 'to_version' => $run['to_version'],
+            'error' => $run['error'], 'log_file' => $run['log_file'], 'pending_fp' => $run['pending_fp'] ?? null, 'at' => gmdate('c')], JSON_PRETTY_PRINT));
     }
 
     /** In-app notification for every firm's active Admins (deduplicated per run). Only real work is announced. */
