@@ -21,18 +21,12 @@
 | Rollback | Previous state = empty web root (+ `README.md`, `.env`, `.git` preserved). To take the app offline, rename `public_html/api` → `api_off` and `index.html` → `index.html.off`. Data rollback per `public_html/app/docs/DEPLOY_LIGHTVALA.md` §6a (restore into a NEW DB; drill proven on this host in staging S8) |
 | Smoke data | None created in production. The Admin was logged in by the checks; one deliberate wrong-password attempt was made per run (lockout needs 8) |
 
-## Open items after go-live
-- **Git auto-deploy** is still ON for this website: `main` → web root (`directory ""`).
-  - Merging PR #1 into `main` would copy the whole repository (tests, mobile source, docs) into the public web root.
-  - **Do not merge PR #1** until auto-deploy is disabled or changed in hPanel → Git.
-  - Pushing the current README-only `main` only rewrites `README.md`.
-- Owner actions:
-  - read and delete `initial_credentials.php`
-  - change the Admin password
-  - copy `APP_KEY` offline
-  - delete staging when no longer needed (File Manager)
-- The first scheduled daily backups (staging 21:47 UTC, production 21:17 UTC) are still to be observed.
-- Mobile: owner-signed release APK/AAB and real-phone tests are still pending. The debug APK is staging-only.
+## Open items after go-live (updated 2026-11-07 08:15 UTC, see `07_POST_LAUNCH_HOUSEKEEPING.md`)
+- **Git auto-deploy: DISABLED** at 08:10:40 UTC (`is_enabled:false`, read back). The live web root was unchanged. PR #1 is still not merged.
+- **Owner:** read `initial_credentials.php`, change the Admin password, copy `APP_KEY` offline, then confirm. Only after that does Claude delete the production `initial_credentials.php`. **WAITING.**
+- **First scheduled daily backups:** production 21:17 UTC and staging 21:47 UTC. **PENDING**; a verification is scheduled for 21:55 UTC.
+- **Staging:** kept for Android testing. It is also reachable under `https://lightvala.com/staging-lightvala/` (private files 403). A relocation plan is in 07 §3.
+- **Mobile:** D3–D14 NOT RUN (needs real phones; sheet in `08_ANDROID_ACCEPTANCE_D3_D14.md`). Owner-signed APK/AAB pending.
 
 ## Earlier history
 - **06:57 UTC:** diagnosis; the document root had no app files.

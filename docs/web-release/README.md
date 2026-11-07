@@ -8,6 +8,8 @@
 | `04_WEB_DEPLOYMENT_RECORD.md` | Production record: **not deployed** yet |
 | `05_FULL_AND_MOBILE_READINESS.md` | Android build status, signing, device gates |
 | `06_PERMISSION_MATRIX.md` | Measured role × route matrix |
+| `07_POST_LAUNCH_HOUSEKEEPING.md` | Auto-deploy disabled, scheduled backup verification, staging exposure + relocation plan, credential/APP_KEY handoff |
+| `08_ANDROID_ACCEPTANCE_D3_D14.md` | Phone test sheet for the staging debug APK (all NOT RUN) |
 | `evidence/` | Machine-readable results at commit `e78a292`, with environment and exit codes |
 | `../../REQUIREMENTS_TRACEABILITY.md` | Requirement → code → test → status |
 
