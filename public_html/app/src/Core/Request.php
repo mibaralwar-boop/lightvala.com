@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+namespace Lighthouse\Core;
+
+final class Request
+{
+    public array $params = [];
+    public function __construct(
+        public readonly string $method,
+        public readonly string $path,
+        public readonly array $query = [],
+        public readonly array $body = [],
+        public readonly array $headers = [],
+        public readonly array $files = [],
+        public readonly string $ip = '0.0.0.0',
+    ) {}
+
+    public static function fromGlobals(string $basePath = ''): self
+    {
+        $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+        // Works with and without mod_rewrite: /api/v1/x  and  /api/index.php/v1/x  both map to /x
+        $path = preg_replace('#/index\.php(?=/|$)#', '', $path, 1);
+        if ($basePath !== '' && str_starts_with($path, $basePath)) $path = substr($path, strlen($basePath)) ?: '/';
+        elseif (preg_match('#^(.*?)(/v1)(/.*)?$#', $path, $mm)) $path = $mm[3] ?? '/';
+        $headers = [];
+        foreach ($_SERVER as $k => $v) {
+            if (str_starts_with($k, 'HTTP_')) $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = $v;
+        }
+        if (isset($_SERVER['CONTENT_TYPE'])) $headers['content-type'] = $_SERVER['CONTENT_TYPE'];
+        $body = [];
+        $ct = $headers['content-type'] ?? '';
+        if (str_contains($ct, 'application/json')) {
+            $raw = file_get_contents('php://input', false, null, 0, 2_000_000) ?: '';
+            $body = $raw === '' ? [] : (json_decode($raw, true) ?? throw new HttpError(400, 'bad_json', 'गलत डेटा भेजा गया।', 'Invalid JSON'));
+        } elseif ($_POST) {
+            $body = $_POST;
+        }
+        return new self(strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET'), rtrim($path, '/') ?: '/', $_GET, is_array($body) ? $body : [], $headers, $_FILES, $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+    }
+
+    public function header(string $name): ?string { return $this->headers[strtolower($name)] ?? null; }
+    public function bearer(): ?string
+    {
+        $h = $this->header('authorization');
+        return ($h && preg_match('/^Bearer\s+(\S+)$/i', $h, $m)) ? $m[1] : null;
+    }
+    public function idempotencyKey(): ?string
+    {
+        $k = $this->header('idempotency-key') ?? ($this->body['idempotency_key'] ?? null);
+        if ($k === null) return null;
+        if (!is_string($k) || !preg_match('/^[A-Za-z0-9_\-:.]{8,100}$/', $k)) throw HttpError::bad('bad_idempotency_key', 'अमान्य अनुरोध कुंजी।', 'Invalid idempotency key');
+        return $k;
+    }
+    public function input(string $k, mixed $default = null): mixed { return $this->body[$k] ?? $this->query[$k] ?? $default; }
+}
