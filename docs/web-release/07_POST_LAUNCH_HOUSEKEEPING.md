@@ -69,5 +69,22 @@ Credentials were never shown in chat and are not in git. Please do this yourself
 | APP_KEY offline copy | **WAITING** (owner) |
 | Delete production `initial_credentials.php` | **NOT DONE**: only after owner confirmation |
 
+### 4a. Admin login failure report: diagnosed 2026-11-07 08:30–08:36 UTC (no reset needed)
+The owner reported "फर्म कोड, मोबाइल या पासवर्ड/PIN गलत है।" on https://lightvala.com (phone browser). It was diagnosed with one-off, read-only CLI scripts run by Hostinger cron. They printed no credentials and no hashes, and were removed afterwards (`app/bin` holds only the 4 release scripts again; the temporary cron jobs were deleted).
+
+| Check | Result |
+|---|---|
+| Config / DB | `app/config/config.php`, `APP_ENV=production`, database `u245900320_lhprod` (correct production DB) |
+| Firm | `lightvala` exists, `ACTIVE`, no expiry |
+| Admin account | exactly 1 user, mobile 92…84 (10 digits), role `ADMIN`, status `ACTIVE`, bcrypt hash present, `must_change_secret=0` |
+| Lockout | `failed_logins=2` (lock at 8), `locked_until=NULL`: not locked. The screen showed the 401 message, not the 423 lock message |
+| Handoff file vs DB | the password in `initial_credentials.php` **verifies** against the Admin hash. It is 16 characters (upper, lower and digits; no symbols; no 0/O/1/l/I) |
+| Owner's attempts | 2 × `login.failed` (web) at 08:28:33 and 08:28:51 UTC. The owner's screenshot shows 11 characters typed, against the 16 required |
+| Live login with the handoff password | **HTTP 200** on `https://lightvala.com` and `https://www.lightvala.com` (server-side test). Afterwards `failed_logins=0` and not locked |
+
+- **Cause:** the password entered did not match: it was too short or mistyped. Firm code, mobile, DB, account status and the server are all correct.
+- **Action:** no password reset; no data, config, APP_KEY or handoff file changed.
+- **Note:** the two test logins opened two web sessions. Their tokens were discarded unseen; they expire within 12 h, and the owner's password change revokes them.
+
 ## 5. Tags
 `v0.2.1-rc1` → `f149fe9` and `v0.2.1-rc2` → `2a71faa` exist locally only; this session's git proxy refuses tag pushes. Create them on GitHub (Releases → Draft release → choose tag → target commit).
