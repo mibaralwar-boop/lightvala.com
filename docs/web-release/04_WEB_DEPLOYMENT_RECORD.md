@@ -29,7 +29,7 @@
 - **Git auto-deploy re-checked** at 08:40 UTC: still `is_enabled:false`.
 - **rc3 (login UX only)** is accepted on staging (38/38, `09_RC3_LOGIN_UX_STAGING.md`). **Not deployed to production**, which still runs rc2 `239cad86…`, pending owner approval.
 - **Hosting risk:** one transient `PDO [2002] Operation not permitted` burst on staging (09:18 UTC); watch for repeats.
-- **First scheduled daily backups:** production 21:17 UTC and staging 21:47 UTC. **PENDING**; a verification is scheduled for 21:55 UTC.
+- **First scheduled daily backups: VERIFIED.** Production `20261107_211701_1aee4653dc133353` (21:17:01 UTC, 56 tables / 608 rows) and staging `20261107_214702_649e26f3d73122bf` (21:47:02 UTC, 1,550 rows): encrypted, independently verified, mode 700, HTTP 403, within retention. Details in 07 §2 and `evidence-production/first_scheduled_backups_2026-11-07.txt`.
 - **Staging:** kept for Android testing. It is also reachable under `https://lightvala.com/staging-lightvala/` (private files 403). A relocation plan is in 07 §3.
 - **Mobile:** D3–D14 NOT RUN (needs real phones; sheet in `08_ANDROID_ACCEPTANCE_D3_D14.md`). Owner-signed APK/AAB pending.
 

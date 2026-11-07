@@ -1,0 +1,27 @@
+== /home/u245900320/domains/lightvala.com/public_html
+backups folder mode: 755 u245900320
+all backups (name · kind · created · mode):
+  20261107_080410_072141aec7121692 · scheduled · 2026-11-07T08:04:10+00:00 · 700
+  20261107_084201_aaa0311fddf0418c · scheduled · 2026-11-07T08:42:01+00:00 · 700
+  20261107_161128_a10b9737e7201587 · scheduled · 2026-11-07T16:11:28+00:00 · 700
+  20261107_163201_8f74ffbe3eedcf56 · scheduled · 2026-11-07T16:32:01+00:00 · 700
+  20261107_163401_preupgrade_8d19927f5d73fe4a · preupgrade · 2026-11-07T16:34:01+00:00 · 700
+  20261107_211701_1aee4653dc133353 · scheduled · 2026-11-07T21:17:01+00:00 · 700
+count scheduled=5 preupgrade=1
+verify newest scheduled 20261107_211701_1aee4653dc133353:
+verify ok: encrypted=yes tables=56 rows=608 schema=001_core_schema,002_password_auth,003_staff_profiles,004_release_runs
+files: 59, any plaintext *.gz: 0
+== /home/u245900320/domains/lightvala.com/public_html/staging-lightvala
+backups folder mode: 755 u245900320
+all backups (name · kind · created · mode):
+  20261107_074802_8c798c1cf668b0cf · scheduled · 2026-11-07T07:48:02+00:00 · 700
+  20261107_142902_preupgrade_e992e4dcc133ec5e · preupgrade · 2026-11-07T14:29:02+00:00 · 700
+  20261107_145901_preupgrade_5f41b60357e61d4e · preupgrade · 2026-11-07T14:59:01+00:00 · 700
+  20261107_150501_preupgrade_5aa79e2301b7d163 · preupgrade · 2026-11-07T15:05:01+00:00 · 700
+  20261107_214702_649e26f3d73122bf · scheduled · 2026-11-07T21:47:02+00:00 · 700
+count scheduled=2 preupgrade=3
+verify newest scheduled 20261107_214702_649e26f3d73122bf:
+verify ok: encrypted=yes tables=56 rows=1550 schema=001_core_schema,002_password_auth,003_staff_profiles,004_release_runs
+files: 59, any plaintext *.gz: 0
+http check: 403 403
+now_utc 2026-11-07T21:58:03Z
