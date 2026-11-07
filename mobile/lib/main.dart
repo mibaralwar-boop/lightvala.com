@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import 'config.dart';
+import 'core/api.dart';
+import 'core/app_scope.dart';
+import 'core/crypto_box.dart';
+import 'core/kv.dart';
+import 'core/outbox.dart';
+import 'core/session.dart';
+import 'screens/driver_home.dart';
+import 'screens/labour_home.dart';
+import 'screens/login_screen.dart';
+import 'screens/manager_home.dart';
+import 'services/duty_tracker.dart';
+import 'services/voice.dart';
+import 'widgets/common.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final kv = DeviceSecureKV();
+  final session = Session(kv);
+  await session.load();
+  final api = ApiClient(baseUrl: AppConfig.apiBase, session: session);
+  final outbox = Outbox(await SqfliteOutboxStore.open(), await CryptoBox.open(kv), api);
+  final tracker = DutyTracker(api: api, source: GeolocatorFixSource());
+  final services = Services(session: session, api: api, outbox: outbox, tracker: tracker, voice: DeviceVoice(), photoPicker: () async {
+    final x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 80);
+    return x?.path;
+  });
+  services.lang.value = (session.user?['lang'] as String?) ?? 'hi';
+  api.onUnauthorized = (e) async {
+    // revoked session or device no longer bound: stop GPS, forget the token, show login
+    await tracker.stop(flush: false);
+    await session.clear();
+    services.authChanged.changed();
+  };
+  runApp(LighthouseApp(services: services));
+}
+
+class LighthouseApp extends StatelessWidget {
+  const LighthouseApp({super.key, required this.services});
+  final Services services;
+  @override
+  Widget build(BuildContext context) => AppScope(
+        services: services,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([services.lang, services.authChanged]),
+          builder: (c, _) => MaterialApp(title: 'Lighthouse', debugShowCheckedModeBanner: false, theme: lighthouseTheme(), home: const RoleRouter()),
+        ),
+      );
+}
+
+/// Exactly three firm roles. Driver = MANAGER with the driver template (not a fourth role).
+class RoleRouter extends StatelessWidget {
+  const RoleRouter({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final sv = AppScope.of(context);
+    final ss = sv.session;
+    if (!ss.loggedIn) return const LoginScreen();
+    if (ss.user?['must_change_secret'] == true) return const ChangeSecretScreen();
+    if (ss.isLabour) return const LabourHome();
+    if (ss.isDriverOnly) return const DriverHome();
+    return const ManagerHome();
+  }
+}
+
+// keep the ApiError type referenced for consumers of this library
+typedef LighthouseApiError = ApiError;
