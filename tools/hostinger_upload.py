@@ -19,8 +19,30 @@ from urllib.parse import quote
 API = "https://developers.hostinger.com/api/hosting/v1"
 
 
+_AUTH_FILE = None
+
+
+def _auth_args():
+    """CI (GitHub Actions): token from the HOSTINGER_API_TOKEN secret, passed to curl via a 0600 header file (never on the
+    command line, never printed). Interactive session: nothing — the session proxy injects the token."""
+    global _AUTH_FILE
+    tok = os.environ.get("HOSTINGER_API_TOKEN")
+    if not tok:
+        return []
+    if _AUTH_FILE is None:
+        import atexit
+        import tempfile
+        fd, _AUTH_FILE = tempfile.mkstemp(prefix="hapi_", text=True)
+        os.chmod(_AUTH_FILE, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write("Authorization: Bearer " + tok + "\n")
+        atexit.register(lambda: os.path.exists(_AUTH_FILE) and os.unlink(_AUTH_FILE))
+    return ["-H", "@" + _AUTH_FILE]
+
+
 def curl(args, data=None):
-    cmd = ["curl", "-sS", "--max-time", "120", "-w", "\n%{http_code}"] + args
+    auth = _auth_args() if any(str(a).startswith(API) for a in args) else []
+    cmd = ["curl", "-sS", "--max-time", "120", "-w", "\n%{http_code}"] + auth + args
     p = subprocess.run(cmd, input=data, capture_output=True)
     out = p.stdout.decode("utf-8", "replace")
     body, _, code = out.rpartition("\n")

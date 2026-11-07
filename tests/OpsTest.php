@@ -69,7 +69,7 @@ final class OpsTest extends TestCase
         $this->assertTrue($v['ok']); $this->assertTrue($v['encrypted']);
         $this->assertSame(array_sum(array_column($m['tables'], 'rows')), $v['rows']);
         $this->assertTrue($v['rows'] > 20);
-        $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles'], $v['schema_versions']);
+        $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles', '004_release_runs'], $v['schema_versions']);
     }
 
     public function testWrongKeyTamperAndTruncationDetected(): void
@@ -195,7 +195,7 @@ final class OpsTest extends TestCase
             $this->assertTrue(str_contains($r['backup'], '_preupgrade_'));
             $bdir = Backup::root() . '/' . $r['backup'];
             $v = Backup::verify($bdir);
-            $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles'], $v['schema_versions'], 'backup taken BEFORE the migration');
+            $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles', '004_release_runs'], $v['schema_versions'], 'backup taken BEFORE the migration');
             $this->assertSame(1, (int)$db->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.start'"));
             $this->assertSame(1, (int)$db->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.applied'"));
             $this->assertSame(0, (int)$db->val('SELECT COUNT(*) FROM probe_upgrade'));
@@ -245,7 +245,7 @@ final class OpsTest extends TestCase
             unset($db2);
             $r = $this->cli('restore.php', ['--migrate', $bdir], ['DB_NAME' => $name]);
             $this->assertSame(0, $r['code'], $r['out']);
-            $this->assertTrue(str_contains($r['out'], 'schema rebuilt: 001_core_schema, 002_password_auth, 003_staff_profiles'), $r['out']);
+            $this->assertTrue(str_contains($r['out'], 'schema rebuilt: 001_core_schema, 002_password_auth, 003_staff_profiles, 004_release_runs'), $r['out']);
             Config::set('DB_NAME', $name); $db2 = Db::fromConfig(); Config::set('DB_NAME', $GLOBALS['LH_TEST_CONFIG']['DB_NAME']);
             $this->assertSame($before, (int)$db2->val('SELECT COUNT(*) FROM journal_lines'), 'ledger restored exactly');
             $this->assertSame(0, (int)$db2->val("SELECT COUNT(*) FROM information_schema.tables WHERE table_name = 'probe_half'" . (TestCase::$driver === 'mysql' ? " AND table_schema = '$name'" : '')), 'rolled-back DB has no half-applied table');

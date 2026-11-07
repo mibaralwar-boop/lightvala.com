@@ -22,7 +22,7 @@ final class App
         };
         $plat = fn(callable $h) => function (Request $q, array $p) use ($h) { return $h(Platform::guard($q), $q, $p); };
 
-        $r->get('/health', fn() => ['status' => 'ok', 'db' => (bool)Db::get()->val('SELECT 1'), 'time' => gmdate('c'), 'api' => 'v1']);
+        $r->get('/health', fn() => ['status' => 'ok', 'db' => (bool)Db::get()->val('SELECT 1'), 'time' => gmdate('c'), 'api' => 'v1', 'upgrade_pending' => !\Lighthouse\Core\SchemaState::satisfies(self::SCHEMA_REQUIRED)]);
         // auth
         $r->post('/auth/login', fn(Request $q) => AuthService::login($q));
         $r->post('/auth/secret/change', $auth(fn(Ctx $c, Request $q) => AuthService::changeOwnSecret($c, $q->body)));
@@ -169,6 +169,7 @@ final class App
         $r->get('/admin/audit', $auth(fn(Ctx $c, Request $q) => AdminOverview::audit($c, $q->query)));
         $r->post('/admin/settings', $auth(fn(Ctx $c, Request $q) => AdminOverview::settings($c, $q->body)));
         $r->get('/admin/ai', $auth(fn(Ctx $c) => AiGateway::status($c)));
+        $r->get('/admin/system', $auth(fn(Ctx $c) => AdminOverview::system($c)));
         $r->post('/admin/ai', $auth(fn(Ctx $c, Request $q) => AiGateway::configure($c, $q->body)));
         // platform control plane
         $r->post('/platform/login', fn(Request $q) => Platform::login($q));
@@ -180,6 +181,9 @@ final class App
         return self::$router = $r;
     }
 
+    /** Oldest database schema this code can run on. New code is never active on an older schema (see ReleaseRunner). */
+    public const SCHEMA_REQUIRED = '004_release_runs';
+
     /** Public routes (no session). Everything else is guarded — enforced by RouteAuditTest. */
     public const PUBLIC_ROUTES = ['GET /health', 'POST /auth/login', 'GET /media/{id}/file', 'POST /platform/login'];
 
@@ -189,6 +193,11 @@ final class App
             if (!Config::isInstalled()) throw new HttpError(503, 'not_installed', 'ऐप अभी इंस्टॉल नहीं हुआ है। /install/ खोलें।', 'Not installed yet. Open /install/');
             $m = self::router()->match($req) ?? throw new HttpError(404, 'no_route', 'यह पता मौजूद नहीं है।', 'Route not found');
             [$h, $params] = $m;
+            // Incompatible code must not become active: if the database is older than this release needs, refuse
+            // (health stays up so the deploy tool and the runner can see it). The release runner fixes it.
+            if (!($req->method === 'GET' && $req->path === '/health') && !\Lighthouse\Core\SchemaState::satisfies(self::SCHEMA_REQUIRED)) {
+                throw new HttpError(503, 'upgrade_pending', 'सिस्टम अपडेट हो रहा है। कुछ मिनट बाद फिर करें।', 'System upgrade in progress. Try again in a few minutes.');
+            }
             $req->params = $params;
             $data = $h($req, $params);
             if (isset($data['__file'])) return new Response(200, [], ['Content-Type' => $data['__file']['mime'], 'Cache-Control' => 'private, max-age=300'], $data['__file']['path']);

@@ -15,6 +15,10 @@ BAD=$(find . \( -name 'config.php' -path '*app/config/*' -o -name 'installed.loc
   -o -name 'key.properties' -o -name '*.enc' -o -name '.env' -o -name '*.ndjson.gz' \) -print)
 if [ -n "$BAD" ]; then echo "REFUSED, secrets/runtime files present:"; echo "$BAD"; exit 1; fi
 if find public_html/app/storage -type f ! -name '.htaccess' ! -name 'index.html' | grep -q .; then echo "REFUSED: runtime files in storage"; exit 1; fi
+# release identity read by the app (Admin → Settings → System) and by the release runner
+COMMIT="$(git -C "$ROOT" rev-parse "$TAG^{commit}")"; CDATE="$(git -C "$ROOT" show -s --format=%cI "$COMMIT")"
+REQ="$(grep -o "SCHEMA_REQUIRED = '[0-9a-z_]*'" public_html/app/src/App.php | sed "s/.*= '//; s/'//")"
+printf '{"version":"%s","commit":"%s","built_at":"%s","schema_required":"%s"}\n' "$TAG" "$COMMIT" "$CDATE" "$REQ" > public_html/app/release.json
 DEPLOY="lightvala_lighthouse_deploy_${TAG}.zip"; SRC="lighthouse_source_${TAG}.zip"
 rm -f "$OUT/$DEPLOY" "$OUT/$SRC"
 (cd public_html && find . -exec touch -h -d '2026-11-07 00:00:00Z' {} + && zip -q -X -r "$OUT/$DEPLOY" . -x '*.DS_Store')

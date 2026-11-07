@@ -24,7 +24,7 @@ final class Backup
         $out = [];
         foreach ((new Migrator(Db::get(), Config::appRoot() . '/migrations'))->available() as $m) {
             if ($versions !== null && !in_array($m['version'], $versions, true)) continue;
-            preg_match_all('/CREATE TABLE (\w+)/', (string)file_get_contents($m['file']), $mm);
+            preg_match_all('/CREATE TABLE (?:IF NOT EXISTS )?(\w+)/i', (string)file_get_contents($m['file']), $mm);
             foreach ($mm[1] as $t) if (!in_array($t, $out, true)) $out[] = $t;
         }
         return $out;

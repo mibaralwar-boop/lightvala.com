@@ -54,6 +54,35 @@ final class AdminOverview
         return ['audit' => $rows];
     }
 
+    /**
+     * Admin → Settings → System: app version, database version, last upgrade, backups, migration history.
+     * Platform-wide facts only (no other firm's data); failure details stay in the server log, not in a firm's view.
+     */
+    public static function system(Ctx $c): array
+    {
+        Perm::requireAdmin($c);
+        $db = Db::get();
+        $rel = \Lighthouse\Core\ReleaseRunner::release();
+        $st = (new \Lighthouse\Core\Migrator($db))->status();
+        $h = \Lighthouse\Core\ReleaseRunner::history($db, 15);
+        $runs = array_map(fn($r) => ['release' => $r['release_version'], 'status' => $r['status'], 'from' => $r['from_version'], 'to' => $r['to_version'], 'applied' => $r['applied'],
+            'backup' => $r['backup_name'], 'backup_verified' => (int)$r['backup_verified'] === 1, 'trigger' => $r['trigger_source'], 'started_at' => $r['started_at'], 'finished_at' => $r['finished_at'],
+            'problem' => $r['status'] === 'FAILED' ? 'stopped safely; previous version kept running' : null], $h['runs']);
+        $backups = [];
+        foreach (glob(\Lighthouse\Core\Backup::root() . '/*', GLOB_ONLYDIR) ?: [] as $d) {
+            $m = json_decode((string)@file_get_contents($d . '/backup.json'), true);
+            if (!is_array($m)) continue;
+            $backups[] = ['name' => basename($d), 'kind' => $m['kind'] ?? null, 'created_at' => $m['created_at'] ?? null, 'encrypted' => !empty($m['encrypted'])];
+        }
+        usort($backups, fn($a, $b) => strcmp((string)$b['created_at'], (string)$a['created_at']));
+        $last = $runs[0] ?? null;
+        return ['app_version' => $rel['version'] ?? 'dev', 'app_commit' => $rel['commit'] ?? null, 'built_at' => $rel['built_at'] ?? null,
+            'db_version' => \Lighthouse\Core\ReleaseRunner::latestApplied($db), 'schema_required' => \Lighthouse\App::SCHEMA_REQUIRED, 'pending' => array_column($st['pending'], 'version'),
+            'problems' => $st['problems'] ? count($st['problems']) : 0, 'last_upgrade' => $last, 'runs' => $runs, 'migrations' => $h['migrations'],
+            'backups' => array_slice($backups, 0, 10), 'last_scheduled_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'scheduled')) ?: null,
+            'last_preupgrade_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'preupgrade')) ?: null];
+    }
+
     public static function settings(Ctx $c, array $b): array
     {
         Perm::requireAdmin($c);

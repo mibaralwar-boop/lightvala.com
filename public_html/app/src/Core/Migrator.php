@@ -119,6 +119,7 @@ final class Migrator
             ? "SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'schema_migrations' AND column_name = 'checksum'"
             : "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'schema_migrations' AND column_name = 'checksum'");
         $this->db->insert('schema_migrations', ['version' => $version, 'applied_at' => Clock::nowSql()] + ($hasChecksum ? ['checksum' => $checksum] : []));
+        SchemaState::refresh($this->db); // keep the code-compatibility cache in step
         if ($version === '002_password_auth') {
             // back-fill checksums now that the column exists
             foreach ($this->available() as $m) $this->db->exec('UPDATE schema_migrations SET checksum = ? WHERE version = ? AND checksum IS NULL', [$m['checksum'], $m['version']]);

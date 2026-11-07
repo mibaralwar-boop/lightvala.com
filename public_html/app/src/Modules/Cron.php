@@ -14,6 +14,13 @@ final class Cron
     public static function runAll(): array
     {
         $out = [];
+        // Approved release waiting (marker uploaded by the deploy tool) or code shipping pending migrations: upgrade first.
+        // Cheap check (file + one query); the runner itself locks, backs up, verifies and logs.
+        if (\Lighthouse\Core\ReleaseRunner::due()) {
+            $r = \Lighthouse\Core\ReleaseRunner::run(['trigger' => 'cron']);
+            $out['release'] = ['status' => $r['status'], 'to_version' => $r['to_version'] ?? null, 'error' => $r['error'] ?? null];
+            if ($r['status'] === 'FAILED' || $r['status'] === 'LOCKED') return $out; // nothing else runs on a half-upgraded schema
+        }
         foreach (['protectionCheck' => 60, 'autoOffDuty' => 5, 'dutyEndReminders' => 5, 'purgeGps' => 60, 'cleanup' => 60, 'outbox' => 5] as $job => $minutes) {
             $bucket = (string)intdiv(Clock::now()->getTimestamp(), $minutes * 60);
             if (!self::claim($job, $bucket)) { $out[$job] = 'skipped (already ran for this bucket)'; continue; }

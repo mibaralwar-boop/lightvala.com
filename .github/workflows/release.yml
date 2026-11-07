@@ -1,0 +1,77 @@
+# Lightvala release pipeline:
+#   code verification → tests (real MariaDB) → build package → RELEASE APPROVAL (GitHub environment) →
+#   secure pre-upgrade backup + automatic migrations + health checks (on the server) → activation → deployment report.
+# Runs only when a maintainer starts it (workflow_dispatch) for a tag. Nothing runs on ordinary pushes.
+# Required setup (repository owner, once):
+#   * Environments "staging" and "production" with Required reviewers (= release approval).
+#   * Environment secret HOSTINGER_API_TOKEN (Hostinger API token; never printed, passed to curl via a 0600 file).
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to deploy (e.g. v0.5.0-rc1)"
+        required: true
+      target:
+        description: "staging or production"
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.target }}
+  cancel-in-progress: false
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_USER: lh
+          MARIADB_PASSWORD: lhtest
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.tag }}", fetch-depth: 0 }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "pdo_mysql, sodium, curl, mbstring, gd", coverage: none }
+      - name: Grant test user (throw-away lh_* test databases only)
+        run: mysql -h127.0.0.1 -uroot -proot -e "GRANT ALL ON \`lh\_%\`.* TO 'lh'@'%'; FLUSH PRIVILEGES;"
+      - name: PHP syntax
+        run: find public_html tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Backend tests on MariaDB (incl. migration, upgrade and data-preservation tests)
+        run: php tests/run.php --driver=mysql --host=127.0.0.1 --json=backend_mariadb.json
+      - name: Build release package
+        run: |
+          bash tools/build_release.sh "${{ inputs.tag }}" dist
+          cat dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: "release-${{ inputs.tag }}", path: "dist/*\nbackend_mariadb.json" }
+
+  deploy:
+    needs: verify-and-test
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.target }}   # Required reviewers = release approval
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.tag }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: "release-${{ inputs.tag }}", path: dist }
+      - name: Deploy (backup → migrations → health → activation → report)
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        run: |
+          ZIP="dist/lightvala_lighthouse_deploy_${{ inputs.tag }}.zip"
+          SHA=$(grep "lightvala_lighthouse_deploy_${{ inputs.tag }}.zip" dist/SHA256SUMS.txt | cut -d' ' -f1)
+          if [ "${{ inputs.target }}" = "production" ]; then PREFIX=""; BASE=https://lightvala.com; else PREFIX=staging-lightvala; BASE=https://staging.lightvala.com; fi
+          python3 -I tools/deploy_release.py --zip "$ZIP" --sha256 "$SHA" --username u245900320 --domain lightvala.com \
+            --prefix "$PREFIX" --base "$BASE" --approve --report deploy_report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "deploy-report-${{ inputs.target }}-${{ inputs.tag }}", path: deploy_report.json }

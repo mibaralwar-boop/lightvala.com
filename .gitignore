@@ -19,3 +19,7 @@ public_html/app/storage/logs/*
 key.properties
 build/
 dist/
+public_html/app/storage/releases/*
+public_html/app/storage/schema_state.json
+public_html/app/storage/upgrade.lock
+public_html/app/release.json

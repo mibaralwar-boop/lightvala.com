@@ -134,14 +134,25 @@ function shell(content, title, actions) {
 }
 
 // ---------------------------------------------------------------- views
+async function upgradeBanner() {
+  if (!isAdmin()) return null;
+  let n = []; try { n = (await api('/me/notifications')).notifications || []; } catch (_) { return null; }
+  const up = n.filter(x => /^SYSTEM_UPGRADE_/.test(x.kind) && (Date.now() - new Date(String(x.created_at).replace(' ', 'T') + 'Z').getTime()) < 7 * 864e5).slice(0, 1)[0];
+  if (!up) return null;
+  let p = {}; try { p = JSON.parse(up.payload_json || '{}'); } catch (_) {}
+  const ok = up.kind === 'SYSTEM_UPGRADE_OK';
+  return h('a', { class: (ok ? 'card' : 'warn') + ' upgrade-banner', href: '#settings', style: 'display:block;margin-bottom:12px;text-decoration:none;color:inherit' },
+    (ok ? '✓ ' + t('upgradeOkNote') : '⚠ ' + t('upgradeFailedNote')) + ` · ${p.release || ''} · ${fmtTime(up.created_at)}`);
+}
 async function homeView() {
   const d = await api('/admin/overview');
+  const banner = await upgradeBanner();
   const tiles = [
     [d.sites.length, t('whatIsHappening')], [d.on_duty.workers + d.on_duty.drivers, t('onDutyNow')],
     [d.to_approve.suggestion_groups, t('combinedReport')], [d.to_approve.attendance, t('attendancePending')],
   ];
   if (d.to_approve.advance_requests !== undefined) tiles.push([d.to_approve.advance_requests, t('advRequests')], [d.to_approve.expenses, t('expenses')], [d.to_approve.device_changes, t('devicesPending')]);
-  const out = [h('div', { class: 'card hero' }, h('div', { class: 'muted' }, d.date), h('div', { class: 'kpi' }, t('whatIsHappening')), h('div', { class: 'muted' }, `${d.sites.length} ${t('site')} · ${d.on_duty.workers} ${t('workers')} · ${d.on_duty.drivers} ${t('driver')}`))];
+  const out = [banner, h('div', { class: 'card hero' }, h('div', { class: 'muted' }, d.date), h('div', { class: 'kpi' }, t('whatIsHappening')), h('div', { class: 'muted' }, `${d.sites.length} ${t('site')} · ${d.on_duty.workers} ${t('workers')} · ${d.on_duty.drivers} ${t('driver')}`))];
   out.push(h('div', { class: 'grid g4', style: 'margin-top:14px' }, ...tiles.map(([n, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi' }, String(n), h('small', {}, l))))));
   if (d.money) out.push(h('h2', {}, t('cashbook')), h('div', { class: 'grid g4' }, ...[[d.money.cash_paise, t('cash')], [d.money.bank_paise, t('bank')], [d.money.upi_paise, t('upi')], [d.money.wages_payable_paise, t('wagesPayable')], [d.money.advances_outstanding_paise, t('advanceOutstanding')], [d.money.client_receivable_paise, t('receivable')], [d.money.vendor_payable_paise, t('payable')]].map(([v, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, inr(v), h('small', {}, l))))));
   if (d.problems) {
@@ -488,6 +499,22 @@ async function usersCard() {
     h('button', { class: 'btn', onclick: create }, t('save')), nmsg));
 }
 
+/** Admin → Settings → System & upgrades: versions, last automatic upgrade, backups, migration history (read-only). */
+async function systemCard() {
+  let d; try { d = await api('/admin/system'); } catch (e) { return h('div', { class: 'card system-card' }, errBox(e)); }
+  const lu = d.last_upgrade;
+  const pill = st => h('span', { class: 'pill ' + ({ SUCCEEDED: 'p-green', NOOP: 'p-grey', FAILED: 'p-red' }[st] || 'p-orange') }, tt('up_' + st, st));
+  const kv = (k, v) => h('div', { class: 'card' }, h('div', { class: 'muted' }, k), h('b', {}, v ?? '—'));
+  return h('div', { class: 'card system-card', style: 'grid-column:1/-1' }, h('h2', { style: 'margin-top:0' }, t('systemUpgrades')),
+    h('div', { class: 'grid g4' }, kv(t('appVersion'), d.app_version + (d.app_commit ? ' · ' + String(d.app_commit).slice(0, 7) : '')), kv(t('dbVersion'), d.db_version),
+      kv(t('lastUpgrade'), lu ? h('span', {}, pill(lu.status), ' ', fmtTime(lu.finished_at || lu.started_at)) : '—'),
+      kv(t('backupStatus'), d.last_scheduled_backup ? fmtTime(String(d.last_scheduled_backup.created_at).replace('T', ' ').slice(0, 19)) + ' ✓🔒' : t('noScheduledBackupYet'))),
+    d.pending.length ? h('div', { class: 'warn', style: 'margin-top:10px' }, t('upgradePendingNote') + ' ' + d.pending.join(', ')) : h('p', { class: 'muted' }, t('upgradeAutoNote')),
+    h('h3', {}, t('upgradeHistory')), d.runs.length ? h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), t('release'), t('status'), t('dbVersion'), t('appliedMigrations'), t('preUpgradeBackup')].map(x => h('th', {}, x)))),
+      h('tbody', {}, ...d.runs.map(r => h('tr', {}, h('td', {}, fmtTime(r.started_at)), h('td', {}, r.release || '—'), h('td', {}, pill(r.status), r.problem ? h('div', { class: 'muted' }, t('upgradeFailedSafe')) : null),
+        h('td', {}, `${r.from || '—'} → ${r.to || '—'}`), h('td', {}, (r.applied || []).join(', ') || '—'), h('td', {}, r.backup ? r.backup + (r.backup_verified ? ' ✓' : '') : '—')))))) : empty(),
+    h('details', { style: 'margin-top:10px' }, h('summary', {}, t('migrationHistory') + ` (${d.migrations.length})`), h('table', {}, h('tbody', {}, ...d.migrations.map(m => h('tr', {}, h('td', {}, m.version), h('td', {}, fmtTime(m.applied_at)), h('td', { class: 'muted' }, String(m.checksum || '').slice(0, 12))))))));
+}
 async function settingsView() {
   const ai = await api('/admin/ai');
   const prov = h('select', {}, ...['none', 'openai', 'gemini'].map(p => h('option', { value: p, selected: p === ai.provider }, p)));
@@ -499,6 +526,7 @@ async function settingsView() {
     h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, t('aiProvider')), field(t('aiProvider'), prov), field(t('model'), model), field(t('apiKey'), key),
       h('button', { class: 'btn', style: 'margin-top:12px', onclick: async () => { msg.replaceChildren(); try { const b = { provider: prov.value, model: model.value || undefined }; if (key.value) b.api_key = key.value; await api('/admin/ai', { method: 'POST', body: b }); key.value = ''; toast(t('saved')); } catch (e) { msg.append(errBox(e)); } } }, t('save')), msg,
       h('p', { class: 'muted' }, S.lang === 'hi' ? 'Key सिर्फ़ सर्वर पर encrypted रहती है, मोबाइल ऐप में कभी नहीं जाती। AI सिर्फ़ सुझाव बनाता है, पैसा/स्टॉक खुद दर्ज नहीं करता।' : 'The key stays encrypted on the server and never reaches the app. AI only creates suggestions.')),
+    await systemCard(),
     await usersCard(),
     h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, t('securityCheck')), h('p', { class: 'muted' }, t('securityCheckNote')), (() => { const out = h('div'); return h('div', {}, h('button', { class: 'btn', onclick: async () => {
       out.replaceChildren(h('p', { class: 'muted' }, '…'));
