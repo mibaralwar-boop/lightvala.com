@@ -76,15 +76,22 @@ if ($action === 'upgrade') {
     }
     $m = new Migrator($db);
     if ($post && ($_POST['apply'] ?? '') === '1') {
-        try { $done = $m->applyPending(); $msg = '<p class="ok">Applied: ' . e(implode(', ', $done) ?: 'nothing') . '</p>'; }
-        catch (\Throwable $ex) { $msg = '<p class="bad">' . e($ex->getMessage()) . '</p><p>Restore the latest backup on staging before retrying.</p>'; }
+        try {
+            $r = \Lighthouse\Core\Upgrade::run($db, (string)($_POST['confirm'] ?? ''), 'platform:' . $S['upgrade_admin']);
+            $msg = '<p class="ok">Applied: ' . e(implode(', ', $r['applied']) ?: 'nothing') . '</p>'
+                . ($r['backup'] ? '<p>Encrypted, verified pre-upgrade backup: <code>' . e($r['backup']) . '</code> (' . (int)$r['backup_rows'] . ' rows). Keep it until the new version is confirmed working.</p>' : '');
+        } catch (\Throwable $ex) { $msg = '<p class="bad">' . e($ex->getMessage()) . '</p>'; }
     }
     $st = $m->status();
+    $protOk = \Lighthouse\Modules\Cron::protectionOk();
     $rows = '';
     foreach ($st['pending'] as $p) $rows .= '<tr><td>' . e($p['version']) . '</td><td>' . ($p['destructive'] ? '<span class="bad">destructive</span>' : 'additive') . '</td></tr>';
     page('Upgrade', ($msg ?? '') . '<div class="card"><p>Applied: <code>' . e(implode(', ', $st['applied'])) . '</code></p><p>Pending:</p><table>' . ($rows ?: '<tr><td>none</td></tr>') . '</table>'
         . implode('', array_map(fn($p) => '<p class="bad">' . e($p) . '</p>', $st['problems']))
-        . ($st['pending'] && !$st['problems'] ? '<div class="warn">Take a backup first (cron backup or Hostinger backup). Migrations are forward-only and never delete data.</div><form method="post">' . csrf() . '<input type="hidden" name="apply" value="1"><button>Apply ' . count($st['pending']) . ' pending migration(s)</button></form>' : '')
+        . (!$protOk ? '<p class="bad">Private-file protection is not confirmed on this host. Sign in as firm Admin → Security check first. Upgrade is refused until it passes.</p>' : '')
+        . ($st['pending'] && !$st['problems'] && $protOk ? '<div class="warn">Before any migration runs, an <b>encrypted pre-upgrade backup</b> is written and verified. Migrations are forward-only and never delete data. '
+            . 'On MariaDB a failed migration cannot be undone by the database: roll back by restoring that backup into a new empty database (DEPLOY_LIGHTVALA.md §6a).</div><form method="post">' . csrf()
+            . '<input type="hidden" name="apply" value="1"><label>Type <b>UPGRADE</b> to confirm</label><input name="confirm" autocomplete="off" required pattern="UPGRADE"><button>Back up, then apply ' . count($st['pending']) . ' pending migration(s)</button></form>' : '')
         . '</div>');
 }
 

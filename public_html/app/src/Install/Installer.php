@@ -109,7 +109,9 @@ final class Installer
         foreach (['db_host' => $host, 'db_name' => $name, 'db_user' => $user] as $k => $v) {
             if ($v === '' || !preg_match('/^[A-Za-z0-9_.\-]{1,120}$/', $v)) throw new \InvalidArgumentException("Invalid $k");
         }
-        $vals = ['APP_ENV' => 'production', 'APP_KEY' => bin2hex(random_bytes(32)), 'APP_URL' => rtrim($appUrl, '/'), 'API_BASE_PATH' => '/api/v1',
+        $siteHost = strtolower((string)parse_url($appUrl, PHP_URL_HOST));
+        $env = (str_starts_with($siteHost, 'staging.') || str_starts_with($siteHost, 'stage.')) ? 'staging' : 'production'; // staging.<domain> installs run as staging
+        $vals = ['APP_ENV' => $env, 'APP_KEY' => bin2hex(random_bytes(32)), 'APP_URL' => rtrim($appUrl, '/'), 'API_BASE_PATH' => '/api/v1',
             'DB_DRIVER' => $driver, 'DB_HOST' => $host, 'DB_PORT' => (string)$port, 'DB_NAME' => $name, 'DB_USER' => $user, 'DB_PASS' => $pass,
             'MEDIA_ROOT' => Config::appRoot() . '/storage/media', 'INSTALLED_CONFIG_AT' => gmdate('c')];
         // keep APP_KEY if a config already exists (re-entering DB details must not invalidate signed data)
@@ -118,7 +120,7 @@ final class Installer
             if (is_array($old) && !empty($old['APP_KEY'])) $vals['APP_KEY'] = $old['APP_KEY'];
         }
         foreach ($vals as $k => $v) Config::set($k, (string)$v);
-        try { $db = Db::fromConfig(); } catch (\PDOException $e) { throw new \RuntimeException('Database connection failed. Check host, name, user and password.'); }
+        try { $db = Db::fromConfig(); } catch (\PDOException $e) { error_log("[lighthouse] installer DB connect: " . $e->getMessage()); throw new \RuntimeException("Database connection failed. Check host, name, user and password."); }
         $version = (string)$db->val($driver === 'mysql' ? 'SELECT VERSION()' : 'SHOW server_version');
         $st = (new Migrator($db))->status();
         if ($st['state'] === 'FOREIGN') throw new \RuntimeException($st['problems'][0]);

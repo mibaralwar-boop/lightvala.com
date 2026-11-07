@@ -53,6 +53,10 @@ final class Config
         return $v;
     }
     public static function isProd(): bool { return self::get('APP_ENV', 'production') === 'production'; }
+    public static function env(): string { return (string)self::get('APP_ENV', 'production'); }
+    public static function isStaging(): bool { return self::env() === 'staging'; }
+    /** Exception class/message/file:line in API errors: ONLY for local development and the test suite. Never staging/production. */
+    public static function showDebug(): bool { return in_array(self::env(), ['local', 'test'], true); }
 
     /** Atomically write config.php (installer only). Values are var_export-ed; file mode 0600. */
     public static function writePhp(string $file, array $values): void

@@ -26,7 +26,7 @@ ServerSignature Off
 </IfModule>
 
 # Sensitive file types are never served, wherever they are
-<FilesMatch "(?i)\.(env|ini|log|sql|sqlite|db|bak|backup|old|orig|swp|dist|lock|md|txt|gz|zip|tar|ndjson|json\.gz|sh|yml|yaml|neon|phar|pem|key|crt)$">
+<FilesMatch "(?i)\.(env|ini|log|sql|sqlite|db|bak|backup|old|orig|swp|dist|lock|md|txt|gz|zip|tar|ndjson|json\.gz|enc|sh|yml|yaml|neon|phar|pem|key|crt|jks|keystore)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

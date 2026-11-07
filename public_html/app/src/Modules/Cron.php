@@ -44,7 +44,10 @@ final class Cron
         $db = Db::get();
         $col = $res['overall'] === 'PASS' ? 'last_protection_ok_at' : 'last_protection_fail_at';
         if ($res['overall'] === 'UNREACHABLE') return; // inconclusive: keep the previous state
-        $db->exec("UPDATE install_state SET $col = ?, protection_check_json = ? WHERE id = 1", [Clock::nowSql(), Util::json($res)]);
+        $n = $db->exec("UPDATE install_state SET $col = ?, protection_check_json = ? WHERE id = 1", [Clock::nowSql(), Util::json($res)]);
+        // No install_state row = a database not created by the installer: nothing can be recorded, so protectionOk()
+        // stays false and backups/upgrades keep refusing (fail-safe). Say so in the log instead of failing silently.
+        if ($n === 0 && !$db->val('SELECT 1 FROM install_state WHERE id = 1')) error_log('[lighthouse] protection result ' . $res['overall'] . ' not recorded: install_state row missing (database not created by the installer)');
         if ($res['overall'] === 'FAIL') {
             foreach ($db->all('SELECT id FROM tenants') as $t) Notify::admins($t['id'], 'SECURITY_PROTECTION_FAILED', 'protfail:' . gmdate('Ymd'), ['text_hi' => 'सुरक्षा जाँच फेल: निजी फ़ाइलें इंटरनेट पर खुल सकती हैं। तुरंत डेवलपर/होस्टिंग से संपर्क करें।']);
         }

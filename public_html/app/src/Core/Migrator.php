@@ -80,26 +80,45 @@ final class Migrator
         return ['state' => 'LIGHTHOUSE', 'applied' => array_keys($applied), 'pending' => $pending, 'problems' => $problems];
     }
 
-    /** Apply all pending migrations in order. Returns applied versions. Throws on any problem; never runs down-migrations. */
-    public function applyPending(): array
+    /**
+     * Apply pending migrations in order (all, or only up to and including $upTo — used by restore --migrate to rebuild
+     * a database at exactly a backup's schema). Returns applied versions. Throws on any problem; never runs down-migrations.
+     *
+     * Transaction safety: on PostgreSQL each migration + its schema_migrations row run in ONE transaction (DDL is
+     * transactional there). MariaDB/MySQL implicitly commit every DDL statement, so a migration that fails half-way
+     * cannot be rolled back by the database: that is why every web upgrade first writes a verified encrypted
+     * pre-upgrade backup (Upgrade::run) and the rollback procedure restores it into a fresh database.
+     */
+    public function applyPending(?string $upTo = null): array
     {
         $st = $this->status();
         if ($st['problems']) throw new \RuntimeException(implode(' ', $st['problems']));
         $done = [];
         foreach ($st['pending'] as $m) {
+            if ($upTo !== null && strcmp($m['version'], $upTo) > 0) break;
             $sql = (string)file_get_contents($m['file']);
             if ($this->db->driver === 'pgsql') $sql = SqlDialect::toPostgres($sql);
-            foreach (SqlDialect::split($sql) as $stmt) $this->db->pdo->exec($stmt); // MariaDB DDL auto-commits per statement
-            $this->record($m['version'], $m['checksum']);
+            $run = function () use ($sql, $m) {
+                foreach (SqlDialect::split($sql) as $stmt) $this->db->pdo->exec($stmt);
+                $this->record($m['version'], $m['checksum']);
+            };
+            if ($this->db->driver === 'pgsql') $this->db->tx(fn() => $run(), 1); else $run();
             $done[] = $m['version'];
         }
+        if ($upTo !== null && !in_array($upTo, array_merge($st['applied'], $done), true)) throw new \RuntimeException("migration $upTo not found");
         return $done;
     }
 
+    /** Pending migration versions (for display). */
+    public function pendingVersions(): array { return array_column($this->status()['pending'], 'version'); }
+
     private function record(string $version, string $checksum): void
     {
-        try { $this->db->insert('schema_migrations', ['version' => $version, 'applied_at' => Clock::nowSql(), 'checksum' => $checksum]); }
-        catch (\PDOException) { $this->db->insert('schema_migrations', ['version' => $version, 'applied_at' => Clock::nowSql()]); } // before 002 adds the column
+        // the checksum column is added by 002; look it up instead of try/catch (a failed INSERT aborts a PostgreSQL transaction)
+        $hasChecksum = (bool)$this->db->val($this->db->driver === 'mysql'
+            ? "SELECT 1 FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'schema_migrations' AND column_name = 'checksum'"
+            : "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'schema_migrations' AND column_name = 'checksum'");
+        $this->db->insert('schema_migrations', ['version' => $version, 'applied_at' => Clock::nowSql()] + ($hasChecksum ? ['checksum' => $checksum] : []));
         if ($version === '002_password_auth') {
             // back-fill checksums now that the column exists
             foreach ($this->available() as $m) $this->db->exec('UPDATE schema_migrations SET checksum = ? WHERE version = ? AND checksum IS NULL', [$m['checksum'], $m['version']]);

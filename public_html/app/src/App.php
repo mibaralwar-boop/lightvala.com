@@ -179,7 +179,7 @@ final class App
             error_log('[lighthouse] ' . get_class($e) . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
             $body = new HttpError(500, 'server_error', 'सर्वर में दिक्कत है। थोड़ी देर बाद फिर करें।', 'Internal error');
             $resp = Response::error($body);
-            if (!Config::isProd()) $resp->body['error']['debug'] = get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine();
+            if (Config::showDebug()) $resp->body['error']['debug'] = get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine();
             return $resp;
         }
     }
