@@ -1,0 +1,35 @@
+name: Lightvala live API read-only smoke
+on:
+  push:
+    branches: [codex/hosting-access-check-20261108]
+    paths: ['.github/workflows/live-readonly-smoke.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readonly-health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check HTTPS API health without authentication or changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 2 --retry-delay 2 --connect-timeout 10 --max-time 30 \
+            -H 'Accept: application/json' \
+            'https://lightvala.com/api/v1/health' > /tmp/lightvala-health.json
+          python3 - <<'PY'
+          import json
+          with open('/tmp/lightvala-health.json',encoding='utf-8') as fp:
+              d=json.load(fp)
+          assert d.get('ok') is True, 'API health not OK'
+          data=d.get('data',{})
+          assert isinstance(data,dict)
+          print('LIVE_API_HEALTH=OK')
+          print('STATUS=',data.get('status','unspecified'))
+          print('VERSION=',data.get('version','undisclosed'))
+          print('SCHEMA=',data.get('schema','undisclosed'))
+          PY
+      - name: Check homepage TLS without any credentials
+        run: |
+          curl -fsS -L -o /dev/null --connect-timeout 10 --max-time 30 -w 'LIVE_WEB_HTTP=%{http_code}\n' 'https://lightvala.com/'
