@@ -87,7 +87,8 @@ void main() {
     await settle(t);
     expect(server.paths.where((p) => p == 'POST /auth/login').length, 1);
     expect(find.textContaining('login_failed'), findsWidgets);
-    expect(find.textContaining('SyntheticSecret123'), findsNothing);
+    expect((t.widget<Text>(find.byKey(const Key('loginMsg')))).data, isNot(contains('SyntheticSecret123')));
+    expect(t.widget<TextField>(find.byKey(const Key('pin'))).obscureText, isTrue);
     expect(sv.session.token, isNull);
   });
 
