@@ -103,6 +103,23 @@ jobs:
           cp /tmp/pubspec.yaml.orig pubspec.yaml && flutter pub get >/dev/null
           git diff --exit-code -- pubspec.yaml
           exit $status
+      - name: Gradle init script - Google's Maven Central mirror first (CI only)
+        # Maven Central hands some large jars (Kotlin compiler) to GitHub release downloads, which can 504 for long
+        # periods. Google's official read-only Maven Central mirror is tried first; Gradle still verifies artifacts.
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/lightvala-mirror.gradle <<'GRADLE'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          beforeSettings { settings ->
+            settings.pluginManagement.repositories { maven { url = mirror } ; gradlePluginPortal() ; google() ; mavenCentral() }
+          }
+          allprojects {
+            buildscript { repositories { maven { url = mirror } } }
+            repositories { maven { url = mirror } }
+          }
+          GRADLE
+          cat ~/.gradle/init.d/lightvala-mirror.gradle
       - name: Build live-API internal debug APK (NOT a signed production release)
         working-directory: mobile
         env:
