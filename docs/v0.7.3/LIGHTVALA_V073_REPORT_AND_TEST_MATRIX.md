@@ -1,6 +1,6 @@
 # Lightvala v0.7.3 — v0.7.2 audit, fixes, Admin controls, Android force update, TEST_MATRIX
 
-Branch `claude/admin-control-v0.7.3`, package commit `f56e978af2b6f6f0c9fbbb2e6a265e236b11f692`, ZIP sha256 `fe2ee2db20044d122eec06e84b7f4ba823223cbe73c0400f8b2272bcd867c281` (104 files, schema `005_backup_tracking`).
+Branch `claude/admin-control-v0.7.3`, package commit `588adbb38f399ccb098de7fe3da04092077b3ffb`, ZIP sha256 `c0035c447b2b054c026c8898b407210d6b717f0c429e5c073302ce8f71108894` (104 files, schema `005_backup_tracking`).
 **Deployed: NO** (live = v0.7.0, verified against the uploaded public_html_1.zip: identical code).
 
 ## 1. Source reconciliation
@@ -29,6 +29,14 @@ Kept from v0.7.2 (reviewed OK): strict operations-settings validation, read-only
 - `UpdateController`: first decision from the login response (`mobile_update`), re-check on start and every resume; policy bound to the current session token (a different firm/login never inherits it).
 - `screens/update_gate.dart`: non-dismissible Update Required screen (back blocked, no business screens; logout + re-check allowed); optional banner with Later.
 
+## 3b. Admin Control Center web pages added (backend APIs already tested)
+| Page | What | Guard |
+|---|---|---|
+| हिसाब-किताब / Finance | client invoice, client receipt, vendor bill, vendor payment, transfer, opening (Admin); two-step confirm with summary; idempotency key per form; party ledger; monthly P&L; trial balance | Admin or `finance.post` (server-enforced) |
+| Cashbook | CSV export (formula-injection safe); **Admin reversal** with required reason → compensating entry, original kept | reversal Admin-only on server |
+| मास्टर / Masters | venue (lat+lng both or neither), client/vendor, item (SKU, category, unit), vehicle | Admin |
+| बदलाव का रिकॉर्ड / Audit | last 300 firm changes, filter, CSV | Admin |
+
 ## 4. TEST_MATRIX
 | Area | Test | Result |
 |---|---|---|
@@ -37,15 +45,16 @@ Kept from v0.7.2 (reviewed OK): strict operations-settings validation, read-only
 | Backend | PostgreSQL 16 full suite | **PASS 137/138, 1 SKIP** (MariaDB-only trigger) |
 | Backend | AdminControlsTest (per-firm policy, role denial, trusted links ×8, forced thresholds 72/73/74, unknown build, settings range/type/unknown keys ×8, audit before/after, no lost update, login check zero DDL ×4 logins, staff import) | **PASS 5/5** |
 | Web | admin_controls_browser (card, client refusal, server refusal, save, persists + history, 390/320 px no overflow, Manager hidden, no JS errors) | **PASS 12/12** |
+| Web | **admin_center_browser 18/18** (masters add ×4 + venue validation, invoice/receipt two-step, bad amount refused, ledger ₹30,000, trial balance, cashbook CSV, reversal reason + REVERSAL row + closing ₹0, audit list/filter, 320/430 px, Manager hidden + URL redirect, no JS errors) | PASS |
 | Web | login_hardening 22/22 · unified_login 21/21 · admin_staff 22/22 | PASS |
 | Hosting | Apache e2e (installer, private paths, headers, HTTPS, API, backups) | **PASS 55/55** |
 | Hosting | Rehearsal v0.7.0 → extract v0.7.3 → rollback: 58/58 tables identical, config/backups/media untouched, private paths 403, new code active | **PASS 41/41** |
 | Package | validator (no secrets/config/storage/staging/.user.ini, manifest, asset versions) | **PASS** |
-| Android | flutter analyze / flutter test incl. update_policy_test (trust rules, below/equal/above, optional+Later, forced+back, offline/503/401/timeout, login-response first check, session/firm switch, resume release, unknown build) | **PASS** (GitHub Actions run 42510569156) |
+| Android | flutter analyze / flutter test **108/108** incl. update_policy_test (trust rules, below/equal/above, optional+Later, forced+back, offline/503/401/timeout, login-response first check, session/firm switch, resume release, unknown build) | **PASS** (GitHub Actions run 42510569156) |
 | Android | live-API debug APK build | see release status (GitHub release-CDN outages earlier) |
 | Real phone | install, login, force/optional update UI, resume | **NOT RUN** (owner) |
 | Live | deploy + post-deploy checks | **NOT RUN** (owner uploads; or ask me to run the guarded workflow) |
 | Signed release APK/AAB, true in-place forced updates | needs owner release keystore | **BLOCKED** |
 
 ## 5. V4 scope not done in this increment (truthful)
-Full Admin Control Center pages for events/stock QR/serials/vehicles/finance invoices/CRM/notifications/branding/command palette are **NOT IMPLEMENTED** here; existing web Admin screens and APIs remain (see v0.7.0 matrix). Staging retirement still awaits your step-by-step approval. Offsite backup, push notifications, payment/WhatsApp providers: BLOCKED (provider decisions/keys).
+Still **NOT IMPLEMENTED**: events/booking calendar editor, stock QR/serials/repair ledger, vehicle trip checklist UI, quotations/invoice PDF/CRM, notification rules, branding/logo, command palette, session-revoke button; existing web Admin screens and APIs remain (see v0.7.0 matrix). Staging retirement still awaits your step-by-step approval. Offsite backup, push notifications, payment/WhatsApp providers: BLOCKED (provider decisions/keys).

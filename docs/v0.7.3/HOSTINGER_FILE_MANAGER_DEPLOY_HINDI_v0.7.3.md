@@ -4,8 +4,8 @@
 
 | फ़ाइल | काम |
 |---|---|
-| `LIGHTVALA_PRODUCTION_DEPLOY_ONLY_v0.7.3.zip` | नया कोड, 104 फ़ाइलें, 252786 bytes |
-| SHA-256 | `fe2ee2db20044d122eec06e84b7f4ba823223cbe73c0400f8b2272bcd867c281` |
+| `LIGHTVALA_PRODUCTION_DEPLOY_ONLY_v0.7.3.zip` | नया कोड, 104 फ़ाइलें, 258443 bytes |
+| SHA-256 | `c0035c447b2b054c026c8898b407210d6b717f0c429e5c073302ce8f71108894` |
 | Rollback | `LIGHTVALA_PRODUCTION_DEPLOY_ONLY_v0.7.0.zip` (अभी live वाला कोड; rehearsal में जाँचा) |
 
 **Database में कोई बदलाव नहीं** (schema `005_backup_tracking` वही)। ZIP में `.env`, config, `.user.ini`, बैकअप, मीडिया, staging कुछ नहीं है; कुछ भी delete नहीं करता।
@@ -20,7 +20,9 @@
 6. जाँच:
    - `https://lightvala.com/api/v1/health` → `"status":"ok"`, `"upgrade_pending":false`
    - Admin लॉगिन → Settings → System: **v0.7.3**; Security check PASS
-   - Settings में **"Android ऐप · अपडेट कंट्रोल"** और **"कार्य संचालन सेटिंग्स"** दिखें; Manager लॉगिन में ये न दिखें
+   - Settings में **"Android ऐप · अपडेट कंट्रोल"** और **"कार्य संचालन सेटिंग्स"** दिखें
+   - मेन्यू में नए पेज: **हिसाब-किताब** (बिल, पैसा मिला, वेंडर बिल/भुगतान, खाते से खाते, लेजर, महीने का नफ़ा-नुकसान, ट्रायल बैलेंस), **मास्टर** (जगह, ग्राहक/वेंडर, सामान, गाड़ी), **बदलाव का रिकॉर्ड** (Audit); Cashbook में **CSV ⬇** और Admin के लिए **उलटें**
+   - Manager लॉगिन में Settings/Masters/Audit न दिखें
    - किसी मज़दूर का ledger/cashbook पहले जैसा
 7. कुछ भी ✗ → v0.7.0 ZIP उसी तरह Extract (Overwrite) + CDN Flush = वापसी (डेटा पर असर नहीं)।
 
