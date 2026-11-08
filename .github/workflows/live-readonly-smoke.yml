@@ -1,0 +1,32 @@
+name: Lightvala read-only production health
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/live-readonly-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read only PHP API health
+        run: |
+          set -euo pipefail
+          curl --fail-with-body -sS --retry 2 --connect-timeout 10 --max-time 30 \
+            -H "Accept: application/json" https://lightvala.com/api/v1/health -o /tmp/health.json
+          python3 - <<'PY'
+          import json
+          with open('/tmp/health.json',encoding='utf8') as f: value=json.load(f)
+          assert value.get('ok') is True, 'API health not ok'
+          data=value.get('data') or {}
+          print('LIGHTVALA_API_HEALTH=OK')
+          print('STATUS=',data.get('status','unknown'))
+          print('VERSION=',data.get('version','not provided'))
+          print('SCHEMA=',data.get('schema','not provided'))
+          PY
+      - name: Read only frontend HTTPS homepage
+        run: |
+          curl -fsSL --connect-timeout 10 --max-time 30 -o /dev/null -w 'LIGHTVALA_FRONTEND_HTTP=%{http_code}\n' https://lightvala.com/

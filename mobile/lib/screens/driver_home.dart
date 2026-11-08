@@ -19,6 +19,7 @@ class _DriverHomeState extends State<DriverHome> {
   String? _vehicle;
   Map<String, dynamic>? _trip;
   Map<String, dynamic>? _manifest;
+  bool _tripStateAvailable = true;
   final _picked = <String>{};
 
   @override
@@ -27,11 +28,11 @@ class _DriverHomeState extends State<DriverHome> {
     final s = sv.s;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('driverDuty')), actions: [
-        IconButton(icon: const Icon(Icons.how_to_reg), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistedScreen()))),
+        IconButton(icon: const Icon(Icons.how_to_reg), onPressed: sv.session.can('attendance.assist') ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AssistedScreen())) : null),
         IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
       ]),
       body: Loader<Map<String, dynamic>>(
-        load: () => sv.api.get('/lookups'),
+        load: _load,
         builder: (c, d, _) {
           final vehicles = ((d['vehicles'] as List?) ?? const []).cast<Map>();
           return ListView(padding: const EdgeInsets.all(14), children: [
@@ -40,8 +41,9 @@ class _DriverHomeState extends State<DriverHome> {
             const SizedBox(height: 12),
             BigAction(icon: sv.tracker.active ? Icons.stop_circle_outlined : Icons.local_shipping, big: true, color: sv.tracker.active ? const Color(0xFFB4433A) : green,
                 label: sv.tracker.active ? s.t('endDuty') : s.t('startDuty'),
-                onTap: () async { sv.tracker.active ? await stopDutyFlow(c) : await startDutyFlow(c, mode: 'DRIVER', vehicleId: _vehicle); setState(() {}); }),
+                onTap: () async { sv.tracker.active ? await stopDutyFlow(c) : await startDutyFlow(c, mode: 'DRIVER', vehicleId: _vehicle); if (mounted) setState(() {}); }),
             const SizedBox(height: 12),
+            if (!_tripStateAvailable) const Text('चल रही यात्रा की जानकारी उपलब्ध नहीं है। पहले से यात्रा चालू हो तो नई यात्रा न बनाएँ।'),
             if (_trip == null)
               FilledButton.icon(icon: const Icon(Icons.route), label: Text(s.t('startTrip')), onPressed: _vehicle == null ? null : () => _startTrip(c))
             else ...[
@@ -60,12 +62,35 @@ class _DriverHomeState extends State<DriverHome> {
     );
   }
 
+  Future<Map<String, dynamic>> _load() async {
+    final sv = AppScope.of(context);
+    final token = sv.session.token;
+    final lookups = await sv.api.get('/lookups');
+    final state = await sv.api.get('/duty/state');
+    if (!mounted || token != sv.session.token) return lookups;
+    final duty = (state['duty'] as Map?) ?? {};
+    if (duty['status'] == 'ON_DUTY' && duty['id'] is String) {
+      _vehicle = duty['vehicle_id'] as String?;
+      await sv.tracker.start(duty['id'] as String);
+    } else if (sv.tracker.active) {
+      await sv.tracker.stop(flush: false);
+    }
+    _tripStateAvailable = state.containsKey('trip');
+    _trip = (state['trip'] as Map?)?.cast<String, dynamic>();
+    if (_trip != null) {
+      _vehicle = _trip!['vehicle_id'] as String?;
+      if (sv.session.can('pickup')) _manifest = await sv.api.get('/trips/${_trip!['id']}/manifest');
+    }
+    return lookups;
+  }
+
   Future<void> _startTrip(BuildContext c) async {
     final sv = AppScope.of(c);
     try {
       final t = await sv.api.post('/trips', {'vehicle_id': _vehicle, 'client_submission_id': 'trip-${randomId(8)}'});
       final trip = (t['trip'] as Map).cast<String, dynamic>();
       final m = await sv.api.get('/trips/${trip['id']}/manifest');
+      if (!mounted) return;
       setState(() { _trip = trip; _manifest = m; });
     } catch (e) { if (c.mounted) toast(c, errText(c, e)); }
   }
@@ -78,7 +103,7 @@ class _DriverHomeState extends State<DriverHome> {
 
   Future<void> _endTrip(BuildContext c) async {
     final sv = AppScope.of(c);
-    try { await sv.api.post('/trips/${_trip!['id']}/end', {}); setState(() { _trip = null; _manifest = null; _picked.clear(); }); }
+    try { await sv.api.post('/trips/${_trip!['id']}/end', {}); if (!mounted) return; setState(() { _trip = null; _manifest = null; _picked.clear(); }); }
     catch (e) { if (c.mounted) toast(c, errText(c, e)); }
   }
 }

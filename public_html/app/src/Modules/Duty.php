@@ -169,7 +169,8 @@ final class Duty
     public static function state(Ctx $c): array
     {
         $duty = Db::get()->one("SELECT * FROM duty_sessions WHERE tenant_id = ? AND user_id = ? AND status = 'ACTIVE'", [$c->tid(), $c->uid()]);
-        return ['duty' => $duty ? self::publicDuty($duty, $c) : ['status' => 'OFF_DUTY'], 'consent_version' => self::CONSENT_VERSION,
+        $trip = Perm::has($c, 'transport') ? Db::get()->one("SELECT id, vehicle_id, status, started_at FROM trips WHERE tenant_id = ? AND driver_user_id = ? AND status = 'ACTIVE' ORDER BY started_at DESC LIMIT 1", [$c->tid(), $c->uid()]) : null;
+        return ['trip' => $trip, 'duty' => $duty ? self::publicDuty($duty, $c) : ['status' => 'OFF_DUTY'], 'consent_version' => self::CONSENT_VERSION,
             'gps' => ['batch_max' => (int)$c->setting('gps_batch_max', 20), 'interval_moving_sec' => (int)$c->setting('gps_interval_moving_sec', 30), 'interval_still_sec' => (int)$c->setting('gps_interval_still_sec', 120)]];
     }
 

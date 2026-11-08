@@ -9,8 +9,9 @@ import 'crypto_box.dart';
 
 /// One queued request. Its idempotency key is fixed at creation, so every retry is the SAME request for the server.
 class OutboxItem {
-  OutboxItem({required this.id, required this.kind, required this.path, required this.body, required this.idempotencyKey, this.filePath, this.attempts = 0, this.lastError, this.createdAt});
+  OutboxItem({required this.id, required this.kind, required this.path, required this.body, required this.idempotencyKey, this.owner, this.filePath, this.attempts = 0, this.lastError, this.createdAt});
   final int? id;
+  final String? owner;
   final String kind; // 'json' | 'photo'
   final String path;
   final Map<String, dynamic> body;
@@ -20,9 +21,9 @@ class OutboxItem {
   String? lastError;
   final DateTime? createdAt;
 
-  Map<String, dynamic> toJson() => {'kind': kind, 'path': path, 'body': body, 'idem': idempotencyKey, 'file': filePath};
+  Map<String, dynamic> toJson() => {'owner': owner, 'kind': kind, 'path': path, 'body': body, 'idem': idempotencyKey, 'file': filePath};
   static OutboxItem fromJson(int id, Map<String, dynamic> j, int attempts, String? err, DateTime created) => OutboxItem(
-      id: id, kind: j['kind'] as String, path: j['path'] as String, body: (j['body'] as Map).cast<String, dynamic>(), idempotencyKey: j['idem'] as String,
+      id: id, owner: j['owner'] as String?, kind: j['kind'] as String, path: j['path'] as String, body: (j['body'] as Map).cast<String, dynamic>(), idempotencyKey: j['idem'] as String,
       filePath: j['file'] as String?, attempts: attempts, lastError: err, createdAt: created);
 }
 
@@ -88,20 +89,62 @@ class Outbox {
   final ApiClient api;
   bool _flushing = false;
 
-  Future<void> enqueue(OutboxItem item) async => store.add(await box.seal(jsonEncode(item.toJson())));
-  Future<int> pendingCount() => store.count();
+  String? get _owner {
+    final ss = api.session;
+    final id = ss.user?['id'];
+    return ss.loggedIn && id is String && ss.firm.isNotEmpty
+        ? jsonEncode([api.baseUrl, ss.firm, id]) : null;
+  }
+
+  OutboxItem _bind(OutboxItem item) {
+    final owner = _owner;
+    if (owner == null || (item.owner != null && item.owner != owner)) {
+      throw StateError('Outbox requires its authenticated owner');
+    }
+    if (item.path.startsWith('/auth/') || item.path.startsWith('/platform/')) throw StateError('Authentication cannot be queued');
+    return OutboxItem(id: item.id, owner: owner, kind: item.kind, path: item.path,
+        body: item.body, idempotencyKey: item.idempotencyKey, filePath: item.filePath);
+  }
+
+  Future<void> _persist(OutboxItem item) async => store.add(await box.seal(jsonEncode(item.toJson())));
+  Future<void> enqueue(OutboxItem item) => _persist(_bind(item));
+  Future<int> pendingCount() async {
+    var count = 0;
+    final owner = _owner;
+    if (owner == null) return 0;
+    for (final (_, sealed, _, _, _) in await store.pending()) {
+      try {
+        final j = jsonDecode(await box.unseal(sealed)) as Map;
+        if (j['owner'] == owner) count++;
+      } catch (_) { /* retain unreadable legacy rows for recovery */ }
+    }
+    return count;
+  }
+
+  Future<int> unownedCount() async {
+    var count = 0;
+    for (final (_, sealed, _, _, _) in await store.pending()) {
+      try {
+        final j = jsonDecode(await box.unseal(sealed)) as Map;
+        if (j['owner'] == null) count++;
+      } catch (_) { count++; }
+    }
+    return count;
+  }
 
   /// Try the request now; queue it if offline. Returns the server data, or null when queued.
   Future<Map<String, dynamic>?> sendOrQueue(OutboxItem item) async {
+    final bound = _bind(item);
     try {
-      return await _send(item);
+      return await _send(bound);
     } on OfflineError {
-      await enqueue(item);
+      await _persist(bound);
       return null;
     }
   }
 
   Future<Map<String, dynamic>> _send(OutboxItem i) async {
+    if (i.owner == null || i.owner != _owner) throw StateError('Outbox owner changed');
     if (i.kind == 'photo') {
       final f = File(i.filePath!);
       return api.uploadPhoto(i.path, f, i.body.map((k, v) => MapEntry(k, '$v')), idempotencyKey: i.idempotencyKey);
@@ -111,12 +154,19 @@ class Outbox {
 
   /// Send queued items in order. Stops at the first network failure (keeps order); permanent errors are parked.
   Future<int> flush() async {
-    if (_flushing) return 0;
+    if (_flushing || _owner == null) return 0;
+    final owner = _owner;
     _flushing = true;
     var sent = 0;
     try {
       for (final (id, sealed, attempts, err, created) in await store.pending()) {
-        final item = OutboxItem.fromJson(id, jsonDecode(await box.unseal(sealed)) as Map<String, dynamic>, attempts, err, created);
+        if (_owner != owner) break;
+        OutboxItem item;
+        try {
+          item = OutboxItem.fromJson(id, jsonDecode(await box.unseal(sealed)) as Map<String, dynamic>, attempts, err, created);
+        } catch (_) { continue; } // preserve corrupt/legacy payloads, never submit them
+        if (item.owner != owner) continue; // quarantine unowned rows, retain other accounts' work
+        if (_owner != owner) break;
         try {
           await _send(item);
           await store.remove(id);
