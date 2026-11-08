@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:lighthouse/core/api.dart';
 import 'package:lighthouse/core/app_scope.dart';
 import 'package:lighthouse/core/crypto_box.dart';
@@ -34,11 +37,11 @@ class BrokenKV implements SecureKV {
   Future<void> delete(String key) => inner.delete(key);
 }
 
-Future<(Services, FakeServer)> servicesWith(SecureKV kv) async {
+Future<(Services, FakeServer)> servicesWith(SecureKV kv, {http.Client? client}) async {
   final session = Session(kv);
   await session.load();
   final server = FakeServer();
-  final api = ApiClient(baseUrl: 'https://lightvala.test/api/v1', session: session, client: server.client);
+  final api = ApiClient(baseUrl: 'https://lightvala.test/api/v1', session: session, client: client ?? server.client);
   final outbox = Outbox(MemoryOutboxStore(), await CryptoBox.open(MemoryKV()), api);
   final tracker = DutyTracker(api: api, source: FakeFixSource(), flushEvery: const Duration(hours: 1));
   return (Services(session: session, api: api, outbox: outbox, tracker: tracker, voice: FakeVoice(), photoPicker: () async => null), server);
@@ -98,15 +101,27 @@ void main() {
 
   testWidgets('double tap sends exactly one login request', (t) async {
     phoneSize(t);
-    final (sv, server, _, _) = await makeServices(token: null);
-    server.routes['POST /auth/login'] = (401, {'code': 'login_failed', 'message_hi': 'मोबाइल नंबर या पासवर्ड/PIN गलत है।', 'message_en': 'Invalid'});
+    // The response is held open (slow mobile network) until both taps happened.
+    final gate = Completer<void>();
+    var calls = 0;
+    final client = MockClient((req) async {
+      calls++;
+      await gate.future;
+      return http.Response.bytes(utf8.encode(jsonEncode({'ok': false, 'error': {'code': 'login_failed', 'message_hi': 'मोबाइल नंबर या पासवर्ड/PIN गलत है।', 'message_en': 'Invalid'}})), 401,
+          headers: {'content-type': 'application/json'});
+    });
+    final (sv, _) = await servicesWith(MemoryKV(), client: client);
     await t.pumpWidget(wrap(sv, const LoginScreen()));
     await t.enterText(find.byKey(const Key('phone')), '9876543210');
     await t.enterText(find.byKey(const Key('pin')), '482913');
     await t.tap(find.byKey(const Key('loginBtn')));
+    await t.pump();
+    expect(t.widget<FilledButton>(find.byKey(const Key('loginBtn'))).onPressed, isNull, reason: 'button disabled while checking');
     await t.tap(find.byKey(const Key('loginBtn')), warnIfMissed: false);
+    await t.pump();
+    gate.complete();
     await settle(t);
-    expect(server.paths.where((p) => p == 'POST /auth/login').length, 1);
+    expect(calls, 1);
     expect(loginMsg(t), contains('login_failed'));
     expect(loginMsg(t), isNot(contains('482913')));
   });

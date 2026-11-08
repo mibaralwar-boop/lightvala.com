@@ -99,7 +99,8 @@ void main() {
     await t.enterText(find.byKey(const Key('pin')), '482913');
     await t.tap(find.byKey(const Key('loginBtn')));
     await settle(t);
-    expect((t.widget<Text>(find.byKey(const Key('loginMsg')))).data, 'नया फोन है। एडमिन की मंज़ूरी के बाद ही लॉगिन होगा।');
+    expect((t.widget<Text>(find.byKey(const Key('loginMsg')))).data, startsWith('नया फोन है। एडमिन की मंज़ूरी के बाद ही लॉगिन होगा।'));
+    expect((t.widget<Text>(find.byKey(const Key('loginMsg')))).data, contains('lightvala.com'), reason: 'v0.7.0: says where the Admin approves');
     expect(sv.session.token, isNull);
     final body = server.bodyOf('POST /auth/login');
     expect(body['client'], 'mobile');
