@@ -57,13 +57,13 @@ class FakeFixSource implements FixSource {
   void emit(double lat, double lng) { if (ctrl == null || ctrl!.isClosed) return; ctrl!.add(Fix(DateTime.utc(2026, 11, 10, 5), lat, lng, 10, false, 0)); }
 }
 
-Future<(Services, FakeServer, FakeFixSource, FakeVoice)> makeServices({Map<String, dynamic>? user, String? token = 'tok'}) async {
+Future<(Services, FakeServer, FakeFixSource, FakeVoice)> makeServices({Map<String, dynamic>? user, String? token = 'tok', String apiBase = 'https://lightvala.test/api/v1'}) async {
   final kv = MemoryKV();
   final session = Session(kv);
   await session.load();
   if (user != null && token != null) await session.save(token, user, 'lightvala');
   final server = FakeServer();
-  final api = ApiClient(baseUrl: 'https://lightvala.test/api/v1', session: session, client: server.client);
+  final api = ApiClient(baseUrl: apiBase, session: session, client: server.client);
   final outbox = Outbox(MemoryOutboxStore(), await CryptoBox.open(kv), api);
   final src = FakeFixSource();
   final tracker = DutyTracker(api: api, source: src, flushEvery: const Duration(hours: 1));
