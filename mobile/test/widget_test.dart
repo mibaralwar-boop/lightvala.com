@@ -215,4 +215,42 @@ void main() {
     await t.pump();
     expect(pin().obscureText, isFalse);
   });
+
+  testWidgets('login shows a useful network error, never the offline outbox queued message', (t) async {
+    phoneSize(t);
+    final (sv, server, _, _) = await makeServices(token: null);
+    server.offline = true;
+    await t.pumpWidget(wrap(sv, const LoginScreen()));
+    await t.enterText(find.byKey(const Key('phone')), '9876543210');
+    await t.enterText(find.byKey(const Key('pin')), '482913');
+    await t.tap(find.byKey(const Key('loginBtn')));
+    await settle(t);
+    expect(find.textContaining('सर्वर से संपर्क नहीं हो पाया'), findsOneWidget);
+    expect(find.textContaining('जाँचें'), findsWidgets);
+    expect(sv.session.token, isNull);
+  });
+
+  testWidgets('server check uses unauthenticated health, and shows API host', (t) async {
+    phoneSize(t);
+    final (sv, server, _, _) = await makeServices(token: null);
+    server.routes['GET /health'] = (200, {'status': 'healthy'});
+    await t.pumpWidget(wrap(sv, const LoginScreen()));
+    expect(find.text('सर्वर: lightvala.test'), findsOneWidget);
+    await t.tap(find.byKey(const Key('serverCheckBtn')));
+    await settle(t);
+    expect(server.paths, contains('GET /health'));
+    expect(find.textContaining('सर्वर से कनेक्शन सही है'), findsOneWidget);
+    expect(server.paths.where((p) => p == 'POST /auth/login'), isEmpty);
+  });
+
+  testWidgets('login rejects missing credentials without server request', (t) async {
+    phoneSize(t);
+    final (sv, server, _, _) = await makeServices(token: null);
+    await t.pumpWidget(wrap(sv, const LoginScreen()));
+    await t.tap(find.byKey(const Key('loginBtn')));
+    await t.pump();
+    expect(find.textContaining('मोबाइल नंबर और PIN'), findsOneWidget);
+    expect(server.paths, isEmpty);
+  });
+
 }
