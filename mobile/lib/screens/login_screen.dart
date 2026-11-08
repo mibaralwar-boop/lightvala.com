@@ -72,6 +72,7 @@ class _LoginScreenState extends State<LoginScreen> {
       final user = rawUser.cast<String, dynamic>();
       await sv.session.save(token, user, ((user['firm'] as Map?)?['slug'] as String?) ?? firm ?? '');
       sv.lang.value = (user['lang'] as String?) ?? 'hi';
+      await sv.updates.applyLoginResponse(d['mobile_update']); // first update check uses the login response (v0.7.3)
       sv.authChanged.changed();
     } on ApiError catch (e) {
       if (!mounted) return;

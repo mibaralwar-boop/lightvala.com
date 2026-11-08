@@ -136,15 +136,18 @@ final class AdminOverview
     {
         Perm::requireAdmin($c);
         $input = self::validatedSettings($b);
-        // Re-read latest settings to avoid overwriting another Admin's update.
-        $db = Db::get();
-        $row = $db->one('SELECT settings_json FROM tenants WHERE id = ?', [$c->tid()]);
-        if (!$row) throw \Lighthouse\Core\HttpError::notFound('tenant');
-        $s = \Lighthouse\Core\Util::dejson($row['settings_json'], []);
-        if (!is_array($s)) $s = [];
-        $s = array_replace($s, $input);
-        $db->exec('UPDATE tenants SET settings_json = ? WHERE id = ?', [\Lighthouse\Core\Util::json($s), $c->tid()]);
-        \Lighthouse\Core\Audit::log($c->tid(), $c->uid(), 'settings.update', 'tenant', $c->tid(), $input, $c->ip);
+        // Re-read latest settings under a row lock so a concurrent save (or the Android update policy) is never lost.
+        $s = Db::get()->tx(function (Db $db) use ($c, $input) {
+            $row = $db->one('SELECT settings_json FROM tenants WHERE id = ? FOR UPDATE', [$c->tid()]);
+            if (!$row) throw \Lighthouse\Core\HttpError::notFound('tenant');
+            $s = \Lighthouse\Core\Util::dejson($row['settings_json'], []);
+            if (!is_array($s)) $s = [];
+            $before = array_intersect_key($s, $input); // v0.7.3: audit before/after so any change can be rolled back by hand
+            $s = array_replace($s, $input);
+            $db->exec('UPDATE tenants SET settings_json = ? WHERE id = ?', [\Lighthouse\Core\Util::json($s), $c->tid()]);
+            \Lighthouse\Core\Audit::log($c->tid(), $c->uid(), 'settings.update', 'tenant', $c->tid(), ['before' => $before, 'after' => $input], $c->ip);
+            return $s;
+        });
         return ['settings' => $s];
     }
 }

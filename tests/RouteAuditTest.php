@@ -26,7 +26,7 @@ final class RouteAuditTest extends TestCase
     }
 
     /** Routes a labour phone legitimately uses. Everything else must never return 200 to a labour token. */
-    private const LABOUR_OK = ['/me', '/me/', '/duty/', '/voice/', '/media/photos', '/media/videos', '/auth/'];
+    private const LABOUR_OK = ['/me', '/me/', '/duty/', '/voice/', '/media/photos', '/media/videos', '/auth/', '/mobile/update-policy']; // v0.7.3: every app user reads own firm's update policy
 
     public function testLabourCannotReachStaffRoutes(): void
     {

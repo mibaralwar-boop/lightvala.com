@@ -45,7 +45,7 @@ final class PermissionMatrixTest extends TestCase
         }
         foreach ($rows as $r) {
             if (!isset($r['LABOUR'])) continue;
-            $labourOk = str_starts_with($r['route'], 'GET /me') || str_starts_with($r['route'], 'POST /me') || str_contains($r['route'], '/duty/') || str_contains($r['route'], '/voice/') || str_contains($r['route'], '/media/') || str_contains($r['route'], '/auth/');
+            $labourOk = str_starts_with($r['route'], 'GET /me') || str_starts_with($r['route'], 'POST /me') || str_contains($r['route'], '/duty/') || str_contains($r['route'], '/voice/') || str_contains($r['route'], '/media/') || str_contains($r['route'], '/auth/') || $r['route'] === 'GET /mobile/update-policy'; // own firm's app update policy (read only)
             if (!$labourOk) $this->assertTrue($r['LABOUR'] !== 'ALLOW-200', "labour got 200 on {$r['route']}");
         }
         foreach (['GET /workers/{id}/ledger', 'GET /payroll/preview', 'GET /finance/cashbook'] as $pay) $this->assertTrue(str_starts_with($byRoute[$pay]['DRIVER'], 'DENY'), "driver must not see pay: $pay");

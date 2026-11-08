@@ -566,64 +566,71 @@ async function systemCard() {
         h('td', {}, `${r.from || '—'} → ${r.to || '—'}`), h('td', {}, (r.applied || []).join(', ') || '—'), h('td', {}, r.backup ? r.backup + (r.backup_verified ? ' ✓' : '') : '—')))))) : empty(),
     h('details', { style: 'margin-top:10px' }, h('summary', {}, t('migrationHistory') + ` (${d.migrations.length})`), h('table', {}, h('tbody', {}, ...d.migrations.map(m => h('tr', {}, h('td', {}, m.version), h('td', {}, fmtTime(m.applied_at)), h('td', { class: 'muted' }, String(m.checksum || '').slice(0, 12))))))));
 }
-/** Admin-controlled version thresholds apply per firm; Flutter must enforce during launch/login/resume. */
+/** Admin-controlled Android version policy for THIS firm only (v0.7.3). The app (build 73+) checks it on start, login and resume. */
 async function androidUpdateCard() {
+  const L = (hi, en) => S.lang === 'hi' ? hi : en;
   let p;
   try { p = await api('/admin/mobile-updates'); }
-  catch (e) { return h('div', { class: 'card' }, h('h2', {}, 'Android App Updates'), errBox(e)); }
-  const enabled = h('input', { type: 'checkbox', checked: p.enabled });
-  const force = h('input', { type: 'checkbox', checked: p.force_update });
-  const latest = h('input', { type: 'number', min: '1', max: '2147483647', step: '1', value: String(p.latest_build) });
-  const minimum = h('input', { type: 'number', min: '1', max: '2147483647', step: '1', value: String(p.minimum_build) });
-  const url = h('input', { type: 'url', value: p.download_url || '', placeholder: 'https://play.google.com/store/apps/details?id=...' });
-  const hi = h('textarea', { rows: '2' }, p.message_hi || '');
-  const en = h('textarea', { rows: '2' }, p.message_en || '');
+  catch (e) { return h('div', { class: 'card' }, h('h2', {}, L('Android ऐप अपडेट', 'Android app updates')), errBox(e)); }
+  const enabled = h('input', { type: 'checkbox', checked: p.enabled, 'aria-label': L('अपडेट जाँच चालू', 'Update checks on') });
+  const force = h('input', { type: 'checkbox', checked: p.force_update, 'aria-label': L('पुराना ऐप ज़रूरी अपडेट', 'Force old builds to update') });
+  const tested = h('input', { type: 'checkbox', 'aria-label': L('नया बिल्ड टेस्ट हो चुका है', 'Newer build tested') });
+  const num = v => h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '2147483647', step: '1', value: String(v) });
+  const latest = num(p.latest_build), minimum = num(p.minimum_build);
+  const url = h('input', { type: 'url', value: p.download_url || '', placeholder: 'https://play.google.com/store/apps/details?id=com.lightvala.lighthouse' });
+  const hi = h('textarea', { rows: '2', maxlength: '300' }, p.message_hi || '');
+  const en = h('textarea', { rows: '2', maxlength: '300' }, p.message_en || '');
   const result = h('div', { role: 'status', 'aria-live': 'polite' });
   let saving = false;
   const save = h('button', { type: 'button', class: 'btn', onclick: async () => {
     if (saving) return;
     const a = Number(latest.value), b = Number(minimum.value);
-    if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < b || b < 1) {
-      result.replaceChildren(errBox(new Error('Latest Build must be >= Minimum Build (positive integers).'))); return;
-    }
+    let problem = null;
+    if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || b < 1 || a < b) problem = L('Latest Build, Minimum Build से कम नहीं हो सकता (पूरे अंक)।', 'Latest Build must be >= Minimum Build (whole numbers).');
+    else if (enabled.checked && !url.value.trim()) problem = L('अपडेट चालू करने के लिए आधिकारिक Download/Play Store लिंक भरें।', 'Enter the official download / Play Store link.');
+    else if (force.checked && !enabled.checked) problem = L('Force Update के लिए पहले अपडेट जाँच चालू करें।', 'Turn on update checks first.');
+    else if (force.checked && !tested.checked) problem = L('Force Update से पहले पुष्टि करें कि नया ऐप टेस्ट हो चुका है।', 'Confirm the newer build was tested before forcing.');
+    if (problem) { result.replaceChildren(errBox(new Error(problem))); return; }
     saving = true; save.disabled = true; result.replaceChildren();
     try {
       await api('/admin/mobile-updates', { method: 'POST', body: {
-        enabled: enabled.checked, force_update: force.checked,
-        latest_build: a, minimum_build: b, download_url: url.value.trim(),
-        message_hi: hi.value, message_en: en.value
+        enabled: enabled.checked, force_update: force.checked, latest_build: a, minimum_build: b,
+        download_url: url.value.trim(), message_hi: hi.value, message_en: en.value, ...(force.checked ? { confirm_tested_build: tested.checked } : {})
       }});
-      result.replaceChildren(h('p', { class: 'pill p-green' }, S.lang === 'hi' ? 'अपडेट पॉलिसी सेव हो गई।' : 'Update policy saved.'));
+      result.replaceChildren(h('p', { class: 'pill p-green' }, L('अपडेट पॉलिसी सेव हो गई।', 'Update policy saved.')));
     } catch (e) { result.replaceChildren(errBox(e)); }
     finally { saving = false; save.disabled = false; }
   } }, t('save'));
+  const hist = (p.history || []).slice(0, 5).map(r => h('li', {}, fmtTime(r.at), ' · ', r.after ? `${r.after.enabled ? 'ON' : 'OFF'}${r.after.force_update ? ' · FORCE' : ''} · min ${r.after.minimum_build} · latest ${r.after.latest_build}` : '—'));
   return h('div', { class: 'card', style: 'grid-column:1/-1' },
-    h('h2', { style: 'margin-top:0' }, 'Android App · Update Control'),
-    h('p', { class: 'muted' }, S.lang === 'hi' ?
-      'यह सेटिंग इस फर्म के लिए है। पुराने Android APK में Force Update लागू करने के लिए Flutter Client को नई Update Policy API से जोड़ना आवश्यक है।' :
-      'Firm-specific policy. Install a compatible Flutter app version before force-update can be enforced.'),
+    h('h2', { style: 'margin-top:0' }, L('Android ऐप · अपडेट कंट्रोल', 'Android app · update control')),
+    h('p', { class: 'muted' }, L('सिर्फ़ इस फर्म के लिए। ऐप बिल्ड 73 (v0.7.3) से ऐप खुलते, लॉगिन और वापस आने पर यह जाँचता है। इंटरनेट न हो तो काम नहीं रुकता।',
+      'This firm only. App build 73 (v0.7.3) and newer check this on start, login and resume; no lock-out when offline.')),
     h('div', { class: 'grid g2' },
-      field('Enable app update checks', enabled), field('Force older builds to update', force),
-      field('Latest Android Build', latest), field('Minimum Supported Build', minimum),
-      field('Official HTTPS Download / Play Store URL', url),
-      field('Hindi Message', hi), field('English Message', en)), save, result);
+      field(L('अपडेट जाँच चालू', 'Enable update checks'), enabled), field(L('पुराना ऐप ज़रूरी अपडेट (Force)', 'Force older builds to update'), force),
+      field(L('नया Android बिल्ड (Latest)', 'Latest Android build'), latest), field(L('न्यूनतम चलने वाला बिल्ड (Minimum)', 'Minimum supported build'), minimum),
+      field(L('आधिकारिक HTTPS लिंक (lightvala.com / Play Store)', 'Official HTTPS link (lightvala.com / Play Store)'), url),
+      field(L('हिंदी संदेश', 'Hindi message'), hi), field(L('English संदेश', 'English message'), en),
+      field(L('मैंने नया बिल्ड फ़ोन पर इंस्टॉल करके टेस्ट किया है', 'I installed and tested the newer build'), tested)),
+    save, result,
+    hist.length ? h('div', { style: 'margin-top:10px' }, h('b', {}, L('पिछले बदलाव', 'Recent changes')), h('ul', {}, ...hist)) : null);
 }
 /** Existing operational controls: persisted in the tenant's settings_json (no schema migration). */
 async function operationsSettingsCard() {
   let d;
   try { d = await api('/admin/settings'); }
-  catch (e) { return h('div', { class: 'card' }, h('h2', {}, 'Operations Settings'), errBox(e)); }
+  catch (e) { return h('div', { class: 'card' }, h('h2', {}, 'काम की सेटिंग / Operations settings'), errBox(e)); }
   const s = d.settings || {};
   const rows = [
-    ['day_shift_start','Day shift start','time'], ['day_shift_end','Day shift end','time'],
-    ['night_shift_start','Night shift start','time'], ['night_shift_end','Night shift end','time'],
-    ['gps_interval_moving_sec','GPS moving interval (seconds)','number',10,600],
-    ['gps_interval_still_sec','GPS still interval (seconds)','number',30,1800],
-    ['map_poll_sec','Live map refresh (seconds)','number',15,120],
-    ['gps_retention_days','GPS retention (days)','number',1,365],
-    ['geofence_default_m','Default geofence (metres)','number',25,2000],
-    ['auto_off_grace_min','Duty auto-end grace (minutes)','number',0,360],
-    ['duty_reminder_before_end_min','Duty end reminder (minutes)','number',0,180],
+    ['day_shift_start','दिन शिफ्ट शुरू / Day shift start','time'], ['day_shift_end','दिन शिफ्ट खत्म / Day shift end','time'],
+    ['night_shift_start','रात शिफ्ट शुरू / Night shift start','time'], ['night_shift_end','रात शिफ्ट खत्म / Night shift end','time'],
+    ['gps_interval_moving_sec','GPS चलते समय (सेकंड) / moving','number',10,600],
+    ['gps_interval_still_sec','GPS रुके रहने पर (सेकंड) / still','number',30,1800],
+    ['map_poll_sec','लाइव मैप रिफ्रेश (सेकंड) / map refresh','number',15,120],
+    ['gps_retention_days','GPS कितने दिन रखें / retention (days)','number',1,365],
+    ['geofence_default_m','साइट दायरा (मीटर) / geofence (m)','number',25,2000],
+    ['auto_off_grace_min','ड्यूटी अपने-आप बंद (मिनट) / auto-end grace','number',0,360],
+    ['duty_reminder_before_end_min','ड्यूटी खत्म याद दिलाएँ (मिनट) / end reminder','number',0,180],
   ];
   const fields = rows.map(([name,label,type,min,max]) => [name, h('input', {
     type, value: String(s[name] ?? ''), ...(min === undefined ? {} : {min: String(min),max: String(max),step:'1'})
