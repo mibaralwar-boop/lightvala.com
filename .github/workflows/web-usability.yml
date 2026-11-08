@@ -1,0 +1,37 @@
+name: Web usability checks
+on:
+  push:
+    branches: [codex/web-usability-20261108]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check syntax and view behavior
+        run: |
+          node --check public_html/app.js
+          node tests/http/usability_unit.js
+          python3 -m py_compile tests/http/usability_fixture.py
+      - name: Install browser test tools
+        run: |
+          npm install --prefix /tmp/lightvala-web-qa playwright@1.58.2
+          /tmp/lightvala-web-qa/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test desktop and mobile layouts against synthetic records
+        env:
+          NODE_PATH: /tmp/lightvala-web-qa/node_modules
+        run: |
+          python3 tests/http/usability_fixture.py >/tmp/lightvala-web-fixture.log 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/http/usability_browser.js
