@@ -48,8 +48,11 @@ async function api(path, { method = 'GET', body, key } = {}) {
   if (S.token) headers['Authorization'] = 'Bearer ' + S.token;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method === 'POST') headers['Idempotency-Key'] = key || idem();
-  const r = await fetch(API + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
+  let r;
+  try { r = await fetch(API + path, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined }); }
+  catch (_) { const e = new Error(S.lang === 'hi' ? 'सर्वर से संपर्क नहीं हो पाया। इंटरनेट जाँचें और फिर कोशिश करें।' : 'Could not reach the server. Check the internet and try again.'); e.code = 'offline'; throw e; }
   let j = {}; try { j = await r.json(); } catch (_) {}
+  if (r.status >= 500 && !j.error) { const e = new Error((S.lang === 'hi' ? 'सर्वर में दिक्कत है' : 'Server problem') + ' (HTTP ' + r.status + ')'); e.code = 'server_error'; throw e; }
   if (r.status === 401 && path !== '/auth/login' && path !== '/auth/secret/change') { logout(); throw new Error(t('login')); }
   if (r.status === 403 && j.error?.code === 'secret_change_required' && S.user) { S.user.must_change_secret = true; setTimeout(render, 0); }
   if (!r.ok || j.ok === false) { const e = new Error((S.lang === 'hi' ? j.error?.message_hi : j.error?.message_en) || ('HTTP ' + r.status)); e.code = j.error?.code; e.data = j.error; throw e; }
@@ -76,10 +79,16 @@ function loginView() {
     const show = pw.type === 'password'; pw.type = show ? 'text' : 'password';
     eye.textContent = t(show ? 'hidePassword' : 'showPassword'); eye.setAttribute('aria-pressed', String(show)); pw.focus();
   } }, t('showPassword'));
-  const msg = h('div'), chooser = h('div');
+  const msg = h('div', { 'aria-live': 'polite' }), chooser = h('div');
+  let busy = false; // v0.7.0: one login request at a time (a double click/Enter must not count two failed attempts)
   const go = async (firm) => {
+    if (busy) return;
     msg.replaceChildren();
     const ident = id.value.trim();
+    // Hindi-keyboard PIN digits (१२३४५६) are the same PIN; passwords with letters are sent exactly as typed.
+    if (/^[0-9\u0966-\u096F]+$/.test(pw.value)) pw.value = pw.value.replace(/[\u0966-\u096F]/g, c => String(c.charCodeAt(0) - 0x0966));
+    if (!ident || !pw.value) { msg.append(errBox(new Error(t('loginMissing')))); return; }
+    busy = true; loginBtn.disabled = true; loginBtn.textContent = t('checking');
     try {
       if (ident.includes('@')) {
         const d = await api('/platform/login', { method: 'POST', body: { email: ident, password: pw.value } });
@@ -98,13 +107,16 @@ function loginView() {
         return;
       }
       msg.append(errBox(e));
+    } finally {
+      busy = false; loginBtn.disabled = false; loginBtn.textContent = t('verify');
     }
   };
   pw.addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); });
+  const loginBtn = h('button', { class: 'btn', id: 'loginBtn', style: 'width:100%;margin-top:14px', onclick: () => go() }, t('verify'));
   return h('div', { class: 'login' },
     h('div', { class: 'row' }, h('div', { class: 'mark' }, 'L'), h('h1', {}, t('appName')), h('div', { class: 'right' }, langSwitch())),
     h('div', { class: 'card', style: 'margin-top:18px' }, field(t('phoneOrEmail'), id), field(t('passwordOrPin'), h('div', { class: 'pw-row' }, pw, eye)),
-      h('button', { class: 'btn', style: 'width:100%;margin-top:14px', onclick: () => go() }, t('verify')), chooser, msg));
+      loginBtn, chooser, msg));
 }
 function changeSecretView() {
   const plain = { autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false' };

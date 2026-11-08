@@ -65,7 +65,8 @@ final class Ledger
         foreach ($db->all('SELECT l.*, a.code FROM journal_lines l JOIN accounts a ON a.id = l.account_id WHERE l.entry_id = ?', [$entryId]) as $l) {
             $lines[] = ['account' => $l['code'], 'dr' => (int)$l['credit_paise'], 'cr' => (int)$l['debit_paise'], 'party_type' => $l['party_type'], 'party_id' => $l['party_id'], 'event_site_id' => $l['event_site_id']];
         }
-        $id = self::post($tenantId, $actor, 'REVERSAL', Clock::localDate('Asia/Kolkata'), $lines, 'rev:' . $entryId, 'journal_entry', $entryId, mb_substr('Reversal: ' . $reason, 0, 255), $entryId);
+        $tz = (string)($db->val('SELECT timezone FROM tenants WHERE id = ?', [$tenantId]) ?: 'Asia/Kolkata'); // firm's own business date
+        $id = self::post($tenantId, $actor, 'REVERSAL', Clock::localDate($tz), $lines, 'rev:' . $entryId, 'journal_entry', $entryId, mb_substr('Reversal: ' . $reason, 0, 255), $entryId);
         Audit::log($tenantId, $actor, 'journal.reverse', 'journal_entry', $entryId, ['reason' => $reason, 'reversal' => $id]);
         return $id;
     }

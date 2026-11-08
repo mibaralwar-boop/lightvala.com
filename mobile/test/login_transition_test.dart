@@ -45,34 +45,37 @@ void main() {
     });
   }
 
-  testWidgets('live rc2 missing firm retries exactly once with legacy firm and logs in', (t) async {
+  testWidgets('older server that needs a firm code: app asks for it, never guesses a firm', (t) async {
     phoneSize(t);
     final (sv, server, _, _) = await makeServices(token: null, apiBase: AppConfig.productionApi);
     server.routes['POST /auth/login'] = (req) {
-      final body = server.bodyOf('POST /auth/login');
+      final body = jsonDecode(req.body) as Map<String, dynamic>;
       if (!body.containsKey('firm')) {
         return (422, {'code': 'missing_field', 'field': 'firm',
           'message_hi': 'ज़रूरी जानकारी नहीं मिली: firm', 'message_en': 'Missing field: firm'});
       }
-      expect(body['firm'], AppConfig.legacyLiveFirm);
       return (200, {'token': 'synthetic-live-token',
-        'user': {...labourUser, 'firm': {'slug': 'lightvala'}}});
+        'user': {...labourUser, 'firm': {'slug': body['firm']}}});
     };
     server.routes['GET /duty/state'] = (200, {'duty': {'status': 'OFF_DUTY'}});
     await t.pumpWidget(LighthouseApp(services: sv));
+    expect(find.byKey(const Key('firmCode')), findsNothing);
     await t.enterText(find.byKey(const Key('phone')), '9876543210');
     await t.enterText(find.byKey(const Key('pin')), 'SyntheticSecret123');
     await t.tap(find.byKey(const Key('loginBtn')));
     await settle(t);
+    expect(server.paths.where((p) => p == 'POST /auth/login').length, 1, reason: 'no automatic retry with an invented firm');
+    expect(find.byKey(const Key('firmCode')), findsOneWidget);
+    expect(sv.session.loggedIn, isFalse);
+    await t.enterText(find.byKey(const Key('firmCode')), ' Roshni-Lights ');
+    await t.tap(find.byKey(const Key('loginBtn')));
+    await settle(t);
     final calls = server.calls.where((r) => r.url.path.endsWith('/auth/login')).toList();
-    expect(calls.length, 2, reason: 'retry only after the specific legacy validation error');
-    final first = jsonDecode(calls.first.body) as Map<String, dynamic>;
+    expect(calls.length, 2);
     final second = jsonDecode(calls.last.body) as Map<String, dynamic>;
-    expect(first.containsKey('firm'), isFalse);
-    expect(second['firm'], 'lightvala');
-    expect(second['secret'], first['secret']);
+    expect(second['firm'], 'roshni-lights');
     expect(find.byType(LoginScreen), findsNothing);
-    expect(sv.session.loggedIn, isTrue);
+    expect(sv.session.firm, 'roshni-lights');
   });
 
   testWidgets('invalid credentials on live are never retried or exposed', (t) async {

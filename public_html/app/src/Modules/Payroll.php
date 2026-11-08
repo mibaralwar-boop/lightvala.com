@@ -406,10 +406,32 @@ final class Payroll
         if (!in_array($e['kind'], ['WAGE_PAYMENT', 'ADVANCE_APPLIED', 'ADVANCE_ISSUED', 'EXPENSE', 'CLIENT_RECEIPT', 'VENDOR_PAYMENT', 'CLIENT_INVOICE', 'VENDOR_BILL', 'TRANSFER', 'OPENING'], true)) {
             throw HttpError::bad('not_reversible_here', 'इस तरह की एंट्री यहाँ से नहीं उलट सकते।', 'Use attendance correction to reverse earnings');
         }
+        if ($e['kind'] === 'ADVANCE_ISSUED') {
+            // v0.7.0: an advance that was already adjusted against wages cannot be un-paid first (the worker-advance
+            // balance would turn negative = money the firm "owes" for an advance). Reverse the adjustment first.
+            $workerId = (string)$db->val("SELECT l.party_id FROM journal_lines l JOIN accounts a ON a.id = l.account_id WHERE l.entry_id = ? AND a.code = 'WORKER_ADV' AND l.party_type = 'WORKER'", [$entryId]);
+            if ($workerId !== '') {
+                $db->one('SELECT id FROM workers WHERE id = ? AND tenant_id = ? FOR UPDATE', [$workerId, $c->tid()]); // serialise with settle()
+                $issued = (int)$db->val("SELECT COALESCE(SUM(l.debit_paise),0) FROM journal_lines l JOIN accounts a ON a.id = l.account_id WHERE l.entry_id = ? AND a.code = 'WORKER_ADV' AND l.party_id = ?", [$entryId, $workerId]);
+                $outstanding = Ledger::balance($c->tid(), 'WORKER_ADV', 'WORKER', $workerId);
+                if ($outstanding - $issued < 0) {
+                    throw HttpError::conflict('advance_already_applied', 'यह एडवांस मजदूरी में समायोजित हो चुका है। पहले वह समायोजन उलटें।', 'Advance already adjusted against wages: reverse that adjustment first');
+                }
+            }
+        }
         $rev = Ledger::reverse($c->tid(), $c->uid(), $entryId, $reason);
         foreach ($db->all('SELECT * FROM earning_settlements WHERE tenant_id = ? AND journal_entry_id = ?', [$c->tid(), $entryId]) as $s) {
             $db->insert('earning_settlements', ['id' => Util::uuid(), 'tenant_id' => $c->tid(), 'earning_id' => $s['earning_id'], 'kind' => 'REVERSAL', 'amount_paise' => -(int)$s['amount_paise'], 'journal_entry_id' => $rev, 'created_at' => Clock::nowSql()]);
         }
+        // v0.7.0: keep the business documents consistent with the journal (originals are never edited or deleted).
+        if ($e['kind'] === 'ADVANCE_ISSUED' && $e['source_type'] === 'advance_request' && $e['source_id']) {
+            // the payout was undone: the approved request can be paid again (previously it stayed PAID for ever)
+            $db->exec("UPDATE advance_requests SET status = 'APPROVED', payment_entry_id = NULL, version = version + 1 WHERE id = ? AND tenant_id = ? AND payment_entry_id = ?", [$e['source_id'], $c->tid(), $entryId]);
+        }
+        if ($e['kind'] === 'EXPENSE' && $e['source_type'] === 'expense' && $e['source_id']) {
+            $db->exec("UPDATE expenses SET status = 'REVERSED', version = version + 1 WHERE id = ? AND tenant_id = ? AND posted_entry_id = ?", [$e['source_id'], $c->tid(), $entryId]);
+        }
+        Audit::log($c->tid(), $c->uid(), 'finance.reverse', 'journal_entry', $entryId, ['kind' => $e['kind'], 'reversal' => $rev], $c->ip);
         return ['reversal_entry_id' => $rev];
     }
 }

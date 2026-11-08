@@ -34,8 +34,22 @@ final class AuthService
     private static function dummyHash(): string { return self::$dummy ??= password_hash(bin2hex(random_bytes(8)), PASSWORD_DEFAULT); }
 
     /** Labour: 6–8 digit PIN. Staff (Admin/Manager): ≥ 10 chars with a letter and a digit. */
+    /**
+     * v0.7.0: a PIN typed on a Hindi keyboard arrives as Devanagari digits (१२३४५६). PINs are stored as ASCII digits,
+     * so such a correct PIN always failed as "wrong PIN". A secret made ONLY of digits is mapped to ASCII digits;
+     * anything else (passwords with letters) is left exactly as typed. Applied wherever a secret is set or checked.
+     */
+    public static function canonicalSecret(string $secret): string
+    {
+        if ($secret !== '' && preg_match('/^[0-9\x{0966}-\x{096F}]+$/u', $secret)) {
+            return strtr($secret, ['०' => '0', '१' => '1', '२' => '2', '३' => '3', '४' => '4', '५' => '5', '६' => '6', '७' => '7', '८' => '8', '९' => '9']);
+        }
+        return $secret;
+    }
+
     public static function validateSecret(string $role, string $secret): void
     {
+        $secret = self::canonicalSecret($secret);
         if ($role === 'LABOUR') {
             if (!preg_match('/^\d{6,8}$/', $secret)) throw HttpError::bad('weak_pin', 'PIN 6 से 8 अंकों का होना चाहिए।', 'PIN must be 6-8 digits');
             if (preg_match('/^(\d)\1+$/', $secret) || in_array($secret, ['123456', '1234567', '12345678', '654321', '000000', '111111'], true)) throw HttpError::bad('weak_pin', 'बहुत आसान PIN है, दूसरा चुनें।', 'PIN too easy');
@@ -46,7 +60,7 @@ final class AuthService
         }
     }
 
-    public static function hashSecret(string $secret): string { return password_hash($secret, PASSWORD_DEFAULT); }
+    public static function hashSecret(string $secret): string { return password_hash(self::canonicalSecret($secret), PASSWORD_DEFAULT); }
 
     /**
      * Password / PIN login (no OTP). Same error for unknown phone, wrong secret, inactive user (no enumeration).
@@ -59,7 +73,7 @@ final class AuthService
         // Firm code is OPTIONAL: one website, one login. Without it the firm is found from the mobile number + secret.
         $slug = strtolower((string)V::str($b, 'firm', 60, false));
         $phone = self::normalizePhone(V::str($b, 'phone', 20));
-        $secret = (string)V::str($b, 'secret', 200);
+        $secret = self::canonicalSecret((string)V::str($b, 'secret', 200));
         $client = V::enum($b, 'client', ['mobile', 'web']);
         RateLimit::hit('login:ip:' . $r->ip, 40, 900);
         RateLimit::hit('login:acct:' . ($slug !== '' ? $slug : '*') . ':' . $phone, 20, 900);
@@ -163,8 +177,8 @@ final class AuthService
     /** Self-service change (also clears must_change). Requires the current secret. Other sessions are revoked. */
     public static function changeOwnSecret(Ctx $c, array $b): array
     {
-        $cur = (string)V::str($b, 'current', 200);
-        $new = (string)V::str($b, 'new', 200);
+        $cur = self::canonicalSecret((string)V::str($b, 'current', 200));
+        $new = self::canonicalSecret((string)V::str($b, 'new', 200));
         RateLimit::hit('secretchg:' . $c->uid(), 10, 900);
         $u = Db::get()->one('SELECT * FROM users WHERE id = ?', [$c->uid()]);
         if (!$u['secret_hash'] || !password_verify($cur, $u['secret_hash'])) throw new HttpError(401, 'login_failed', 'पुराना पासवर्ड/PIN गलत है।', 'Current password/PIN is wrong');

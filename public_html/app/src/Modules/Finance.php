@@ -119,7 +119,7 @@ final class Finance
     {
         Perm::requireAdmin($c);
         $month = V::str($q, 'month', 7);
-        if (!preg_match('/^\d{4}-\d{2}$/', $month)) V::invalid('month');
+        if (!preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $month)) V::invalid('month'); // v0.7.0: "2026-13" used to become 1970
         $from = "$month-01"; $to = date('Y-m-t', strtotime($from));
         $rows = Db::get()->all('SELECT a.code, a.type, COALESCE(SUM(l.debit_paise),0) AS dr, COALESCE(SUM(l.credit_paise),0) AS cr FROM journal_lines l JOIN journal_entries e ON e.id = l.entry_id JOIN accounts a ON a.id = l.account_id
             WHERE l.tenant_id = ? AND e.occurred_on BETWEEN ? AND ? AND a.type IN (\'INCOME\',\'EXPENSE\') GROUP BY a.code, a.type', [$c->tid(), $from, $to]);
