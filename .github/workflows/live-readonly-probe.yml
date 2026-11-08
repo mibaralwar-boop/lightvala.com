@@ -1,0 +1,44 @@
+name: Lightvala live read-only probe (GET only, no credentials, no writes)
+
+# Evidence for the single-domain release: what https://lightvala.com serves NOW (version via public asset hashes),
+# whether private paths are refused, and whether any staging copy is still publicly reachable.
+# Sends only anonymous GET/HEAD requests. Never logs in, never posts, never uses secrets.
+on:
+  push:
+    branches: ['claude/single-domain-v0.7.0']
+    paths: ['.github/workflows/live-readonly-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Probe (anonymous GET only)
+        shell: bash
+        run: |
+          set -u
+          probe() { # url  -> status, bytes, content-type, first 120 safe chars (never more)
+            local u="$1" out
+            out=$(curl -sS -o /tmp/b -w '%{http_code} %{size_download} %{content_type}' --max-time 20 -A 'lightvala-readonly-probe' "$u" 2>&1) || out="ERR $out"
+            printf '%-70s %s | %s\n' "$u" "$out" "$(head -c 120 /tmp/b 2>/dev/null | tr -d '\r\n' | sed 's/[^[:print:]]//g')"
+          }
+          echo '== main site'
+          for p in / /api/v1/health /login /admin /manager /platform /api/index.php/v1/health; do probe "https://lightvala.com$p"; done
+          probe https://www.lightvala.com/
+          probe http://lightvala.com/
+          echo '== live asset versions (compare with package index.html)'
+          curl -sS --max-time 20 https://lightvala.com/ | grep -oE '/app\.(js|css)\?v=[0-9a-f]{12}' || echo 'no versioned assets'
+          echo '== private paths (expect 403/404, no content)'
+          for p in /.env /.git/HEAD /.git/config /.user.ini /app/release.json /app/config/config.php /app/config/installed.lock.php /app/config/config.extra.php \
+                   /app/storage/ /app/storage/backups/ /app/storage/logs/backup.log /app/storage/releases/last_result.json /app/src/App.php /app/migrations/005_backup_tracking.sql \
+                   /app/bin/release.php /app/docs/DEPLOY_LIGHTVALA.md /install/ /README.md /.htaccess; do probe "https://lightvala.com$p"; done
+          echo '== staging copies (single-domain target: none publicly serving the app)'
+          for u in https://staging.lightvala.com/ https://staging.lightvala.com/api/v1/health \
+                   https://lightvala.com/staging-lightvala/ https://lightvala.com/staging-lightvala/api/v1/health \
+                   https://lightvala.com/staging-lightvala/app/config/initial_credentials.php https://lightvala.com/staging-lightvala/app/config/staging_owner_admin.php \
+                   https://lightvala.com/staging-lightvala/default.php https://lightvala.com/staging-lightvala/app/release.json; do probe "$u"; done
+          echo '== TLS + headers'
+          curl -sSI --max-time 20 https://lightvala.com/ | grep -iE '^(HTTP|strict-transport|content-security|x-content-type|referrer-policy|x-frame|server|cache-control|x-litespeed)' || true
+          curl -sSI --max-time 20 https://lightvala.com/api/v1/health | grep -iE '^(HTTP|cache-control|x-robots|content-type)' || true
