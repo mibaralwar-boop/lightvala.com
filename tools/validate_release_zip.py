@@ -28,7 +28,7 @@ usize = sum(i.file_size for i in infos); csize = sum(i.compress_size for i in in
 fail(f'suspicious ratio {usize/csize:.0f}') if usize / csize > 20 or usize > 50_000_000 else ok(f'size {usize} bytes, ratio {usize/csize:.1f}')
 deny = [r'(^|/)\.env', r'(^|/)\.git(/|$)', r'\.user\.ini$', r'^app/config/(?!\.htaccess$|index\.html$)', r'installed\.lock', r'setup_token', r'initial_credentials',
         r'staging', r'default\.php$', r'^app/docs/', r'(^|/)(tests?|mobile|node_modules|\.github)/', r'\.(enc|jks|keystore|p12|pem|key|sql\.gz|ndjson(\.gz)?|zip|apk|aab|bak|log|tar|gz)$', r'key\.properties$']
-hits = [n for n in names if any(re.search(p, n) for p in deny)]
+hits = [n for n in names if not n.endswith('/') and any(re.search(p, n) for p in deny)]
 fail(f'forbidden paths {hits[:8]}') if hits else ok('no secrets/config/runtime/staging/tests/mobile/docs/archives by path')
 store = [n for n in names if n.startswith('app/storage/') and not n.endswith('/') and not re.search(r'/(\.htaccess|index\.html)$', n)]
 fail(f'runtime storage files {store[:5]}') if store else ok('app/storage contains only protective placeholders')

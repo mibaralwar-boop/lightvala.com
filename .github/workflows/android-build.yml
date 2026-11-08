@@ -52,7 +52,9 @@ jobs:
         run: flutter pub get
       - name: Analyze
         working-directory: mobile
-        run: flutter analyze 2>&1 | tee flutter-analyze.txt
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee flutter-analyze.txt
       - name: Run Flutter tests
         working-directory: mobile
         run: |
