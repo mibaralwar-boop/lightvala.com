@@ -13,22 +13,36 @@ const phones = { lab: '97' + uniq + '01', mgr: '97' + uniq + '02', drv: '97' + u
 (async () => {
   const b = await chromium.launch();
   const ctxFor = async (mobile) => { const ctx = await b.newContext(mobile ? { ...devices['Pixel 7'] } : { viewport: { width: 1366, height: 900 } }); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); return p; };
-  const login = async (p, id, pw) => { await p.goto(base + '/', { waitUntil: 'networkidle' }); const i = p.locator('.login input'); await i.nth(0).fill(id); await i.nth(1).fill(pw); await p.locator('.login button.btn').click(); await p.waitForTimeout(900); };
+  const login = async (p, id, pw) => { await p.goto(base + '/', { waitUntil: 'networkidle' }); const i = p.locator('.login input'); await i.nth(0).fill(id); await i.nth(1).fill(pw); await p.locator('.login button.btn').click(); await p.waitForTimeout(900); await p.locator('aside, .must-change, .choose-firm, .login .err').first().waitFor({ timeout: 20000 }).catch(() => {}); await p.waitForLoadState('networkidle').catch(() => {}); };
   const shot = async (p, n) => { if (shots) await p.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); };
-  const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(800); };
+  const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(800); await p.waitForLoadState('networkidle').catch(() => {}); };
   const step = async (p) => { await p.locator('.wizard-nav button.btn').click(); await p.waitForTimeout(400); };
-  const fill = async (p, label, val) => { await p.locator('.wizard .card div', { has: p.locator(`label:text-is("${label}")`) }).locator('input,select').first().fill(val); };
+  const fill = async (p, label, val) => { try { await p.locator('.wizard .card div', { has: p.locator(`label:text-is("${label}")`) }).locator('input,select').first().fill(val, { timeout: 20000 }); } catch (e) { await shot(p, 'FAIL_fill').catch(() => {}); console.log('  at failure: hash=' + await p.evaluate(() => location.hash) + ' | ' + (await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300)); throw e; } };
 
   for (const mobile of [false, true]) {
     const p = await ctxFor(mobile);
     await login(p, A.adminA.phone, A.adminA.password);
-    const nav = await p.locator('nav a[href="#staff"]').count();
+    const nav = await p.locator('aside a[href="#staff"]').count(); // side menu (the dashboard also has a quick-action link since v0.6.1)
     const cta = await p.locator('main a.add-staff').count();
     check(`${mobile ? 'phone' : 'desktop'}: Admin sees "स्टाफ और लेबर" menu and "+ लेबर / स्टाफ जोड़ें" on the dashboard`, nav === 1 && cta === 1);
     await shot(p, `${mobile ? 'm' : 'd'}01_dashboard_cta`);
     await go(p, 'staff');
     check(`${mobile ? 'phone' : 'desktop'}: Staff page has the Add button and search`, await p.locator('main a.add-staff').count() === 1 && await p.locator('.staff-search').count() === 1);
     await shot(p, `${mobile ? 'm' : 'd'}02_staff_list`);
+    if (mobile) {
+      const noHScroll = async () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+      const sideVisible = async () => p.evaluate(() => { const r = document.querySelector('.side').getBoundingClientRect(); return r.right > 10; });
+      check('phone: menu is a closed drawer (☰ button), no horizontal scrolling on staff page', await p.locator('.menu-btn').isVisible() && !(await sideVisible()) && await noHScroll());
+      await p.locator('.menu-btn').click(); await p.waitForTimeout(400);
+      check('phone: ☰ opens a vertical menu with "स्टाफ और लेबर"', await sideVisible() && await p.locator('nav a[href="#staff"]').isVisible());
+      await shot(p, 'm03_menu_drawer');
+      await p.locator('nav a[href="#home"]').click(); await p.waitForTimeout(800);
+      check('phone: tapping a menu item closes the drawer and opens the page', !(await sideVisible()) && await p.locator('main a.add-staff').isVisible() && await noHScroll());
+      await go(p, 'staffNew');
+      check('phone: wizard fits the screen (no horizontal scroll)', await p.locator('.wizard').isVisible() && await noHScroll());
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(800);
+      check('phone: reload keeps the new interface (#staffNew)', await p.locator('.wizard').isVisible());
+    }
     await p.context().close();
   }
 

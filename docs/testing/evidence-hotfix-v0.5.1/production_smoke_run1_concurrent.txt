@@ -1,0 +1,28 @@
+PASS  login: Admin by mobile + password, firm found automatically
+  PASS  admin: dashboard overview
+  PASS  admin: system panel (app + DB version, nothing pending)  (v0.5.1 / 004_release_runs)
+  PASS  staff creation: labour with Android + PIN (profile + rate + login)
+  PASS  staff creation: no-phone labour without login
+  PASS  staff creation: manager + driver are MANAGER logins (no 4th role)
+  PASS  staff list shows the 4 new people
+  PASS  manager: logs in; admin-only + pay routes refused (403)
+  PASS  labour (web): own dashboard 200; duty/staff routes refused labour_app_only
+  PASS  labour (app): first phone binds; own ledger 200
+  PASS  attendance: driver-assisted (no-phone worker) → Admin approves → one shift wage accrued  (assign 200 / assisted 200 / approve 200 / earned 70000)
+  PASS  driver: payroll/settings refused (403)
+  PASS  cashbook: vendor payment posts once and appears in the cash book  (post 200 / book 200)
+  PASS  inventory: stock-in 10 → warehouse balance 10  (move 200)
+  PASS  tenant isolation: temp firm cannot read/change 1 real firm(s)' staff, logins, wages
+  PASS  rolled back: no temporary firm left
+  FAIL  unchanged: users (fingerprint)
+  FAIL  unchanged: tenants (fingerprint)
+  FAIL  unchanged: workers (fingerprint)
+  PASS  unchanged: journal (fingerprint)
+  PASS  unchanged: attendance (fingerprint)
+  PASS  unchanged: stock (fingerprint)
+  PASS  unchanged: advances (fingerprint)
+  FAIL  unchanged: row counts  ({"tenants":2,"users":4,"workers":1,"attendance":0,"journal_entries":0,"journal_lines":0,"advance_requests":0,"device_bindings":0,"items":0,"parties":0,"event_sites":0})
+
+SMOKE: 24 checks, 4 fail
+RESULT: FAILED
+now_utc 2026-11-08T02:18:02+00:00

@@ -1,5 +1,10 @@
 # Requirements traceability: LightVala / Lighthouse
 
+## 8 November 2026 hardening update (unreleased)
+
+Current source/tests supersede historical status for the changed media, operator login and path workflows. LV-03–07, LV-17 and LV-18 map to `Media.php`, `Platform.php`, `RateLimit.php`, `Request.php`, `App.php` and `HardeningTest`. No migration. See current audit/feature matrix/test results; older V-NOW rows below describe 7 November, not live verification today. SaaS billing, privacy policy, serialized assets and full native/physical acceptance are still gaps or blocked decisions.
+
+
 Snapshot 2026-11-07 (updated after the production go-live) for branch `claude/new-session-qhuv3c` (rc1 = `f149fe9`, plus the hardening commits made the same day).
 
 **Sources:**
@@ -126,3 +131,4 @@ Test names refer to `tests/*.php` (backend, run on MariaDB 10.11 and PostgreSQL 
 | J10 | Production on lightvala.com | rc2 SHA-256 239cad86… | `docs/web-release/04_*`, `evidence-production/` | V-NOW: **LIVE** 2026-11-07 (23/23 apex + www, browser 7/7, cron scheduled run, encrypted backup) |
 | J11 | General per-token throttling; privacy export/deletion | — | — | MISSING |
 | J12 | Firebase push; SMS/IVR; map tiles; biometric | — | — | BLOCKED (accounts/decisions) / MISSING |
+

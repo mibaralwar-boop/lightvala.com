@@ -1,0 +1,9 @@
+index.html 52996859e46f cache-control: no-cache
+app.js 88cbfe94cb24 cache-control: no-cache
+app.css 331d9d410df9 cache-control: no-cache
+app.js?v=88cbfe94cb24 88cbfe94cb24 cache-control: no-cache
+app.css?v=331d9d410df9 331d9d410df9 cache-control: no-cache
+i18n/hi.json 25e7ea08f51e cache-control: no-cache
+i18n/en.json 5e2339c49e84 cache-control: no-cache
+requests 175 edges {'bos-edge14': 20, 'bos-edge13': 18, 'bos-edge9': 21, 'bos-edge11': 23, 'bos-edge8': 22, 'bos-edge12': 21, 'bos-edge10': 26, 'asc-edge13': 6, 'asc-edge14': 9, 'asc-edge12': 6, 'asc-edge11': 3}
+stale/mismatch []

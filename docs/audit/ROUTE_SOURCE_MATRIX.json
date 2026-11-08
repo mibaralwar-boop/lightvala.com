@@ -1,0 +1,3971 @@
+[
+  {
+    "route": "GET /health",
+    "source_line": 25,
+    "guard": "public or custom guard: inspect",
+    "handler_calls": [
+      [
+        "Db",
+        "get"
+      ],
+      [
+        "SchemaState",
+        "satisfies"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "HardeningTest.php",
+      "ReleaseRunnerTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /auth/login",
+    "source_line": 27,
+    "guard": "public or custom guard: inspect",
+    "handler_calls": [
+      [
+        "AuthService",
+        "login"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "LabourWebTest.php",
+      "StaffAdminTest.php",
+      "UnifiedLoginTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /auth/secret/change",
+    "source_line": 28,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "changeOwnSecret"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "LabourWebTest.php",
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /users",
+    "source_line": 29,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "Db",
+        "get"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "BackupPolicyTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /users/{id}/secret",
+    "source_line": 34,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "setSecret"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "BackupPolicyTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /auth/logout",
+    "source_line": 35,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "logout"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "LabourWebTest.php",
+      "PermissionMatrixTest.php",
+      "RouteAuditTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me",
+    "source_line": 36,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "publicUser"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "HardeningTest.php",
+      "LabourWebTest.php",
+      "PermissionMatrixTest.php",
+      "ReleaseRunnerTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/dashboard",
+    "source_line": 38,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "dashboard"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/calendar",
+    "source_line": 39,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "calendar"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/jobs",
+    "source_line": 40,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "jobs"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/attendance",
+    "source_line": 41,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "attendance"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/ledger",
+    "source_line": 42,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "ledger"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/advances",
+    "source_line": 43,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "advances"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /me/advances",
+    "source_line": 44,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Payroll",
+        "requestAdvance"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/media",
+    "source_line": 45,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "media"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /me/notifications",
+    "source_line": 46,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "notifications"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /me/lang",
+    "source_line": 47,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Me",
+        "setLang"
+      ]
+    ],
+    "modules": [
+      "Me"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "notifications",
+      "shift_instances",
+      "the",
+      "users",
+      "venues"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /duty/state",
+    "source_line": 49,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "state"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /duty/start",
+    "source_line": 50,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "start"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "LabourWebTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /duty/confirm-site",
+    "source_line": 51,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "confirmSite"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /duty/change-site",
+    "source_line": 52,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "changeSite"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /duty/stop",
+    "source_line": 53,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "stop"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /duty/locations",
+    "source_line": 54,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "ingest"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /duty/map",
+    "source_line": 55,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Duty",
+        "map"
+      ]
+    ],
+    "modules": [
+      "Duty"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "after",
+      "duty_sessions",
+      "event_sites",
+      "live",
+      "users",
+      "vehicles",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "RouteAuditTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /attendance/assisted",
+    "source_line": 57,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Attendance",
+        "assisted"
+      ]
+    ],
+    "modules": [
+      "Attendance"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "break",
+      "duty",
+      "duty_sessions",
+      "event_sites",
+      "shift_instances",
+      "trip_passengers",
+      "trips",
+      "users",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /attendance/pending",
+    "source_line": 58,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Attendance",
+        "pending"
+      ]
+    ],
+    "modules": [
+      "Attendance"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "break",
+      "duty",
+      "duty_sessions",
+      "event_sites",
+      "shift_instances",
+      "trip_passengers",
+      "trips",
+      "users",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /attendance/{id}/decide",
+    "source_line": 59,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Attendance",
+        "decide"
+      ]
+    ],
+    "modules": [
+      "Attendance"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "has",
+      "require",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "break",
+      "duty",
+      "duty_sessions",
+      "event_sites",
+      "shift_instances",
+      "trip_passengers",
+      "trips",
+      "users",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /voice/reports",
+    "source_line": 61,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "VoiceService",
+        "submit"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /voice/confirm",
+    "source_line": 62,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "VoiceService",
+        "confirm"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /voice/audio",
+    "source_line": 63,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "HttpError",
+        "bad"
+      ],
+      [
+        "HttpError",
+        "bad"
+      ],
+      [
+        "AiGateway",
+        "transcribe"
+      ],
+      [
+        "VoiceService",
+        "submit"
+      ],
+      [
+        "AiGateway",
+        "status"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /approvals",
+    "source_line": 73,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Suggestions",
+        "inbox"
+      ]
+    ],
+    "modules": [
+      "Suggestions"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "ONE",
+      "event_sites",
+      "items",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "venues",
+      "voice_reports",
+      "work_tasks",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "RouteAuditTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /approvals/{id}",
+    "source_line": 74,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireStaff"
+      ],
+      [
+        "Repo",
+        "must"
+      ],
+      [
+        "Perm",
+        "requireSite"
+      ],
+      [
+        "Suggestions",
+        "summary"
+      ]
+    ],
+    "modules": [
+      "Suggestions"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "ONE",
+      "event_sites",
+      "items",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "venues",
+      "voice_reports",
+      "work_tasks",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "RouteAuditTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /approvals/{id}/decide",
+    "source_line": 75,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Suggestions",
+        "decide"
+      ]
+    ],
+    "modules": [
+      "Suggestions"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "ONE",
+      "event_sites",
+      "items",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "venues",
+      "voice_reports",
+      "work_tasks",
+      "workers"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "RouteAuditTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /venues",
+    "source_line": 77,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createVenue"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "ErrorDisclosureTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /parties",
+    "source_line": 78,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createParty"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /items",
+    "source_line": 79,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createItem"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /vehicles",
+    "source_line": 80,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createVehicle"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /events",
+    "source_line": 81,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createEvent"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /sites",
+    "source_line": 82,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createSite"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /sites/{id}/status",
+    "source_line": 83,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "setSiteStatus"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /sites/{id}/close-check",
+    "source_line": 84,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireStaff"
+      ],
+      [
+        "Perm",
+        "requireSite"
+      ],
+      [
+        "Masters",
+        "closeChecklist"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /tasks",
+    "source_line": 85,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "createTask"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /assignments",
+    "source_line": 86,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "assign"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /manager-sites",
+    "source_line": 87,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "grantManagerSite"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "HardeningTest.php",
+      "RolesTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /calendar",
+    "source_line": 88,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Masters",
+        "calendar"
+      ]
+    ],
+    "modules": [
+      "Masters"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "event_sites",
+      "events",
+      "expenses",
+      "media",
+      "parties",
+      "suggestion_groups",
+      "venues",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /lookups",
+    "source_line": 89,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireStaff"
+      ],
+      [
+        "Db",
+        "get"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /workers",
+    "source_line": 91,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "list"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /workers/matches",
+    "source_line": 92,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "matches"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /workers",
+    "source_line": 93,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "create"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /workers/quick-one-day",
+    "source_line": 94,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "quickOneDay"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /workers/{id}/rate",
+    "source_line": 95,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "Payroll",
+        "setRate"
+      ],
+      [
+        "V",
+        "int"
+      ],
+      [
+        "V",
+        "date"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /workers/{id}/category",
+    "source_line": 96,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "setCategory"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /workers/{id}/link-login",
+    "source_line": 97,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "linkLogin"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /workers/{id}/ledger",
+    "source_line": 98,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "has"
+      ],
+      [
+        "HttpError",
+        "forbidden"
+      ],
+      [
+        "Repo",
+        "must"
+      ],
+      [
+        "Payroll",
+        "balance"
+      ],
+      [
+        "Payroll",
+        "earningStatuses"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "UnifiedLoginTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /staff",
+    "source_line": 99,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "createStaff"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /staff",
+    "source_line": 101,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "list"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /staff/onboard",
+    "source_line": 102,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "guard"
+      ],
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "Idempotency",
+        "run"
+      ],
+      [
+        "Staff",
+        "onboard"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /staff/import/preview",
+    "source_line": 108,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "importPreview"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /staff/import/commit",
+    "source_line": 109,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "guard"
+      ],
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "Idempotency",
+        "run"
+      ],
+      [
+        "Staff",
+        "importCommit"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /staff/workers/{id}",
+    "source_line": 114,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "profile"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /staff/workers/{id}/update",
+    "source_line": 115,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "update"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /staff/workers/{id}/status",
+    "source_line": 116,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "setWorkerStatus"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /users/{id}/status",
+    "source_line": 117,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "setUserStatus"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "BackupPolicyTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /users/{id}/device/revoke",
+    "source_line": 118,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Staff",
+        "revokeDevice"
+      ]
+    ],
+    "modules": [
+      "Staff"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "event_sites",
+      "other",
+      "sessions",
+      "shift_instances",
+      "users",
+      "venues",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "BackupPolicyTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /users/{id}/capabilities",
+    "source_line": 119,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Workers",
+        "setCapabilities"
+      ]
+    ],
+    "modules": [
+      "Workers"
+    ],
+    "module_permission_methods": [
+      "has",
+      "normalizeCaps",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "users",
+      "workers"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "BackupPolicyTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /admin/devices",
+    "source_line": 120,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AuthService",
+        "pendingDevices"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "PermissionMatrixTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /admin/devices/{id}/decide",
+    "source_line": 121,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "AuthService",
+        "decideDevice"
+      ],
+      [
+        "V",
+        "enum"
+      ],
+      [
+        "V",
+        "str"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "PermissionMatrixTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /advances",
+    "source_line": 123,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "Db",
+        "get"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /advances/{id}/decide",
+    "source_line": 124,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Payroll",
+        "decideAdvance"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /advances/pay",
+    "source_line": 125,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Payroll",
+        "payAdvance"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "LabourWebTest.php",
+      "OpsTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /payroll/preview",
+    "source_line": 126,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "has"
+      ],
+      [
+        "HttpError",
+        "forbidden"
+      ],
+      [
+        "Payroll",
+        "preview"
+      ],
+      [
+        "V",
+        "uuid"
+      ],
+      [
+        "V",
+        "int"
+      ],
+      [
+        "V",
+        "int"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /payroll/settle",
+    "source_line": 127,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Payroll",
+        "settle"
+      ]
+    ],
+    "modules": [
+      "Payroll"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "approved",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "earning_settlements",
+      "earnings",
+      "firm",
+      "journal",
+      "journal_entries",
+      "journal_lines",
+      "shift_instances",
+      "users",
+      "worker_rates",
+      "workers"
+    ],
+    "test_candidates": [
+      "PermissionMatrixTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /finance/entries/{id}/reverse",
+    "source_line": 129,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "reverse"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /finance/cashbook",
+    "source_line": 130,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "cashbook"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /finance/trial-balance",
+    "source_line": 131,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "trialBalance"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [
+      "PermissionMatrixTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /finance/pnl",
+    "source_line": 132,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "monthPnl"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /finance/sites/{id}/pnl",
+    "source_line": 133,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "siteProfit"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /finance/party/{type}/{id}",
+    "source_line": 134,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "partyLedger"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /finance/{type}",
+    "source_line": 135,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Finance",
+        "post"
+      ]
+    ],
+    "modules": [
+      "Finance"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireAdmin"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "journal",
+      "journal_entries",
+      "journal_lines"
+    ],
+    "test_candidates": [
+      "BackupPolicyTest.php",
+      "LabourWebTest.php",
+      "PermissionMatrixTest.php",
+      "ReleaseRunnerTest.php",
+      "RolesTest.php",
+      "RouteAuditTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /stock/balances",
+    "source_line": 137,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Stock",
+        "balances"
+      ]
+    ],
+    "modules": [
+      "Stock"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "event_sites",
+      "items",
+      "stock_balances",
+      "stock_locations",
+      "stock_movements",
+      "under",
+      "vehicles",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /stock/movements",
+    "source_line": 138,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Stock",
+        "move"
+      ]
+    ],
+    "modules": [
+      "Stock"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "event_sites",
+      "items",
+      "stock_balances",
+      "stock_locations",
+      "stock_movements",
+      "under",
+      "vehicles",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /stock/receive",
+    "source_line": 139,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Stock",
+        "receive"
+      ]
+    ],
+    "modules": [
+      "Stock"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "event_sites",
+      "items",
+      "stock_balances",
+      "stock_locations",
+      "stock_movements",
+      "under",
+      "vehicles",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /stock/sites/{id}/reconcile",
+    "source_line": 140,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Stock",
+        "reconcile"
+      ]
+    ],
+    "modules": [
+      "Stock"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "require",
+      "requireAdmin",
+      "requireSite",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "event_sites",
+      "items",
+      "stock_balances",
+      "stock_locations",
+      "stock_movements",
+      "under",
+      "vehicles",
+      "work_tasks"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /food/entries",
+    "source_line": 142,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Food",
+        "record"
+      ]
+    ],
+    "modules": [
+      "Food"
+    ],
+    "module_permission_methods": [
+      "require",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "attendance",
+      "food_entries"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /food/sites/{id}/summary",
+    "source_line": 143,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireStaff"
+      ],
+      [
+        "Perm",
+        "requireSite"
+      ],
+      [
+        "Food",
+        "summary"
+      ],
+      [
+        "V",
+        "date"
+      ]
+    ],
+    "modules": [
+      "Food"
+    ],
+    "module_permission_methods": [
+      "require",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "attendance",
+      "food_entries"
+    ],
+    "test_candidates": [
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /trips",
+    "source_line": 145,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Transport",
+        "startTrip"
+      ]
+    ],
+    "modules": [
+      "Transport"
+    ],
+    "module_permission_methods": [
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "event_sites",
+      "trip_passengers",
+      "trips",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /trips/{id}/end",
+    "source_line": 146,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Transport",
+        "endTrip"
+      ]
+    ],
+    "modules": [
+      "Transport"
+    ],
+    "module_permission_methods": [
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "event_sites",
+      "trip_passengers",
+      "trips",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /trips/{id}/manifest",
+    "source_line": 147,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Transport",
+        "manifest"
+      ]
+    ],
+    "modules": [
+      "Transport"
+    ],
+    "module_permission_methods": [
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "event_sites",
+      "trip_passengers",
+      "trips",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /trips/{id}/pickup",
+    "source_line": 148,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Transport",
+        "pickup"
+      ]
+    ],
+    "modules": [
+      "Transport"
+    ],
+    "module_permission_methods": [
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "event_sites",
+      "trip_passengers",
+      "trips",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /trips/{id}/drop",
+    "source_line": 149,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Transport",
+        "drop"
+      ]
+    ],
+    "modules": [
+      "Transport"
+    ],
+    "module_permission_methods": [
+      "require"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "event_sites",
+      "trip_passengers",
+      "trips",
+      "venues",
+      "workers"
+    ],
+    "test_candidates": [
+      "RolesTest.php",
+      "StaffAdminTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /expenses",
+    "source_line": 151,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Expenses",
+        "listFor"
+      ]
+    ],
+    "modules": [
+      "Expenses"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "expenses",
+      "trip_passengers"
+    ],
+    "test_candidates": [
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /expenses",
+    "source_line": 152,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Expenses",
+        "createDraft"
+      ]
+    ],
+    "modules": [
+      "Expenses"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "expenses",
+      "trip_passengers"
+    ],
+    "test_candidates": [
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /expenses/{id}/decide",
+    "source_line": 153,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Expenses",
+        "decide"
+      ]
+    ],
+    "modules": [
+      "Expenses"
+    ],
+    "module_permission_methods": [
+      "has",
+      "require",
+      "requireSiteOrOwnTrip",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "expenses",
+      "trip_passengers"
+    ],
+    "test_candidates": [
+      "TenantIsolationTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /media/photos",
+    "source_line": 155,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Media",
+        "uploadPhoto"
+      ]
+    ],
+    "modules": [
+      "Media"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "media",
+      "original",
+      "shift_instances"
+    ],
+    "test_candidates": [
+      "HardeningTest.php",
+      "LabourWebTest.php",
+      "RouteAuditTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /media/videos/init",
+    "source_line": 156,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Media",
+        "videoInit"
+      ]
+    ],
+    "modules": [
+      "Media"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "media",
+      "original",
+      "shift_instances"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "HardeningTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /media/videos/{uid}/chunks/{index}",
+    "source_line": 157,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Media",
+        "videoChunk"
+      ],
+      [
+        "V",
+        "int"
+      ]
+    ],
+    "modules": [
+      "Media"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "media",
+      "original",
+      "shift_instances"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "HardeningTest.php",
+      "RouteAuditTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /media/videos/{uid}/complete",
+    "source_line": 158,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Media",
+        "videoComplete"
+      ]
+    ],
+    "modules": [
+      "Media"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "media",
+      "original",
+      "shift_instances"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "HardeningTest.php",
+      "RouteAuditTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /media/{id}/url",
+    "source_line": 159,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Media",
+        "signedUrl"
+      ]
+    ],
+    "modules": [
+      "Media"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "media",
+      "original",
+      "shift_instances"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "HardeningTest.php",
+      "LabourWebTest.php",
+      "PermissionMatrixTest.php",
+      "RouteAuditTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /media/{id}/file",
+    "source_line": 160,
+    "guard": "public or custom guard: inspect",
+    "handler_calls": [
+      [
+        "Media",
+        "serve"
+      ]
+    ],
+    "modules": [
+      "Media"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireSite"
+    ],
+    "module_tables_overapproximation": [
+      "assignments",
+      "duty_sessions",
+      "media",
+      "original",
+      "shift_instances"
+    ],
+    "test_candidates": [
+      "DatabaseEngineTest.php",
+      "HardeningTest.php",
+      "LabourWebTest.php",
+      "PermissionMatrixTest.php",
+      "RouteAuditTest.php",
+      "TenantIsolationTest.php",
+      "WorkflowTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /admin/security-check",
+    "source_line": 162,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "Perm",
+        "requireAdmin"
+      ],
+      [
+        "Protection",
+        "check"
+      ],
+      [
+        "Config",
+        "require"
+      ],
+      [
+        "Cron",
+        "recordProtection"
+      ]
+    ],
+    "modules": [
+      "Cron"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "cron_runs",
+      "device_bindings",
+      "duty_sessions",
+      "idempotency_keys",
+      "install_state",
+      "location_samples",
+      "notifications",
+      "rate_limits",
+      "sessions",
+      "tenants",
+      "the"
+    ],
+    "test_candidates": [
+      "ErrorDisclosureTest.php",
+      "InstallerTest.php",
+      "PermissionMatrixTest.php",
+      "RolesTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /admin/overview",
+    "source_line": 168,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AdminOverview",
+        "today"
+      ]
+    ],
+    "modules": [
+      "AdminOverview"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "expenses",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "tenants"
+    ],
+    "test_candidates": [
+      "LabourWebTest.php",
+      "RouteAuditTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /admin/audit",
+    "source_line": 169,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AdminOverview",
+        "audit"
+      ]
+    ],
+    "modules": [
+      "AdminOverview"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "expenses",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "tenants"
+    ],
+    "test_candidates": [
+      "RouteAuditTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /admin/settings",
+    "source_line": 170,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AdminOverview",
+        "settings"
+      ]
+    ],
+    "modules": [
+      "AdminOverview"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "expenses",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "tenants"
+    ],
+    "test_candidates": [
+      "PermissionMatrixTest.php",
+      "RolesTest.php",
+      "StaffAdminTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /admin/ai",
+    "source_line": 171,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AiGateway",
+        "status"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "PermissionMatrixTest.php",
+      "RolesTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /admin/system",
+    "source_line": 172,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AdminOverview",
+        "system"
+      ]
+    ],
+    "modules": [
+      "AdminOverview"
+    ],
+    "module_permission_methods": [
+      "canSite",
+      "requireAdmin",
+      "requireStaff"
+    ],
+    "module_tables_overapproximation": [
+      "accounts",
+      "advance_requests",
+      "assignments",
+      "attendance",
+      "attendance_segments",
+      "audit_log",
+      "device_bindings",
+      "duty_sessions",
+      "expenses",
+      "journal_entries",
+      "journal_lines",
+      "media",
+      "shift_instances",
+      "suggestion_groups",
+      "tenants"
+    ],
+    "test_candidates": [
+      "BackupPolicyTest.php",
+      "ReleaseRunnerTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /admin/ai",
+    "source_line": 173,
+    "guard": "firm session",
+    "handler_calls": [
+      [
+        "AiGateway",
+        "configure"
+      ]
+    ],
+    "modules": [],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [],
+    "test_candidates": [
+      "PermissionMatrixTest.php",
+      "RolesTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /platform/login",
+    "source_line": 175,
+    "guard": "public or custom guard: inspect",
+    "handler_calls": [
+      [
+        "Platform",
+        "login"
+      ]
+    ],
+    "modules": [
+      "Platform"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "plans",
+      "platform_admins",
+      "platform_sessions",
+      "tenants",
+      "users"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "HardeningTest.php",
+      "UnifiedLoginTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /platform/logout",
+    "source_line": 176,
+    "guard": "public or custom guard: inspect",
+    "handler_calls": [
+      [
+        "Platform",
+        "logout"
+      ]
+    ],
+    "modules": [
+      "Platform"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "plans",
+      "platform_admins",
+      "platform_sessions",
+      "tenants",
+      "users"
+    ],
+    "test_candidates": [
+      "UnifiedLoginTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "GET /platform/tenants",
+    "source_line": 177,
+    "guard": "platform session",
+    "handler_calls": [
+      [
+        "Platform",
+        "listTenants"
+      ]
+    ],
+    "modules": [
+      "Platform"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "plans",
+      "platform_admins",
+      "platform_sessions",
+      "tenants",
+      "users"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "UnifiedLoginTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /platform/tenants",
+    "source_line": 178,
+    "guard": "platform session",
+    "handler_calls": [
+      [
+        "Platform",
+        "createTenant"
+      ]
+    ],
+    "modules": [
+      "Platform"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "plans",
+      "platform_admins",
+      "platform_sessions",
+      "tenants",
+      "users"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "UnifiedLoginTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /platform/tenants/{id}/status",
+    "source_line": 179,
+    "guard": "platform session",
+    "handler_calls": [
+      [
+        "Platform",
+        "setStatus"
+      ]
+    ],
+    "modules": [
+      "Platform"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "plans",
+      "platform_admins",
+      "platform_sessions",
+      "tenants",
+      "users"
+    ],
+    "test_candidates": [
+      "AuthDeviceTest.php",
+      "UnifiedLoginTest.php"
+    ],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  },
+  {
+    "route": "POST /platform/plans",
+    "source_line": 180,
+    "guard": "platform session",
+    "handler_calls": [
+      [
+        "Platform",
+        "upsertPlan"
+      ]
+    ],
+    "modules": [
+      "Platform"
+    ],
+    "module_permission_methods": [],
+    "module_tables_overapproximation": [
+      "plans",
+      "platform_admins",
+      "platform_sessions",
+      "tenants",
+      "users"
+    ],
+    "test_candidates": [],
+    "evidence_state": "STATIC; see route-role-runtime.json from CI for empirical access matrix"
+  }
+]

@@ -1,0 +1,88 @@
+{
+ "started_at": "2026-11-08T02:11:39.875354+00:00",
+ "target": "https://lightvala.com",
+ "phases": {
+  "0_verify": {
+   "files": 105,
+   "live_health_http": 200,
+   "live_db": true
+  },
+  "1_toolchain": {
+   "uploaded": 20,
+   "errors": []
+  },
+  "2_upgrade": {
+   "result": "NOOP",
+   "detail": {
+    "id": "75636a18-17a4-427b-aeeb-eb108bd086c1",
+    "release_version": "v0.5.1",
+    "status": "NOOP",
+    "error": null,
+    "from_version": "004_release_runs",
+    "to_version": "004_release_runs",
+    "log_file": "release_20261108_021301_75636a18.json",
+    "applied": [],
+    "failed": [],
+    "backup": null,
+    "health_failures": []
+   }
+  },
+  "3_activate": {
+   "uploaded": 85,
+   "errors": [],
+   "purge": {
+    "lightvala.com": {
+     "cdn_purge_http": 200,
+     "cache_clear_http": 200
+    }
+   }
+  },
+  "4_verify": {
+   "health_http": 200,
+   "db": true,
+   "upgrade_pending": false,
+   "served_files": {
+    "index.html": {
+     "ok": true,
+     "seen": [
+      "52996859e46f"
+     ]
+    },
+    "app.js": {
+     "ok": true,
+     "seen": [
+      "88cbfe94cb24"
+     ]
+    },
+    "app.css": {
+     "ok": true,
+     "seen": [
+      "331d9d410df9"
+     ]
+    },
+    "app.js (versioned)": {
+     "ok": true,
+     "seen": [
+      "88cbfe94cb24"
+     ]
+    },
+    "app.css (versioned)": {
+     "ok": true,
+     "seen": [
+      "331d9d410df9"
+     ]
+    }
+   },
+   "server_health": "HEALTHY"
+  }
+ },
+ "result": "DEPLOYED",
+ "release": {
+  "version": "v0.5.1",
+  "commit": "abb46c7a12d2d9a4c285fce59c43014d1d6ad28c",
+  "built_at": "2026-11-08T01:41:01+00:00",
+  "schema_required": "004_release_runs"
+ },
+ "package_sha256": "15ce5bcc0390c05711e119062d4e896570954a331c0c0163786a0af18c478398",
+ "finished_at": "2026-11-08T02:16:05.775775+00:00"
+}

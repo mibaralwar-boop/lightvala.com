@@ -49,7 +49,7 @@ final class Backup
         $deny = Config::appRoot() . '/storage/backups/.htaccess';
         file_put_contents("$dir/.htaccess", is_file($deny) ? (string)file_get_contents($deny) : "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n");
         $versions = self::appliedVersions($db);
-        $manifest = ['format' => self::FORMAT, 'created_at' => gmdate('c'), 'kind' => $kind, 'driver' => $db->driver, 'schema_versions' => $versions, 'tables' => []];
+        $manifest = ['format' => self::FORMAT, 'created_at' => Clock::now()->format('c'), 'kind' => $kind, 'driver' => $db->driver, 'schema_versions' => $versions, 'tables' => []];
         foreach (self::tables($versions) as $t) {
             $plain = "$dir/.$t.tmp.gz";
             $gz = gzopen($plain, 'wb6');
@@ -64,7 +64,8 @@ final class Backup
         }
         file_put_contents("$dir/manifest.enc", Crypto::encryptString(Util::json($manifest), $key));
         @chmod("$dir/manifest.enc", 0600);
-        file_put_contents("$dir/backup.json", Util::json(['format' => self::FORMAT, 'created_at' => $manifest['created_at'], 'kind' => $kind, 'key_id' => Crypto::fingerprint($key), 'encrypted' => true]));
+        // 'category' marks a v0.6+ backup (independent retention per category); backups without it are LEGACY and are never auto-deleted
+        file_put_contents("$dir/backup.json", Util::json(['format' => self::FORMAT, 'created_at' => $manifest['created_at'], 'kind' => $kind, 'category' => $kind, 'key_id' => Crypto::fingerprint($key), 'encrypted' => true]));
         @chmod("$dir/backup.json", 0600);
         return $manifest;
     }
@@ -165,24 +166,53 @@ final class Backup
     /** Backup root inside the HTTP-blocked storage folder. */
     public static function root(): string { return Config::get('BACKUP_ROOT') ?: Config::appRoot() . '/storage/backups'; }
 
+    public const CATEGORIES = ['scheduled', 'manual', 'preupgrade'];
+
     public static function newDir(string $kind): string
     {
-        return self::root() . '/' . gmdate('Ymd_His') . '_' . ($kind === 'preupgrade' ? 'preupgrade_' : '') . bin2hex(random_bytes(8));
+        if (!in_array($kind, self::CATEGORIES, true)) throw new \InvalidArgumentException("unknown backup category $kind");
+        return self::root() . '/' . gmdate('Ymd_His') . '_' . $kind . '_' . bin2hex(random_bytes(8));
     }
 
-    /** Keep the newest $keep scheduled backups and the newest $keepPre pre-upgrade backups. */
-    public static function prune(int $keep = 7, int $keepPre = 3): array
+    /** Retention per category (count of newest backups kept). Configurable in config.php; never below 1. */
+    public static function retention(): array
     {
-        $all = glob(self::root() . '/2*', GLOB_ONLYDIR) ?: [];
-        sort($all);
-        $pre = array_values(array_filter($all, fn($d) => str_contains(basename($d), '_preupgrade_')));
-        $reg = array_values(array_filter($all, fn($d) => !str_contains(basename($d), '_preupgrade_')));
+        $g = function (string $k, int $d): int { $v = Config::get($k); return max(1, ($v === null || trim($v) === '' || !is_numeric($v)) ? $d : (int)$v); };
+        return ['scheduled' => $g('BACKUP_KEEP_SCHEDULED', 14), 'manual' => $g('BACKUP_KEEP_MANUAL', 5), 'preupgrade' => $g('BACKUP_KEEP_PREUPGRADE', 5)];
+    }
+
+    /** Every backup folder with its category; legacy = written before v0.6 (no category stored) → kept until removed by a person. */
+    public static function inventory(): array
+    {
+        $out = [];
+        foreach (glob(self::root() . '/2*', GLOB_ONLYDIR) ?: [] as $d) {
+            $j = is_file("$d/backup.json") ? (json_decode((string)file_get_contents("$d/backup.json"), true) ?: []) : [];
+            $legacy = !isset($j['category']);
+            $cat = $j['category'] ?? (str_contains(basename($d), '_preupgrade_') ? 'preupgrade' : 'scheduled');
+            $size = 0; foreach (glob("$d/{,.}*", GLOB_BRACE) ?: [] as $f) if (is_file($f)) $size += filesize($f);
+            $out[] = ['name' => basename($d), 'category' => $cat, 'legacy' => $legacy, 'created_at' => $j['created_at'] ?? null, 'size_bytes' => $size, 'complete' => is_file("$d/manifest.enc") || is_file("$d/manifest.json")];
+        }
+        usort($out, fn($a, $b) => strcmp($b['name'], $a['name'])); // newest first (names start with UTC timestamp)
+        return $out;
+    }
+
+    /**
+     * Independent retention per category: only v0.6+ backups of the SAME category count against that category's limit,
+     * so manual or pre-upgrade backups can never push scheduled backups out. Legacy backups and every name in $protect
+     * (e.g. the newest restore-tested backup) are never deleted.
+     */
+    public static function prune(array $protect = []): array
+    {
+        $keep = self::retention();
         $removed = [];
-        foreach ([[$reg, $keep], [$pre, $keepPre]] as [$list, $k]) {
-            foreach (array_slice($list, 0, max(0, count($list) - $k)) as $old) {
-                foreach (glob("$old/{,.}*", GLOB_BRACE) ?: [] as $f) if (is_file($f)) unlink($f);
-                @rmdir($old);
-                $removed[] = basename($old);
+        foreach (self::CATEGORIES as $cat) {
+            $list = array_values(array_filter(self::inventory(), fn($b) => $b['category'] === $cat && !$b['legacy']));
+            foreach (array_slice($list, $keep[$cat]) as $old) {
+                if (in_array($old['name'], $protect, true)) continue;
+                $dir = self::root() . '/' . $old['name'];
+                foreach (glob("$dir/{,.}*", GLOB_BRACE) ?: [] as $f) if (is_file($f)) unlink($f);
+                @rmdir($dir);
+                $removed[] = $old['name'];
             }
         }
         return $removed;

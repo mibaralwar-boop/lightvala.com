@@ -1,0 +1,129 @@
+  PASS  AuthDeviceTest::testHealthIsPublicAndNoOtpRoutes
+  PASS  AuthDeviceTest::testPasswordLoginLockoutNoEnumeration
+  PASS  AuthDeviceTest::testEdgeWhitespaceFromPasteOrAutofillIsTolerated
+  PASS  AuthDeviceTest::testRateLimitPerIpAndAccount
+  PASS  AuthDeviceTest::testSecretsAreHashedAndNeverLogged
+  PASS  AuthDeviceTest::testWeakSecretsRefused
+  PASS  AuthDeviceTest::testLabourWebSessionIsOwnDataOnly
+  PASS  AuthDeviceTest::testMobileTokenNeedsItsDeviceId
+  PASS  AuthDeviceTest::testSecondDeviceBlockedUntilAdminApproval
+  PASS  AuthDeviceTest::testDeviceRejectKeepsOldPhone
+  PASS  AuthDeviceTest::testSecretPolicyResetAndMustChange
+  PASS  AuthDeviceTest::testLogoutRevokesServerSide
+  PASS  AuthDeviceTest::testSessionExpiry
+  PASS  AuthDeviceTest::testSuspendedFirmAndExpiredPlan
+  PASS  AuthDeviceTest::testPlatformOperatorSeparateFromFirmRoles
+  PASS  BackupPolicyTest::testCategoriesAndIndependentRetentionManualNeverPushesScheduledOut
+  PASS  BackupPolicyTest::testLegacyBackupsAndTheNewestRestoreTestedBackupAreNeverPruned
+  PASS  BackupPolicyTest::testRestoreTestPassesInIsolatedDatabaseAndWipesIt
+[lighthouse] RESTORE TEST FAILED: RESTORE_TEST_DB_NAME must be a separate database (not the production DB)
+[lighthouse] RESTORE TEST FAILED: restore-test database is not empty and has no Lighthouse restore-test marker — refusing to wipe it
+[lighthouse] RESTORE TEST FAILED: checksum mismatch for users (file changed)
+  PASS  BackupPolicyTest::testRestoreTestGuardsAndFailureAlerts
+PHP Warning:  mkdir(): Not a directory in /tmp/lh_sandbox_f818ecf4/public_html/app/src/Core/Backup.php on line 45
+[lighthouse] BACKUP FAILED (scheduled): cannot create /tmp/lh_not_a_dir_4d218f/sub/20261108_012841_scheduled_ca74e771b2cd515d
+  PASS  BackupPolicyTest::testBackupFailureAndMissedBackupAlertAdmins
+[lighthouse] offsite copy failed: PUT prod/20261108_012842_scheduled_9f6ccdbbe726477e/accounts.ndjson.gz.enc → HTTP 403
+  PASS  BackupPolicyTest::testOffsiteCopyIsEncryptedSignedAndVerified
+  PASS  BackupPolicyTest::testConfigExtraAcceptsOnlyBackupSettings
+  PASS  DatabaseEngineTest::testUniqueViolationCodeIsRecognised
+  PASS  DatabaseEngineTest::testUtf8mb4HindiAndStrictMode
+  PASS  DatabaseEngineTest::testDeadlockIsRetried
+  PASS  DatabaseEngineTest::testConcurrentIdempotentPaymentPostsOnce
+  SKIP  DatabaseEngineTest::testOptionalJournalTriggersOnMariaDb — MariaDB/MySQL-only migration
+  PASS  DatabaseEngineTest::testJournalIsAppendOnlyInCode
+  PASS  DatabaseEngineTest::testVideoChunksBoundedByDeclaredSize
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+[lighthouse] RuntimeException: SECRET-INTERNAL-DETAIL in /home/u123/public_html/app/src/Core/Db.php @ /home/user/lightvala.com/tests/ErrorDisclosureTest.php:11
+  PASS  ErrorDisclosureTest::testDebugOnlyInLocalAndTest
+  PASS  ErrorDisclosureTest::testValidationErrorsCarryNoInternals
+  PASS  InstallerTest::testSetupTokenFileAndRotation
+  PASS  InstallerTest::testTokenRotatesAfterTenFailures
+  PASS  InstallerTest::testDatabaseStepRefusesForeignDbAndNeverEchoesPassword
+  PASS  InstallerTest::testFirstAccountsLockPermanently
+  PASS  InstallerTest::testProtectionCheckFailsSafe
+[lighthouse] protection result PASS not recorded: install_state row missing (database not created by the installer)
+  PASS  InstallerTest::testProtectionWithoutInstallStateIsFailSafe
+  PASS  LabourWebTest::testOwnDataReadable
+  PASS  LabourWebTest::testAdvanceRequestFromWebIsOwnAndIdempotent
+  PASS  LabourWebTest::testDeviceBoundAndStaffActionsRefusedOnWeb
+  PASS  LabourWebTest::testCannotSeeOtherPeoplesMediaOrFirms
+  PASS  LabourWebTest::testWebSessionShorterAndPinChangeWorks
+  PASS  OpsTest::testBackupIsEncryptedAndVerifiable
+  PASS  OpsTest::testWrongKeyTamperAndTruncationDetected
+  PASS  OpsTest::testRestoreRoundTripIntoNewDatabase
+  PASS  OpsTest::testFailedRestoreLeavesTargetEmpty
+  PASS  OpsTest::testSchemaMismatchRefusedAndLegacyPlainNeedsFlag
+PHP Warning:  unlink(/tmp/lh_sandbox_f818ecf4/public_html/app/storage/backups/20261108_012859_scheduled_dd30967f884926f8/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
+PHP Warning:  unlink(/tmp/lh_sandbox_f818ecf4/public_html/app/storage/backups/20261108_012859_scheduled_dd30967f884926f8/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 173
+  PASS  OpsTest::testBackupCliRefusesWithoutProtectionAndWritesEncrypted
+PHP Warning:  unlink(/tmp/lh_sandbox_f818ecf4/public_html/app/storage/backups/20261108_012859_preupgrade_98b245323f071b3a/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
+PHP Warning:  unlink(/tmp/lh_sandbox_f818ecf4/public_html/app/storage/backups/20261108_012859_preupgrade_98b245323f071b3a/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 207
+  PASS  OpsTest::testUpgradeNeedsConfirmationProtectionAndWritesPreUpgradeBackup
+  PASS  OpsTest::testDestructiveOrModifiedMigrationsRefused
+[lighthouse] upgrade failed: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "no_such_table" does not exist
+PHP Warning:  unlink(/tmp/lh_sandbox_f818ecf4/public_html/app/storage/backups/20261108_012900_preupgrade_204abd9470b58735/.): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
+PHP Warning:  unlink(/tmp/lh_sandbox_f818ecf4/public_html/app/storage/backups/20261108_012900_preupgrade_204abd9470b58735/..): Is a directory in /home/user/lightvala.com/tests/OpsTest.php on line 261
+  PASS  OpsTest::testFailedUpgradeThenRollbackWithRestoreMigrate
+  PASS  OpsTest::testPruneNeverDeletesLegacyBackups
+  PASS  PermissionMatrixTest::testGeneratePermissionMatrix
+  PASS  ReleaseRunnerTest::testAppliesPendingWithVerifiedBackupLogsNotifiesAndRerunIsNoop
+[lighthouse] release runner FAILED: Migration 097_probe_bad failed: SQLSTATE[42P01]: Undefined table: 7 ERROR:  relation "probe_missing_table" does not exist. Later migrations were not run. MariaDB may have applied part of it (DDL auto-commits); the verified backup 20261108_012908_preupgrade_7752632f68559ef9 is the recovery point.
+  PASS  ReleaseRunnerTest::testFailingMigrationStopsKeepsDataLogsAndCanBeFixedAndRerun
+  PASS  ReleaseRunnerTest::testLockPreventsConcurrentUpgrades
+[lighthouse] release runner FAILED: Preflight refused: Migration 098_probe_destroy contains destructive SQL without approval header — refused.
+[lighthouse] release runner FAILED: Private-file protection is not confirmed on this host; the backup (and so the upgrade) is refused. Run Admin → Security check.
+  PASS  ReleaseRunnerTest::testDestructiveSqlAndMissingProtectionAreRefusedBeforeAnyBackupOrChange
+  PASS  ReleaseRunnerTest::testHealthChecksDetectLostRowsAndCrossFirmLinks
+  PASS  ReleaseRunnerTest::testNewCodeIsNotActiveOnAnOlderSchemaAndHealthReportsIt
+  PASS  ReleaseRunnerTest::testAdminSystemPanelAndCronFallback
+[lighthouse] release runner FAILED: Preflight refused: PHP data migration 098_probe_data has no '// @data-migration-reviewed: <plan/reviewer>' header — refused.
+[lighthouse] release runner FAILED: Migration 098_probe_data failed: boom. Later migrations were not run. MariaDB may have applied part of it (DDL auto-commits); the verified backup 20261108_012919_preupgrade_1eee13f690ef1982 is the recovery point.
+  PASS  ReleaseRunnerTest::testPhpDataMigrationsNeedReviewHeaderRunInOneTransactionAndRollBackOnError
+  PASS  RolesTest::testOnlyThreeRolesAndDriverIsNotARole
+  PASS  RolesTest::testManagerLimits
+  PASS  RolesTest::testManagerSiteScope
+  PASS  RolesTest::testStockReceiveSiteScope
+  PASS  RolesTest::testDriverLimits
+  PASS  RolesTest::testManagerCannotApproveOwnAssistedAttendance
+  PASS  RouteAuditTest::testEveryProtectedRouteRequiresAuth
+  PASS  RouteAuditTest::testLabourCannotReachStaffRoutes
+  PASS  StaffAdminTest::testLabourWithSmartphoneAndPinCanLogInAndSeesOnlyOwnData
+  PASS  StaffAdminTest::testNoPhoneLabourWithoutLoginWorksForAssistedAttendanceAndLedger
+  PASS  StaffAdminTest::testDriverIsRestrictedManagerNoPayrollOrSettings
+  PASS  StaffAdminTest::testManagerCannotCreateOrPromoteAndGets403Not500
+  PASS  StaffAdminTest::testDoubleSubmitAndDuplicatePhoneNeverDuplicate
+  PASS  StaffAdminTest::testCrossFirmIdsRefusedOnEveryStaffEndpoint
+  PASS  StaffAdminTest::testDeactivateSuspendsLoginRehireAndReactivate
+  PASS  StaffAdminTest::testRevokeDeviceEndsSessionAndNextPhoneBindsAfterwards
+  PASS  StaffAdminTest::testEditIsAuditedWithOldAndNewAndRateChangeIsProspective
+  PASS  StaffAdminTest::testTodayBoardShowsDutyPendingAndNotReported
+  PASS  StaffAdminTest::testBulkImportPreviewValidatesAndCommitIsAtomicIdempotentAndTenantScoped
+  PASS  TenantIsolationTest::testCrossTenantReadsBlocked
+  PASS  TenantIsolationTest::testCrossTenantReferenceIdsRefused
+  PASS  TenantIsolationTest::testLabourCannotSeeCoworkers
+  PASS  UnifiedLoginTest::testFirmIsFoundFromPhoneAndSecret
+  PASS  UnifiedLoginTest::testSamePhoneInTwoFirmsDifferentSecretsPicksTheRightFirm
+  PASS  UnifiedLoginTest::testSamePhoneAndSecretInTwoFirmsAsksToChooseOnlyThoseFirms
+  PASS  UnifiedLoginTest::testNoEnumerationAndLockoutWithoutFirmCode
+  PASS  UnifiedLoginTest::testInactiveAccountsAndSuspendedRulesUnchanged
+  PASS  UnifiedLoginTest::testPlatformOperatorLogoutRevokesToken
+  PASS  WorkflowTest::testConcurrentSitesAndPrefillPrefersAssignment
+  PASS  WorkflowTest::testSiteSwitchMidShiftPaysOneShift
+  PASS  WorkflowTest::testDoubleShiftAndIndividualRates
+  PASS  WorkflowTest::testAssistedAttendanceProvenance
+  PASS  WorkflowTest::testOffDutyStopsGpsAndHidesFromMap
+  PASS  WorkflowTest::testCronAutoOffDuty
+  PASS  WorkflowTest::testVoiceReportsGroupIntoOneCardWithConflict
+  PASS  WorkflowTest::testVoiceInjectionAndPaymentToOtherNeverActs
+  PASS  WorkflowTest::testAdvancePaymentLedgerAndCashbookOnce
+  PASS  WorkflowTest::testStockLifecycleReconciles
+  PASS  WorkflowTest::testFoodCountsSeparateAndIdempotent
+  PASS  WorkflowTest::testCompletionNeedsPhotoAndUploadIdempotent
+  PASS  WorkflowTest::testSiteClosureGate
+
+pgsql 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) · PHP 8.3.6 · 58 tables · 102 tests: 101 pass, 0 fail, 1 skip

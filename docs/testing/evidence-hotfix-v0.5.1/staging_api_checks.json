@@ -1,0 +1,76 @@
+{
+ "base": "https://staging.lightvala.com",
+ "checks": [
+  {
+   "check": "health 200, db ok, no upgrade pending",
+   "pass": true,
+   "detail": "{\"db\": true, \"upgrade_pending\": false}"
+  },
+  {
+   "check": "admin web login",
+   "pass": true,
+   "detail": "HTTP 200, role ADMIN"
+  },
+  {
+   "check": "manager web login",
+   "pass": true,
+   "detail": "HTTP 200, role MANAGER"
+  },
+  {
+   "check": "labour web login",
+   "pass": true,
+   "detail": "HTTP 200, role LABOUR"
+  },
+  {
+   "check": "Admin: live version / schema reported by the server (no pending upgrade)",
+   "pass": true,
+   "detail": "{\"app_version\": \"v0.5.1\", \"app_commit\": \"abb46c7a12d2d9a4c285fce59c43014d1d6ad28c\", \"db_version\": \"004_release_runs\", \"schema_required\": \"004_release_runs\", \"pending\": [], \"problems\": 0}"
+  },
+  {
+   "check": "Admin: add Labour with phone + PIN login (onboard 200, code LB-…)",
+   "pass": true,
+   "detail": "HTTP 200 LB-107"
+  },
+  {
+   "check": "Admin: same Idempotency-Key (double click) → same employee, no duplicate",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "Admin: same phone again → 409 phone_in_use (duplicate prevented)",
+   "pass": true,
+   "detail": "HTTP 409 phone_in_use"
+  },
+  {
+   "check": "Admin: no-phone Labour saved without login",
+   "pass": true,
+   "detail": "HTTP 200 LB-108"
+  },
+  {
+   "check": "Admin: profile opens (rate / login visible)",
+   "pass": true,
+   "detail": "HTTP 200"
+  },
+  {
+   "check": "Admin: directory lists the new profiles",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "check": "Manager: every Admin operation refused (403)",
+   "pass": true,
+   "detail": "{\"POST /staff/onboard\": 403, \"POST /staff\": 403, \"POST /workers\": 403, \"POST /admin/settings\": 403, \"GET /payroll/preview\": 403, \"GET /finance/cashbook\": 403, \"POST /staff/workers/{id}/status\": 403, \"POST /workers/{id}/rate\": 403}"
+  },
+  {
+   "check": "Labour: every Admin operation refused (403)",
+   "pass": true,
+   "detail": "{\"POST /staff/onboard\": 403, \"POST /staff\": 403, \"POST /workers\": 403, \"POST /admin/settings\": 403, \"GET /payroll/preview\": 403, \"GET /finance/cashbook\": 403, \"POST /staff/workers/{id}/status\": 403, \"POST /workers/{id}/rate\": 403}"
+  },
+  {
+   "check": "employee unchanged after denied Manager/Labour attempts (still ACTIVE)",
+   "pass": true,
+   "detail": ""
+  }
+ ],
+ "fail": 0
+}

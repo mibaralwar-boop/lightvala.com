@@ -124,7 +124,7 @@ foreach ($private as $p) {
     $r = http('GET', "$base/$p");
     $leak = str_contains($r['body'], '<?php') || str_contains($r['body'], 'DB_PASS') || str_contains($r['body'], 'CREATE TABLE') || str_contains($r['body'], 'namespace Lighthouse') || str_contains($r['body'], 'RewriteRule');
     // 200 is acceptable only when it is the dashboard shell from the deep-link rule (non-existent path), never file content
-    $isShell = $r['status'] === 200 && (bool)preg_match('~<script src="/?app\.js"></script>~', $r['body']);
+    $isShell = $r['status'] === 200 && (bool)preg_match('~<script src="/?app\.js(\?v=[0-9a-f]+)?"></script>~', $r['body']);
     if ((!in_array($r['status'], [400, 403, 404], true) && !$isShell) || $leak) $exposed[] = "$p=" . $r['status'];
 }
 check(count($private) . ' private paths blocked (incl. case/encoding tricks)', !$exposed, implode(', ', $exposed));

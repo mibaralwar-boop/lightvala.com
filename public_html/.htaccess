@@ -51,6 +51,11 @@ ServerSignature Off
   Header always set Referrer-Policy "no-referrer"
   Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
   Header always set Strict-Transport-Security "max-age=31536000"
+  # App assets: always revalidated (ETag) so a release is never hidden behind a 7-day browser/CDN cache.
+  # index.html additionally references them as /app.js?v=<release fingerprint> (tools/build_release.sh).
+  <FilesMatch "\.(js|css|json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
   <FilesMatch "\.(html)$">
     Header set Cache-Control "no-cache"
     # real CSP header for the dashboard (frame-ancestors only works as a header; install/ sends its own nonce CSP from PHP)

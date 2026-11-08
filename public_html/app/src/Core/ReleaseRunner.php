@@ -20,7 +20,8 @@ final class ReleaseRunner
 {
     /** Tables that must never lose rows during an upgrade (business data). Volatile tables are excluded. */
     private const VOLATILE = ['sessions', 'platform_sessions', 'idempotency_keys', 'rate_limits', 'cron_runs', 'notifications', 'location_samples',
-        'otp_requests', 'dev_otp_outbox', 'outbox', 'ai_usage', 'schema_migrations', 'schema_release_runs', 'schema_migration_log', 'install_state', 'audit_log'];
+        'otp_requests', 'dev_otp_outbox', 'outbox', 'ai_usage', 'schema_migrations', 'schema_release_runs', 'schema_migration_log', 'install_state', 'audit_log',
+        'backup_runs', 'backup_restore_tests'];
 
     public static function markerFile(): string { return Config::appRoot() . '/storage/releases/pending.json'; }
     public static function logDir(): string { return Config::appRoot() . '/storage/logs'; }
@@ -72,11 +73,10 @@ final class ReleaseRunner
             if ($pending) {
                 if (empty($opt['skip_protection']) && !Cron::protectionOk()) throw new \RuntimeException('Private-file protection is not confirmed on this host; the backup (and so the upgrade) is refused. Run Admin → Security check.');
                 // ---- 3. encrypted backup + verify BEFORE touching the schema
-                $dir = Backup::newDir('preupgrade');
-                Backup::dump($db, $dir, 'preupgrade');
-                $ver = Backup::verify($dir);
-                if (empty($ver['ok']) || empty($ver['encrypted'])) throw new \RuntimeException('Pre-upgrade backup did not verify; nothing was migrated.');
-                $run['backup'] = ['name' => basename($dir), 'verified' => true, 'rows' => $ver['rows'], 'tables' => $ver['tables']];
+                $bk = BackupService::run('preupgrade'); // encrypted + verified + recorded; own retention category
+                if ($bk['status'] !== 'OK') throw new \RuntimeException('Pre-upgrade backup failed or did not verify; nothing was migrated. ' . ($bk['error'] ?? ''));
+                $dir = Backup::root() . '/' . $bk['name'];
+                $run['backup'] = ['name' => $bk['name'], 'verified' => true, 'rows' => $bk['rows'], 'tables' => $bk['tables']];
                 $step('backup_verified', $run['backup']);
                 $before = self::counts($db);
                 // ---- 4. migrations, one at a time, each logged

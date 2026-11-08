@@ -161,7 +161,7 @@ final class DatabaseEngineTest extends TestCase
         $s = $this->site($f);
         $init = $this->ok('POST', '/media/videos/init', ['client_submission_id' => 'vid-1', 'bytes' => 1500000, 'mime' => 'video/mp4', 'event_site_id' => $s['site_id']], $f['admin']);
         $uid = $init['upload_id'];
-        $this->ok('POST', "/media/videos/$uid/chunks/1", ['data_b64' => base64_encode(str_repeat('a', 1000))], $f['admin']);
+        $this->ok('POST', "/media/videos/$uid/chunks/1", ['data_b64' => base64_encode(str_repeat('a', 1500000 - 1048576))], $f['admin']);
         $this->assertSame(422, $this->api('POST', "/media/videos/$uid/chunks/2", ['data_b64' => base64_encode('x')], $f['admin'])['status'], 'chunk beyond declared size refused');
         $this->assertSame(422, $this->api('POST', "/media/videos/$uid/chunks/900", ['data_b64' => base64_encode('x')], $f['admin'])['status']);
         $other = $this->firm('firm-b');
@@ -169,3 +169,4 @@ final class DatabaseEngineTest extends TestCase
         $this->assertError('incomplete_upload', $this->api('POST', "/media/videos/$uid/complete", [], $f['admin']));
     }
 }
+

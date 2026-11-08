@@ -154,7 +154,7 @@ final class App
         // media
         $r->post('/media/photos', $auth(fn(Ctx $c, Request $q) => Media::uploadPhoto($c, $q->body, $q->files)));
         $r->post('/media/videos/init', $auth(fn(Ctx $c, Request $q) => Media::videoInit($c, $q->body)));
-        $r->post('/media/videos/{uid}/chunks/{index}', $auth(fn(Ctx $c, Request $q, array $p) => Media::videoChunk($c, $p['uid'], (int)$p['index'], base64_decode((string)($q->body['data_b64'] ?? ''), true) ?: '')));
+        $r->post('/media/videos/{uid}/chunks/{index}', $auth(fn(Ctx $c, Request $q, array $p) => Media::videoChunk($c, $p['uid'], V::int($p, 'index', 0, 1000000), base64_decode((string)($q->body['data_b64'] ?? ''), true) ?: '')));
         $r->post('/media/videos/{uid}/complete', $auth(fn(Ctx $c, Request $q, array $p) => Media::videoComplete($c, $p['uid'], $q->body)));
         $r->get('/media/{id}/url', $auth(fn(Ctx $c, Request $q, array $p) => Media::signedUrl($c, $p['id'])));
         $r->get('/media/{id}/file', fn(Request $q, array $p) => ['__file' => Media::serve($p['id'], $q->query)]);
@@ -182,7 +182,7 @@ final class App
     }
 
     /** Oldest database schema this code can run on. New code is never active on an older schema (see ReleaseRunner). */
-    public const SCHEMA_REQUIRED = '004_release_runs';
+    public const SCHEMA_REQUIRED = '005_backup_tracking';
 
     /** Public routes (no session). Everything else is guarded — enforced by RouteAuditTest. */
     public const PUBLIC_ROUTES = ['GET /health', 'POST /auth/login', 'GET /media/{id}/file', 'POST /platform/login'];
@@ -213,3 +213,4 @@ final class App
         }
     }
 }
+

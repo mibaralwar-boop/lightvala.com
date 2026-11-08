@@ -44,7 +44,7 @@ echo "Target: $base ($env) at " . gmdate('c') . "\n";
 
 // ---------------------------------------------------------------- public surface
 $r = http('GET', "$base/");
-check('S11 dashboard shell served (Hindi login app)', $r['status'] === 200 && (bool)preg_match('~<script src="/?app\.js"></script>~', $r['body']) && str_contains($r['body'], 'lang="hi"'));
+check('S11 dashboard shell served (Hindi login app)', $r['status'] === 200 && (bool)preg_match('~<script src="/?app\.js(\?v=[0-9a-f]+)?"></script>~', $r['body']) && str_contains($r['body'], 'lang="hi"'));
 foreach (['strict-transport-security' => 'max-age=31536000', 'x-frame-options' => 'DENY', 'x-content-type-options' => 'nosniff', 'referrer-policy' => 'no-referrer'] as $h => $v) check("S2 header $h", str_contains($r['headers'][$h] ?? '', $v), $r['headers'][$h] ?? 'missing');
 check("S2 CSP header incl. frame-ancestors 'none'", str_contains($r['headers']['content-security-policy'] ?? '', "frame-ancestors 'none'"), substr($r['headers']['content-security-policy'] ?? 'missing', 0, 80));
 check('S2 no PHP version leak on the dashboard', !isset($r['headers']['x-powered-by']), $r['headers']['x-powered-by'] ?? '');
@@ -69,7 +69,7 @@ $bad = [];
 foreach ($private as $p) {
     $x = http('GET', "$base/$p");
     $leak = str_contains($x['body'], '<?php') || str_contains($x['body'], 'DB_PASS') || str_contains($x['body'], 'APP_KEY') || str_contains($x['body'], 'CREATE TABLE') || str_contains($x['body'], 'namespace Lighthouse') || str_contains($x['body'], 'RewriteRule');
-    $shell = $x['status'] === 200 && (bool)preg_match('~<script src="/?app\.js"></script>~', $x['body']);
+    $shell = $x['status'] === 200 && (bool)preg_match('~<script src="/?app\.js(\?v=[0-9a-f]+)?"></script>~', $x['body']);
     if ($leak || (!in_array($x['status'], [400, 403, 404], true) && !$shell)) $bad[] = "$p=" . $x['status'];
 }
 check('S5 ' . count($private) . ' private paths refused by the real host (incl. existing config/lock/source)', !$bad, implode(', ', $bad));

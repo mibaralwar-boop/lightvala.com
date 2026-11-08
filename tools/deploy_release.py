@@ -22,11 +22,14 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
+import subprocess
 import shutil
 import sys
 import tempfile
 import time
 import zipfile
+from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,8 +40,9 @@ API = H.API
 PHP = "/opt/alt/php83/usr/bin/php"
 TOOLCHAIN = ("app/migrations/", "app/bin/release.php", "app/src/Core/ReleaseRunner.php", "app/src/Core/SchemaState.php",
              "app/src/Core/Migrator.php", "app/src/Core/Backup.php", "app/src/Core/SqlDialect.php", "app/release.json",
+             "app/src/Core/BackupService.php", "app/src/Core/Offsite.php", "app/src/Core/RestoreTest.php",
              "app/storage/releases/")
-FORBIDDEN = ("app/config/config.php", "app/config/installed.lock.php", "app/config/setup_token.php", ".env")
+FORBIDDEN = ("app/config/config.php", "app/config/config.extra.php", "app/config/installed.lock.php", "app/config/setup_token.php", ".env")
 
 
 def log(msg):
@@ -51,6 +55,12 @@ def https_json(url):
         return code, json.loads(body)
     except ValueError:
         return code, None
+
+
+def fetch_bytes(url):
+    """Exact bytes as a browser would get them (no cache-busting, no text decoding)."""
+    p = subprocess.run(["curl", "-sS", "--max-time", "60", "-w", "%{http_code}", "-o", "-", url], capture_output=True)
+    return int(p.stdout[-3:] or 0), p.stdout[:-3]
 
 
 def upload_tree(src_dir, files, username, domain, prefix):
@@ -182,21 +192,42 @@ def main():
         rep["phases"]["3_activate"] = {"uploaded": len(rest), "errors": errs}
         if errs:
             done("STOPPED", "activation upload incomplete — re-run the deploy (idempotent) or roll back files")
-        H.curl(["-X", "DELETE", f"{API}/websites/{a.domain}/cdn/purge"])
+        # CDN purge (correct endpoint; the old /websites/{d}/cdn/purge path returned 404 and left stale app.js on edges).
+        # A subdomain (staging.lightvala.com) is its own CDN website: purging the main domain does NOT clear it.
+        hosts = list(dict.fromkeys([urlparse(a.base).hostname, a.domain]))
+        purge = {}
+        for hst in hosts:
+            pc, _, _ = H.curl(["-X", "DELETE", f"{API}/accounts/{a.username}/websites/{hst}/cdn/purge"])
+            cc, _, _ = H.curl(["-X", "DELETE", f"{API}/accounts/{a.username}/websites/{hst}/cache/clear"])
+            purge[hst] = {"cdn_purge_http": pc, "cache_clear_http": cc}
+        rep["phases"]["3_activate"]["purge"] = purge
+        if any(v["cdn_purge_http"] != 200 for v in purge.values()):
+            done("ACTIVATED_WITH_PROBLEMS", f"CDN purge failed {purge}; stale assets may be served")
         log(f"application activated ({len(rest)} files)")
 
         # ---- 4. verify
-        time.sleep(5)
+        time.sleep(20)  # purge propagation to all edges
         code, h = https_json(f"{a.base}/api/v1/health")
         hd = (h or {}).get("data", {})
+        want = {f: hashlib.sha256(open(os.path.join(work, f), "rb").read()).hexdigest() for f in ("index.html", "app.js", "app.css")}
+        idx = open(os.path.join(work, "index.html")).read()
+        urls = {"index.html": "index.html", "app.js": "app.js", "app.css": "app.css"}
+        for f in ("app.js", "app.css"):  # the versioned URL index.html really references (what browsers load)
+            m = re.search(r'/(' + re.escape(f) + r'\?v=[0-9a-f]+)"', idx)
+            if m:
+                urls[f + " (versioned)"] = m.group(1)
         served = {}
-        for f in ("index.html", "app.js"):
-            c, body, _ = H.curl([f"{a.base}/{f}?v={int(time.time())}"])
-            served[f] = c == 200 and hashlib.sha256(body.encode("utf-8")).hexdigest() == hashlib.sha256(open(os.path.join(work, f), "rb").read()).hexdigest()
+        for label, path in urls.items():
+            f = label.split(" ")[0]
+            got = set()
+            for _ in range(12):  # several CDN edges, WITHOUT cache-busting: what a browser really gets
+                c, body = fetch_bytes(f"{a.base}/{path}")
+                got.add(hashlib.sha256(body).hexdigest()[:12] if c == 200 else f"HTTP{c}")
+            served[label] = {"ok": got == {want[f][:12]}, "seen": sorted(got)}
         srv = one_shot(a.username, f"{PHP} {root}/app/bin/release.php health")
         healthy = "RESULT: HEALTHY" in srv
-        rep["phases"]["4_verify"] = {"health_http": code, "db": hd.get("db"), "upgrade_pending": hd.get("upgrade_pending"), "served_files_match": served, "server_health": "HEALTHY" if healthy else srv[-800:]}
-        if code != 200 or not hd.get("db") or hd.get("upgrade_pending") or not healthy:
+        rep["phases"]["4_verify"] = {"health_http": code, "db": hd.get("db"), "upgrade_pending": hd.get("upgrade_pending"), "served_files": served, "server_health": "HEALTHY" if healthy else srv[-800:]}
+        if code != 200 or not hd.get("db") or hd.get("upgrade_pending") or not healthy or not all(v["ok"] for v in served.values()):
             done("ACTIVATED_WITH_PROBLEMS", "post-deploy checks failed: follow docs/implementation/DB_UPGRADE_RECOVERY.md")
         done("DEPLOYED")
     finally:

@@ -1,6 +1,8 @@
 /* Lighthouse Admin/Manager web dashboard — dependency-free, talks only to the real API.
    All text is inserted with textContent (no innerHTML of server data) to avoid XSS. */
 'use strict';
+// Release fingerprint from <script src="/app.js?v=…"> (set by tools/build_release.sh): new releases load new assets, never stale cached ones.
+const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch (_) { return ''; } })();
 // Same-origin API. Uses /api/v1 (mod_rewrite) and falls back to /api/index.php/v1 if rewriting is unavailable.
 let API = sessionStorage.getItem('lh_api') || '/api/v1';
 async function detectApi() {
@@ -53,7 +55,7 @@ async function api(path, { method = 'GET', body, key } = {}) {
   if (!r.ok || j.ok === false) { const e = new Error((S.lang === 'hi' ? j.error?.message_hi : j.error?.message_en) || ('HTTP ' + r.status)); e.code = j.error?.code; e.data = j.error; throw e; }
   return j.data;
 }
-async function loadLang(l) { S.lang = l; localStorage.setItem('lh_lang', l); document.documentElement.lang = l; S.dict = await (await fetch('/i18n/' + l + '.json')).json(); }
+async function loadLang(l) { S.lang = l; localStorage.setItem('lh_lang', l); document.documentElement.lang = l; S.dict = await (await fetch('/i18n/' + l + '.json' + (ASSET_V ? '?v=' + ASSET_V : ''))).json(); }
 function logout() { if (S.token) fetch(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + S.token, 'Idempotency-Key': idem() } }).catch(() => {}); S.token = null; S.user = null; sessionStorage.removeItem('lh_token'); render(); }
 function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; }
 const errBox = e => h('div', { class: 'err', role: 'alert' }, e.message);
@@ -126,18 +128,28 @@ const NAV = [
   ['devices', '📱', 'devices', () => isAdmin()], ['settings', '⚙', 'settings', () => isAdmin()],
 ];
 function shell(content, title, actions) {
-  return h('div', { class: 'shell' },
-    h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
-      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route.split(':')[0] === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
+  // Phones: the menu is a drawer (☰), never a horizontally scrolling strip. Desktop: fixed sidebar as before.
+  const wrap = h('div', { class: 'shell' });
+  const close = () => { wrap.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', 'false'); };
+  const menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': t('menu'), 'aria-expanded': 'false', 'aria-controls': 'side-nav', onclick: () => { const o = wrap.classList.toggle('menu-open'); menuBtn.setAttribute('aria-expanded', String(o)); } }, '☰ ' + t('menu'));
+  wrap.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  wrap.append(
+    h('aside', { class: 'side', id: 'side-nav' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
+      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route.split(':')[0] === r ? 'on' : '', onclick: close }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
       h('div', { style: 'margin-top:18px;padding:0 8px' }, h('div', { class: 'muted', style: 'color:#bfe6dc' }, S.user?.name + ' · ' + S.user?.role), h('button', { class: 'btn-light btn-sm', style: 'margin-top:8px', onclick: logout }, t('logout')))),
-    h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : ''))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
+    h('div', { class: 'backdrop', onclick: close, 'aria-hidden': 'true' }),
+    h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', { class: 'top-title' }, menuBtn, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : '')))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
+  return wrap;
 }
 
 // ---------------------------------------------------------------- views
 async function upgradeBanner() {
   if (!isAdmin()) return null;
   let n = []; try { n = (await api('/me/notifications')).notifications || []; } catch (_) { return null; }
-  const up = n.filter(x => /^SYSTEM_UPGRADE_/.test(x.kind) && (Date.now() - new Date(String(x.created_at).replace(' ', 'T') + 'Z').getTime()) < 7 * 864e5).slice(0, 1)[0];
+  const recent = x => (Date.now() - new Date(String(x.created_at).replace(' ', 'T') + 'Z').getTime()) < 7 * 864e5;
+  const alarm = n.filter(x => /^(BACKUP_FAILED|BACKUP_MISSING|RESTORE_TEST_FAILED|OFFSITE_FAILED)$/.test(x.kind) && !x.read_at && recent(x)).slice(0, 1)[0];
+  if (alarm) return h('a', { class: 'warn upgrade-banner backup-alarm', href: '#settings', style: 'display:block;margin-bottom:12px;text-decoration:none;color:inherit' }, '⚠ ' + tt('alert_' + alarm.kind, alarm.kind) + ' · ' + fmtTime(alarm.created_at));
+  const up = n.filter(x => /^SYSTEM_UPGRADE_/.test(x.kind) && recent(x)).slice(0, 1)[0];
   if (!up) return null;
   let p = {}; try { p = JSON.parse(up.payload_json || '{}'); } catch (_) {}
   const ok = up.kind === 'SYSTEM_UPGRADE_OK';
@@ -148,12 +160,21 @@ async function homeView() {
   const d = await api('/admin/overview');
   const banner = await upgradeBanner();
   const tiles = [
-    [d.sites.length, t('whatIsHappening')], [d.on_duty.workers + d.on_duty.drivers, t('onDutyNow')],
-    [d.to_approve.suggestion_groups, t('combinedReport')], [d.to_approve.attendance, t('attendancePending')],
+    [d.sites.length, t('whatIsHappening'), 'calendar'], [d.on_duty.workers + d.on_duty.drivers, t('onDutyNow'), 'staff', 'ON_DUTY'],
+    [d.to_approve.suggestion_groups, t('combinedReport'), 'approvals'], [d.to_approve.attendance, t('attendancePending'), 'attendance'],
   ];
-  if (d.to_approve.advance_requests !== undefined) tiles.push([d.to_approve.advance_requests, t('advRequests')], [d.to_approve.expenses, t('expenses')], [d.to_approve.device_changes, t('devicesPending')]);
+  if (d.to_approve.advance_requests !== undefined) tiles.push([d.to_approve.advance_requests, t('advRequests'), 'payroll'], [d.to_approve.expenses, t('expenses'), 'expenses'], [d.to_approve.device_changes, t('devicesPending'), 'devices']);
   const out = [banner, h('div', { class: 'card hero' }, h('div', { class: 'muted' }, d.date), h('div', { class: 'kpi' }, t('whatIsHappening')), h('div', { class: 'muted' }, `${d.sites.length} ${t('site')} · ${d.on_duty.workers} ${t('workers')} · ${d.on_duty.drivers} ${t('driver')}`))];
-  out.push(h('div', { class: 'grid g4', style: 'margin-top:14px' }, ...tiles.map(([n, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi' }, String(n), h('small', {}, l))))));
+  const routeAllowed = route => curNav().some(n => n[0] === route && n[3]());
+  out.push(h('div', { class: 'grid g4', style: 'margin-top:14px' }, ...tiles.map(([n, l, route, today]) => {
+    const allowed = routeAllowed(route);
+    return h(allowed ? 'a' : 'div', { class: 'card' + (allowed ? ' dashboard-link' : ''), href: allowed ? '#' + route : null,
+      onclick: allowed && route === 'staff' ? () => { S.staffFilter = { q: '', status: 'ACTIVE', login: 'ALL', phone: 'ALL', today }; } : null },
+      h('div', { class: 'kpi' }, String(n), h('small', {}, l)));
+  })));
+  out.push(h('nav', { class: 'row dashboard-actions', 'aria-label': t('quickActions') },
+    ...[['calendar', 'calendar'], ['staff', 'staffAndLabour'], ['approvals', 'approvalQueue']].filter(([r]) => routeAllowed(r))
+      .map(([r, label]) => h('a', { class: 'btn-light', href: '#' + r }, t(label)))));
   if (d.money) out.push(h('h2', {}, t('cashbook')), h('div', { class: 'grid g4' }, ...[[d.money.cash_paise, t('cash')], [d.money.bank_paise, t('bank')], [d.money.upi_paise, t('upi')], [d.money.wages_payable_paise, t('wagesPayable')], [d.money.advances_outstanding_paise, t('advanceOutstanding')], [d.money.client_receivable_paise, t('receivable')], [d.money.vendor_payable_paise, t('payable')]].map(([v, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, inr(v), h('small', {}, l))))));
   if (d.problems) {
     const p = [[d.to_approve.conflicts, t('conflicts')], [d.problems.material_discrepancies, t('discrepancy')], [d.problems.stale_gps, t('staleGps')], [d.problems.auto_off_duty_today, 'AUTO OFF']].filter(x => x[0] > 0);
@@ -499,6 +520,21 @@ async function usersCard() {
     h('button', { class: 'btn', onclick: create }, t('save')), nmsg));
 }
 
+/** Backups: per category (count / kept / newest), last restore test, offsite copy, alerts. Read-only. */
+function backupSection(b) {
+  if (!b) return null;
+  const ok = (st) => h('span', { class: 'pill ' + (st === 'OK' || st === 'PASSED' ? 'p-green' : st ? 'p-red' : 'p-grey') }, st ? tt('bk_' + st, st) : '—');
+  const rt = b.last_restore_test;
+  const rows = ['scheduled', 'manual', 'preupgrade'].map(c => { const x = b.categories[c] || {}; return h('tr', {}, h('td', {}, t('bkcat_' + c)), h('td', {}, String(x.count ?? 0) + (x.legacy ? ` (${x.legacy} ${t('legacyKept')})` : '')), h('td', {}, String(x.keep ?? '—')), h('td', {}, x.newest ? fmtTime(String(x.newest).replace('T', ' ').slice(0, 19)) : '—')); });
+  return h('div', { class: 'backup-section' }, h('h3', {}, t('backupsTitle')),
+    h('div', { class: 'grid g4' },
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('lastBackupRun')), b.last_run ? h('div', {}, ok(b.last_run.status), ' ', t('bkcat_' + b.last_run.category), ' · ', fmtTime(b.last_run.started_at)) : h('b', {}, '—')),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('lastRestoreTest')), !b.restore_test_configured ? h('b', {}, t('notConfigured')) : rt ? h('div', {}, ok(rt.status), ' ', fmtTime(rt.tested_at), h('div', { class: 'muted' }, `${rt.backup_name} · ${rt.rows_count ?? '?'} rows`)) : h('b', {}, t('notYet'))),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('offsiteCopy')), !b.offsite.configured ? h('b', {}, t('notConfigured')) : b.offsite.last ? h('div', {}, ok(b.offsite.last.offsite_status), ' ', fmtTime(b.offsite.last.started_at)) : h('b', {}, t('notYet'))),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('lastBackupFailure')), b.last_failure ? h('div', {}, ok('FAILED'), ' ', fmtTime(b.last_failure.started_at)) : h('b', {}, t('none')))),
+    h('table', { style: 'margin-top:10px' }, h('thead', {}, h('tr', {}, ...[t('category'), t('backupsKeptNow'), t('retentionKeep'), t('newestBackup')].map(x => h('th', {}, x)))), h('tbody', {}, ...rows)),
+    h('p', { class: 'muted' }, t('retentionNote')));
+}
 /** Admin → Settings → System & upgrades: versions, last automatic upgrade, backups, migration history (read-only). */
 async function systemCard() {
   let d; try { d = await api('/admin/system'); } catch (e) { return h('div', { class: 'card system-card' }, errBox(e)); }
@@ -510,6 +546,7 @@ async function systemCard() {
       kv(t('lastUpgrade'), lu ? h('span', {}, pill(lu.status), ' ', fmtTime(lu.finished_at || lu.started_at)) : '—'),
       kv(t('backupStatus'), d.last_scheduled_backup ? fmtTime(String(d.last_scheduled_backup.created_at).replace('T', ' ').slice(0, 19)) + ' ✓🔒' : t('noScheduledBackupYet'))),
     d.pending.length ? h('div', { class: 'warn', style: 'margin-top:10px' }, t('upgradePendingNote') + ' ' + d.pending.join(', ')) : h('p', { class: 'muted' }, t('upgradeAutoNote')),
+    backupSection(d.backup),
     h('h3', {}, t('upgradeHistory')), d.runs.length ? h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), t('release'), t('status'), t('dbVersion'), t('appliedMigrations'), t('preUpgradeBackup')].map(x => h('th', {}, x)))),
       h('tbody', {}, ...d.runs.map(r => h('tr', {}, h('td', {}, fmtTime(r.started_at)), h('td', {}, r.release || '—'), h('td', {}, pill(r.status), r.problem ? h('div', { class: 'muted' }, t('upgradeFailedSafe')) : null),
         h('td', {}, `${r.from || '—'} → ${r.to || '—'}`), h('td', {}, (r.applied || []).join(', ') || '—'), h('td', {}, r.backup ? r.backup + (r.backup_verified ? ' ✓' : '') : '—')))))) : empty(),
@@ -551,30 +588,39 @@ async function staffView() {
   const F = S.staffFilter;
   const d = await api('/staff?status=' + F.status);
   const list = h('div', { class: 'grid g2 staff-list' });
+  const count = h('div', { class: 'muted staff-count', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', style: 'margin:10px 2px' });
+  const todayButtons = [];
   const q = h('input', { type: 'search', value: F.q, placeholder: t('searchStaff'), 'aria-label': t('searchStaff'), class: 'staff-search' });
-  const sel = (key, opts) => { const el = h('select', { 'aria-label': key }, ...opts.map(([v, l]) => h('option', { value: v, selected: F[key] === v }, l))); el.addEventListener('change', () => { F[key] = el.value; key === 'status' ? render() : draw(); }); return el; };
+  const sel = (key, opts) => { const el = h('select', { 'aria-label': t('staffFilter_' + key) }, ...opts.map(([v, l]) => h('option', { value: v, selected: F[key] === v }, l))); el.addEventListener('change', () => { F[key] = el.value; key === 'status' ? render() : draw(); }); return el; };
   const draw = () => {
     const term = F.q.trim().toLowerCase();
     const rows = d.staff.filter(w => (!term || [w.name_hi, w.name_en, w.display_name, w.code, w.phone, w.staff_type, ...(w.skills || [])].some(x => x && String(x).toLowerCase().includes(term)))
       && (F.login === 'ALL' || (F.login === 'NONE' ? !w.login : w.login && (F.login === 'DRIVER' ? w.login.template === 'driver' : w.login.role === F.login)))
       && (F.phone === 'ALL' || w.phone_type === F.phone)
       && (!F.today || (F.today === 'NO_PHONE' ? w.phone_type === 'NONE' : F.today === 'DEVICE' ? w.login?.device_pending : w.today === F.today)));
+    count.textContent = t('staffResultCount', { shown: rows.length, total: d.staff.length });
+    todayButtons.forEach(([button, value]) => { button.classList.toggle('on', F.today === value); button.setAttribute('aria-pressed', String(F.today === value)); });
     list.replaceChildren(...(rows.length ? rows.map(w => h('a', { class: 'card staff-card', href: '#staffProfile:' + w.id, 'data-worker': w.id },
       h('div', { class: 'row' }, h('b', {}, w.display_name || w.name_hi), h('span', { class: 'muted' }, w.code), w.today ? h('span', { class: 'pill ' + ({ ON_DUTY: 'p-green', PRESENT: 'p-green', PENDING: 'p-orange', NOT_REPORTED: 'p-red' }[w.today] || 'p-grey') }, tt('today_' + w.today, w.today)) : null, h('span', { class: 'right' }, rolePill(w.login))),
       h('div', { class: 'muted' }, [w.staff_type ? tt('type_' + w.staff_type, w.staff_type) : null, phoneIcon(w.phone_type), ...(w.skills || [])].filter(Boolean).join(' · ')),
       w.balance ? h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'pill p-grey' }, t('wagesPending') + ' ' + inr(w.balance.pending_wages_paise)), w.balance.advance_outstanding_paise ? h('span', { class: 'pill p-orange' }, t('advanceOutstanding') + ' ' + inr(w.balance.advance_outstanding_paise)) : null) : null,
-      w.login?.device_pending ? h('div', { class: 'warn', style: 'margin-top:6px' }, t('devicesPending')) : null)) : [empty()]));
+      w.login?.device_pending ? h('div', { class: 'warn', style: 'margin-top:6px' }, t('devicesPending')) : null)) : [h('div', { class: 'card staff-empty' },
+        h('h2', {}, t('noStaffMatches')), h('p', { class: 'muted' }, t('tryStaffFilters')),
+        h('button', { type: 'button', class: 'btn-light', onclick: () => { S.staffFilter = { q: '', status: 'ACTIVE', login: 'ALL', phone: 'ALL' }; render(); } }, t('resetStaffFilters')))]));
   };
   q.addEventListener('input', () => { F.q = q.value; draw(); });
   draw();
   const SUM = [['on_duty', 'ON_DUTY', t('onDutyNow')], ['present', 'PRESENT', t('presentToday')], ['pending', 'PENDING', t('attendancePending')], ['not_reported', 'NOT_REPORTED', t('notReported')], ['no_phone', 'NO_PHONE', t('noPhone')], ['device_pending', 'DEVICE', t('devicesPending')]];
   const out = [
-    h('div', { class: 'grid g6 today-board' }, ...SUM.map(([k, f, l]) => h('button', { class: 'card today-tile' + (F.today === f ? ' on' : ''), onclick: () => { F.today = F.today === f ? null : f; draw(); render(); } }, h('div', { class: 'kpi' }, String(d.summary[k]), h('small', {}, l))))),
+    h('div', { class: 'grid g6 today-board' }, ...SUM.map(([k, f, l]) => {
+      const button = h('button', { type: 'button', 'aria-pressed': String(F.today === f), class: 'card today-tile' + (F.today === f ? ' on' : ''), onclick: () => { F.today = F.today === f ? null : f; draw(); } }, h('div', { class: 'kpi' }, String(d.summary[k]), h('small', {}, l)));
+      todayButtons.push([button, f]); return button;
+    })),
     h('div', { class: 'card staff-filters' }, q, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' },
       sel('status', [['ACTIVE', t('activeStaff')], ['INACTIVE', t('inactiveStaff')], ['ALL', t('all')]]),
       sel('login', [['ALL', t('allLogins')], ['LABOUR', tt('role_LABOUR')], ['MANAGER', tt('role_MANAGER')], ['DRIVER', t('driverRole')], ['ADMIN', tt('role_ADMIN')], ['NONE', t('noLogin')]]),
       sel('phone', [['ALL', t('allPhones')], ['SMARTPHONE', '📱 ' + t('smartphone')], ['FEATURE', t('featurePhone')], ['NONE', t('noPhone')]]))),
-    h('div', { class: 'muted', style: 'margin:10px 2px' }, `${d.staff.length} ${t('people')}`), list];
+    count, list];
   if (isAdmin() && d.logins_without_profile.length) out.push(h('h2', {}, t('loginsWithoutProfile')), h('div', { class: 'grid g2' }, ...d.logins_without_profile.map(u => h('div', { class: 'card' },
     h('div', { class: 'row' }, h('b', {}, u.name), h('span', { class: 'right' }, rolePill(u))), h('div', { class: 'muted' }, u.phone), loginActions(u)))));
   if (isAdmin()) out.push(h('details', { class: 'card', style: 'margin-top:16px' }, h('summary', {}, t('bulkImport')), importBox()));
@@ -924,3 +970,4 @@ async function render() {
 }
 window.addEventListener('hashchange', () => { S.route = location.hash.slice(1) || 'home'; render(); });
 render();
+

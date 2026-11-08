@@ -1,0 +1,100 @@
+{
+ "preflight": {
+  "php": "8.3.36",
+  "db_ping": true,
+  "db_server": "11.8.9-MariaDB-log",
+  "db_name": "u245900320_lhprod",
+  "schema": {
+   "applied": [
+    "001_core_schema",
+    "002_password_auth",
+    "003_staff_profiles",
+    "004_release_runs"
+   ],
+   "pending": [],
+   "problems": []
+  },
+  "protection": {
+   "last_protection_ok_at": "2026-11-08 02:00:04",
+   "last_protection_fail_at": null
+  },
+  "disk_free_gb": 10971.32,
+  "home_usage": "skipped (slow on shared account)",
+  "backups_dir_usage": "2.8M",
+  "quota": "",
+  "backup": {
+   "rc": 0,
+   "out": "backup ok (encrypted, verified): 20261108_021001_4d36efa855c3ec29 tables=56 rows=809"
+  },
+  "backup_verify": {
+   "rc": 0,
+   "out": "verify ok: encrypted=yes tables=56 rows=809 schema=001_core_schema,002_password_auth,003_staff_profiles,004_release_runs"
+  },
+  "fingerprints": {
+   "users": "a46db9fa8cbbd184",
+   "tenants": "326c6a7d50d575dc",
+   "workers": "4f53cda18c2baa0c",
+   "journal": "4f53cda18c2baa0c",
+   "attendance": "4f53cda18c2baa0c",
+   "stock": "4f53cda18c2baa0c",
+   "advances": "4f53cda18c2baa0c"
+  },
+  "counts": {
+   "tenants": 1,
+   "users": 1,
+   "workers": 0,
+   "attendance": 0,
+   "journal_entries": 0,
+   "journal_lines": 0,
+   "advance_requests": 0,
+   "device_bindings": 0,
+   "items": 0,
+   "parties": 0,
+   "event_sites": 0,
+   "audit_log": 28
+  }
+ },
+ "postcheck": {
+  "php": "8.3.36",
+  "db_ping": true,
+  "db_server": "11.8.9-MariaDB-log",
+  "db_name": "u245900320_lhprod",
+  "schema": {
+   "applied": [
+    "001_core_schema",
+    "002_password_auth",
+    "003_staff_profiles",
+    "004_release_runs"
+   ],
+   "pending": [],
+   "problems": []
+  },
+  "protection": {
+   "last_protection_ok_at": "2026-11-08 02:00:04",
+   "last_protection_fail_at": null
+  },
+  "fingerprints": {
+   "users": "a46db9fa8cbbd184",
+   "tenants": "326c6a7d50d575dc",
+   "workers": "4f53cda18c2baa0c",
+   "journal": "4f53cda18c2baa0c",
+   "attendance": "4f53cda18c2baa0c",
+   "stock": "4f53cda18c2baa0c",
+   "advances": "4f53cda18c2baa0c"
+  },
+  "counts": {
+   "tenants": 1,
+   "users": 1,
+   "workers": 0,
+   "attendance": 0,
+   "journal_entries": 0,
+   "journal_lines": 0,
+   "advance_requests": 0,
+   "device_bindings": 0,
+   "items": 0,
+   "parties": 0,
+   "event_sites": 0,
+   "audit_log": 30
+  }
+ }
+}

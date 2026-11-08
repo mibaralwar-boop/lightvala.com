@@ -66,6 +66,7 @@ const check = (name, ok, detail = '') => { results.push({ check: name, status: o
     const call = async (m, path) => (await fetch(api + path, { method: m, headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json', 'Idempotency-Key': 'k' + Math.random() }, body: m === 'POST' ? '{}' : undefined })).status;
     return { duty: await call('POST', '/duty/start'), workers: await call('GET', '/workers'), voice: await call('POST', '/voice/reports'), own: await call('GET', '/me/ledger') }; });
   check('server refuses Labour web session: duty start, workers list, voice report (403); own ledger 200', srv.duty === 403 && srv.workers === 403 && srv.voice === 403 && srv.own === 200, JSON.stringify(srv));
+  await p.locator('.menu-btn').click(); await p.waitForTimeout(400); // phone: nav lives in the ☰ drawer
   await p.locator('a[href="#myMoney"]').first().click(); await p.waitForTimeout(800);
   await p.locator('main button.btn-light', { hasText: '1,000' }).click();
   p.once('dialog', d => d.accept());

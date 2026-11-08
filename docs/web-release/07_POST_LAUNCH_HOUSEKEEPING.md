@@ -13,15 +13,29 @@
 | Live site unchanged | Web-root listing before/after: 337 entries, same path+size fingerprint `3809ee4fa533c1b9`. Live `index.html`/`app.js` SHA-256 unchanged (`c84e58b8…`, `de1d99e2…`). Health OK afterwards |
 | PR #1 | **Not merged.** Even with auto-deploy off, `main` must not be wired to the web root again. Future web releases use the verified ZIP + `tools/hostinger_upload.py`, or a Git deploy of a payload-only branch into the web root (never the whole repository) |
 
-## 2. First scheduled daily encrypted backups: PENDING (cannot be observed before they run)
-| | Production | Staging |
+## 2. First scheduled daily encrypted backups: VERIFIED (checked 2026-11-07 21:58 UTC)
+| | Production (`lightvala.com`) | Staging |
 |---|---|---|
-| Cron | `zcAwTE0drC`, `17 21 * * *` UTC (02:47 IST), `/opt/alt/php83/usr/bin/php …/public_html/app/bin/backup.php` | `doQYd5ca65`, `47 21 * * *` UTC (03:17 IST), `…/staging-lightvala/app/bin/backup.php` |
-| Manual backup (NOT the scheduled one) | `20261107_080410_072141aec7121692`: encrypted, verified, 54 tables / 48 rows, mode 700 | `20261107_074802_8c798c1cf668b0cf`: encrypted, verified, restored into a new DB in drill S8 |
-| Scheduled run | **NOT YET RUN.** A follow-up is scheduled in this session for 21:55 UTC (trigger `trig_01PSns7YXyB1TNAW3VtDQdeM`). It reads both cron outputs, runs `restore.php --verify` on the newest scheduled backup, checks folder mode and retention (keep 7 daily + 3 pre-upgrade), and records the result in this file and in 04 | same |
-| Integrity / retention | to be recorded | to be recorded |
+| Cron | `zcAwTE0drC`, `17 21 * * *` UTC | `doQYd5ca65`, `47 21 * * *` UTC |
+| Scheduled run (cron output) | `backup ok (encrypted, verified): 20261107_211701_1aee4653dc133353 tables=56 rows=608` | `backup ok (encrypted, verified): 20261107_214702_649e26f3d73122bf tables=56 rows=1550` |
+| Timestamp | **2026-11-07 21:17:01 UTC** (02:47 IST), on schedule | **2026-11-07 21:47:02 UTC** (03:17 IST), on schedule |
+| Independent integrity check (`restore.php --verify`, one-shot job) | **verify ok**: encrypted=yes, 56 tables, 608 rows, schema 001–004 | **verify ok**: encrypted=yes, 56 tables, 1,550 rows, schema 001–004 |
+| Storage | folder mode **700**; 59 files; no plaintext `*.gz`; `/app/storage/backups/` over HTTPS **403** | same: 700, 59 files, no plaintext, **403** |
+| Retention (keep 7 daily + 3 pre-upgrade) | 5 "scheduled"-kind + 1 pre-upgrade: within limits, nothing pruned yet | 2 + 3: within limits |
 
-Note: `cron.php` every 5 minutes is already observed running on schedule for both sites (staging 07:55:01, production 08:05:01 UTC).
+**Scheduled vs manual:** `backup.php` labels every run "scheduled", so the scheduled backups are identified by the cron time (21:17:01 / 21:47:02) and the cron output.
+- **Production manual backups** (not scheduled):
+  - `20261107_080410_072141aec7121692` (first backup after go-live)
+  - `20261107_084201_aaa0311fddf0418c` (before the Admin password reset)
+  - `20261107_161128_a10b9737e7201587` and `20261107_163201_8f74ffbe3eedcf56` (v0.5.0 deployment preflight)
+  - `20261107_163401_preupgrade_8d19927f5d73fe4a` (automatic pre-upgrade)
+- **Staging manual backups** (not scheduled):
+  - `20261107_074802_8c798c1cf668b0cf` (first manual)
+  - three pre-upgrade backups from the upgrade rehearsals
+
+**Follow-up (next release):** give manual runs their own kind (`backup.php --manual`). Today they count toward the 7 "daily" slots of the retention, so the oldest scheduled backups could be pruned earlier than intended.
+
+The one-off check script and its cron job were removed (`app/bin` holds only the release files; no temporary cron jobs remain).
 
 ## 3. Staging: kept available; alternate production-path exposure and relocation plan
 **Current state:**

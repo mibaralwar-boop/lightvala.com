@@ -1,5 +1,6 @@
 # Secrets and per-install state — never commit
 public_html/app/config/config.php
+public_html/app/config/config.extra.php
 public_html/app/config/*.php
 public_html/app/config/*.env
 public_html/app/config/*.tmp*
@@ -23,3 +24,4 @@ public_html/app/storage/releases/*
 public_html/app/storage/schema_state.json
 public_html/app/storage/upgrade.lock
 public_html/app/release.json
+__pycache__/
