@@ -45,6 +45,7 @@ final class HardeningTest extends TestCase
     public function testExactChunksAndImmutableRetries(): void
     {
         $f = $this->firm(); $id = $this->video($f)['upload_id'];
+        foreach (['abc', '1.5', '-1'] as $index) $this->assertStatus(422, $this->api('POST', "/media/videos/$id/chunks/$index", ['data_b64' => base64_encode(str_repeat('a', 1048576))], $f['admin']));
         $this->assertStatus(422, $this->chunk($f, $id, 0, 'short'));
         $this->assertStatus(422, $this->chunk($f, $id, 1, 'eight888'));
         $this->assertStatus(200, $this->chunk($f, $id, 1, '1234567'));

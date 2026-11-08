@@ -2,7 +2,7 @@
 
 A voice-first, multi-firm SaaS for light-decoration and event operations. The first firm is Lighthouse.
 
-**Current: v0.2.1-rc2 is LIVE (web) at https://lightvala.com since 2026-11-07** (package SHA-256 `239cad86…`, staging at https://staging.lightvala.com). Mobile release (signed APK/AAB, real-phone tests) is still pending. Records: `docs/web-release/` and `REQUIREMENTS_TRACEABILITY.md`.
+**Release status (8 November 2026):** audit hardening is unreleased. Latest recorded web deployment is v0.6.0 on the application branch; the current live SHA/schema was not verified in this run. Main and older release reports are not a current live manifest. See `docs/audit/FULL_SOURCE_AUDIT_2026-11-08.md`, `docs/testing/TEST_PLAN_AND_RESULTS.md` and `docs/deployments/SAFE_HOSTINGER_RELEASE.md`. Android completion remains separate in PR #2; no signed production mobile release is claimed.
 
 | Path | What |
 |---|---|
@@ -13,3 +13,4 @@ A voice-first, multi-firm SaaS for light-decoration and event operations. The fi
 | `docs/v0.2.1-rc1/` | Security audit, test report + evidence, feature gaps, readiness and rollback checklist |
 | `docs/v0.2.1/`, `docs/planning/`, `design/` | Earlier reports, plans and the design package (as uploaded) |
 | `tools/build_release.sh` | Builds the Hostinger ZIP and the source ZIP from a git tag, with SHA-256 |
+

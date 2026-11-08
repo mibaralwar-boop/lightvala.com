@@ -1,0 +1,2075 @@
+{
+  "method": "Static file metadata and declaration extraction; not runtime verification",
+  "files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "bytes": 3689,
+      "sha256": "006a815993cf760b3a8f8102a5858697547eba49b22b0806be7708f81273935e",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": ".github/workflows/web-usability.yml",
+      "bytes": 1295,
+      "sha256": "49dde738818f84a636f7f2b4ebf9a052d4ef5904f72972fe5da134d3e1eb0aa8",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 1026,
+      "sha256": "53e5e924f6b03d740126967647c0d265aa2be02dcc0a7b408cc60a337043155f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "README.md",
+      "bytes": 1518,
+      "sha256": "c6f737be91c6bd3f06aa43e5dcd7b4a4e9f2aeac9f348c399d406140d372ca0b",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "REQUIREMENTS_TRACEABILITY.md",
+      "bytes": 14084,
+      "sha256": "850a6f137d4f0f6115d7e53270237980f8d5781295b17b8a5955ce4927d244c4",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/audit/FEATURE_MATRIX.md",
+      "bytes": 2241,
+      "sha256": "d9b947c7d5cc72a07e2ae9f8d027bd6645a9a5e55a3b713392ebff080bd3064f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/audit/FINANCIAL_STOCK_RECONCILIATION.md",
+      "bytes": 1923,
+      "sha256": "024a49f404104626332149f6da91a00bd98fb5fbc6993d15b0219d69050bf3fd",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/audit/FULL_SOURCE_AUDIT_2026-11-08.md",
+      "bytes": 6700,
+      "sha256": "cae5698e38002966f874c89072ef26401ecb215bb26b86c7297c8e0ba551c22a",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/audit/REPOSITORY_TREE_BASE.json",
+      "bytes": 71040,
+      "sha256": "6660d7663dcc7695fe0b9c8637cf7ae10650d13ea260c88f615c5880d24ae064",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/audit/SECURITY_THREAT_MODEL.md",
+      "bytes": 2044,
+      "sha256": "a2faa492c00ee5f9275fdb5993f74e6c3f06a5b814b1fe44840788341a90225b",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/deployments/SAFE_HOSTINGER_RELEASE.md",
+      "bytes": 2617,
+      "sha256": "10d03bc05531f4c580ed3f64c5e8c8b0c03994a61682c9da76159a51220cf99a",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/planning/DB_MIGRATION_PLAN.md",
+      "bytes": 1391,
+      "sha256": "738c1b52418c6bc4103e38cda3747faf720255f2891dfe4bbe55a4e822e76f51",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/planning/MASTER_ROADMAP.md",
+      "bytes": 1700,
+      "sha256": "d673ecb74c31f9bfae1fff006bdce2cc324af77a6c8783e80eaa467edf268426",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "docs/testing/TEST_PLAN_AND_RESULTS.md",
+      "bytes": 2078,
+      "sha256": "0625031a35f619ec87c118c80ea79128533f5d43382f4daedce43c0915e93d05",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/android/app/build.gradle.kts",
+      "bytes": 2691,
+      "sha256": "e517aa1a82633050cf861591c870943f61a06aebac6fd852bd68bd10b677ce12",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/android/app/src/main/AndroidManifest.xml",
+      "bytes": 2748,
+      "sha256": "745b93911420d98482648d849166bd6b08680e9a36dfda7d3906c82b5460f285",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/config.dart",
+      "bytes": 691,
+      "sha256": "bec190c31633284a3c12ebf7c47fadcb04cc8cdb4dc6d33da957720848b53a9f",
+      "classes": [
+        "AppConfig"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/api.dart",
+      "bytes": 4551,
+      "sha256": "2a0a6c202c4164b56640ec2b5959a8ed9fd13a345ea0a59531cc9346708eae28",
+      "classes": [
+        "ApiError",
+        "OfflineError",
+        "ApiClient"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/app_scope.dart",
+      "bytes": 1224,
+      "sha256": "0255ca74e970f121e3815dd9d89720554ec519de1549c937615ddbb9fe093ebd",
+      "classes": [
+        "Services",
+        "AuthEvents",
+        "AppScope"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/crypto_box.dart",
+      "bytes": 1230,
+      "sha256": "986f58ac424004d7dcd5832e15c7315c14ce5c05a18d67e519ab59f2b11acfe9",
+      "classes": [
+        "CryptoBox"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/ids.dart",
+      "bytes": 289,
+      "sha256": "bf25dff62316c75d9e7127716a166f98db8b1a34f909b93bd80994e998292f5f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/kv.dart",
+      "bytes": 965,
+      "sha256": "09c6294d93ab61122de68b9c249d0226623eeac02316ee45f28e19fddedd74a6",
+      "classes": [
+        "SecureKV",
+        "DeviceSecureKV",
+        "MemoryKV"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/money.dart",
+      "bytes": 1068,
+      "sha256": "440b9f8180220f771712610bff2259039a013819356ae4961645cc7ad9bbc745",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/outbox.dart",
+      "bytes": 6147,
+      "sha256": "a5cc0ace0a0998eda7c2d718bd5e3efdf1d054a71071c259e809ddb6a8bf2815",
+      "classes": [
+        "OutboxItem",
+        "OutboxStore",
+        "SqfliteOutboxStore",
+        "MemoryOutboxStore",
+        "Outbox"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/session.dart",
+      "bytes": 1966,
+      "sha256": "ed698d3526443d48eaf1acdfcd062796b043145c919958b7cf8405ee6fa007d7",
+      "classes": [
+        "Session"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/core/strings.dart",
+      "bytes": 7936,
+      "sha256": "1835e5df7b4bf12f82fb624f059edffa5d1ee149f806340120fa522d800590f2",
+      "classes": [
+        "S"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/main.dart",
+      "bytes": 2989,
+      "sha256": "c2777ce7f5362605f35ed3840374cff70d776f021dda796c61e91b0a13a75a4d",
+      "classes": [
+        "LighthouseApp",
+        "RoleRouter"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/approvals_screen.dart",
+      "bytes": 3639,
+      "sha256": "6708b0962feb422bc62ea279b16f563581d2e152bbcac39b97b678072adcecf2",
+      "classes": [
+        "ApprovalsScreen",
+        "GroupCard"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/assisted_screen.dart",
+      "bytes": 3191,
+      "sha256": "675de4f2b2ebe1dd5c31d70594a5fbbacc264d1b3cb1bd1ad262aca49b6bfd6d",
+      "classes": [
+        "AssistedScreen",
+        "_AssistedScreenState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/driver_home.dart",
+      "bytes": 4478,
+      "sha256": "52e1581d76c72426c023b56741ea2f75adefab07c89fffa42e42ca002c267af6",
+      "classes": [
+        "DriverHome",
+        "_DriverHomeState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/duty_flow.dart",
+      "bytes": 4864,
+      "sha256": "8349aad28d1e2f26187625cae45a6cff4217972b040b5cca40977970940a5f31",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/hajiri_screen.dart",
+      "bytes": 4510,
+      "sha256": "01b778791a42f410d10800ee0d570ab0670d45254a4d86e71c6679b58b663580",
+      "classes": [
+        "HajiriScreen",
+        "_HajiriScreenState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/kaam_screen.dart",
+      "bytes": 2473,
+      "sha256": "1210b331fe8784058fb82c43ee11f5a13154b3a1fb99b2115c4f8e22c89943bf",
+      "classes": [
+        "KaamScreen"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/labour_home.dart",
+      "bytes": 5008,
+      "sha256": "9b917743dbe1629680457a7accaecdf28289186e01a029d58211e919f975b48b",
+      "classes": [
+        "LabourHome",
+        "_LabourHomeState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/login_screen.dart",
+      "bytes": 6015,
+      "sha256": "6cef61ead8df36f0d74b4d29ed28c9c48dcbde2e4703fac5729e5cd5d1d104d4",
+      "classes": [
+        "LoginScreen",
+        "_LoginScreenState",
+        "ChangeSecretScreen",
+        "_ChangeSecretScreenState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/manager_home.dart",
+      "bytes": 1851,
+      "sha256": "d4192e2984116c59593df92a7d5467407a412937d515d2d735a186f8ab398409",
+      "classes": [
+        "ManagerHome"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/notifications_screen.dart",
+      "bytes": 893,
+      "sha256": "de5bcecf2617745fcab6124f795f8252996e610102cff6aa8c665fc12b536768",
+      "classes": [
+        "NotificationsScreen"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/paise_screen.dart",
+      "bytes": 3558,
+      "sha256": "e262e2fd757d7a4e328afa2b3da455266b647408ef84ee3aa3b41be41e9ad376",
+      "classes": [
+        "PaiseScreen"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/settings_screen.dart",
+      "bytes": 1498,
+      "sha256": "94d1797b412621abdd9765e47be7b653eafbac3ce45cfe1a431d9e5e3cf2604f",
+      "classes": [
+        "SettingsScreen"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/screens/voice_sheet.dart",
+      "bytes": 4473,
+      "sha256": "f82d8a54f2755ba851fc22940b86525dc800afca05a62d64fe9780de8772001a",
+      "classes": [
+        "VoiceSheet",
+        "_VoiceSheetState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/services/duty_tracker.dart",
+      "bytes": 4525,
+      "sha256": "0281c5d5bf80be77a0d7cda855031da50cef942ec7a547665f0f8a7df3b6dd27",
+      "classes": [
+        "Fix",
+        "FixSource",
+        "GeolocatorFixSource",
+        "DutyTracker"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/services/voice.dart",
+      "bytes": 1693,
+      "sha256": "5d1754922768f7d13449f8354ae8751a124638eb9a75747d51f4c1c8fe9b5598",
+      "classes": [
+        "Voice",
+        "DeviceVoice"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/lib/widgets/common.dart",
+      "bytes": 3707,
+      "sha256": "c3f0fd63b74ee7e153506adef8a2f23461949f289bdf893732058754c6c87269",
+      "classes": [
+        "BigAction",
+        "Loader",
+        "_LoaderState"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/pubspec.yaml",
+      "bytes": 4065,
+      "sha256": "845d4859061a9e1c19fb081bb1013b15c3c454aa5cb44d9f57095fb27409af55",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/test/duty_tracker_test.dart",
+      "bytes": 2286,
+      "sha256": "c7ccf366ee24b99544ea88526c09a774ad1c59edb64bcca35f5a9c07c3368560",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/test/fakes.dart",
+      "bytes": 4259,
+      "sha256": "355239038e96ce24e694cce6162ba7aa8d18296c6702ac5351a8f9e1bd8ea3e4",
+      "classes": [
+        "FakeServer",
+        "FakeVoice",
+        "FakeFixSource"
+      ],
+      "functions": []
+    },
+    {
+      "path": "mobile/test/unit_test.dart",
+      "bytes": 7538,
+      "sha256": "706c58f039952bcd65e71a7c1c9623ba184ddfbf8b839af4c57ff253d922dede",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "mobile/test/widget_test.dart",
+      "bytes": 12943,
+      "sha256": "e2d809ddac51d6ec2b649d6ce8221e38c8b67efbff639821b82689caa0ce0c4c",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/.htaccess",
+      "bytes": 2906,
+      "sha256": "ff502c169c87f187aafef8fc423908b1d06f7ee22a844e32af5e5b6dcbc94d9e",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/api/.htaccess",
+      "bytes": 981,
+      "sha256": "6758e21c15e2996198e9f20906f6424830ccdac503ffe98d9d84ea616d607e10",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/api/index.php",
+      "bytes": 958,
+      "sha256": "a4fad062f76872f90e63b3163e145059f7b9a72b6848a13af49aaaca375418c2",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/bin/backup.php",
+      "bytes": 2087,
+      "sha256": "4a25d0ea2367c6a7189df85539f20053794e4a760e6b5af31a552dc981e09fcb",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/bin/cron.php",
+      "bytes": 547,
+      "sha256": "982baa629d6f4299b55e8534f2a0d84c9504112f48f80b3be1d14f8c3eda7fce",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/bin/migrate.php",
+      "bytes": 1138,
+      "sha256": "a5f1edbe132f2af693d960296449e5ffd44c69a2999a975d07240b540ee4498f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/bin/release.php",
+      "bytes": 2499,
+      "sha256": "3efdaa02b4a948b801e82354c37afa0db51195a58b0b89101b39a8c0148d78df",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/bin/restore.php",
+      "bytes": 2459,
+      "sha256": "a6a1d62d4ec41eba0e5af92c2921edde44b31d471619cbe179005507b4240fd7",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/bin/restore_test.php",
+      "bytes": 897,
+      "sha256": "07b5d38d2e2279d90e1ef5c205e4f3a5284a9672ebda6700796df58ed35af264",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/001_core_schema.down.sql",
+      "bytes": 1969,
+      "sha256": "f768f7cdae4b55a5bf735f178c45047450399fc30e55b75f0d70118c6ea1d6f2",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/001_core_schema.sql",
+      "bytes": 33704,
+      "sha256": "b186c0a9c2dc3c8ef8b952ec836a985f78a6a389a4a0fc2b4cc9fa08fbc28075",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/002_password_auth.down.sql",
+      "bytes": 435,
+      "sha256": "cc6a615bae3f0bf50a699e308f17c7b3df4414b6ef3df613ce9db80bc8bc0149",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/002_password_auth.sql",
+      "bytes": 881,
+      "sha256": "32617d619f6f7502def01d82a3c85c2f410693b15117de4e17b8885db39ebb5f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/003_staff_profiles.down.sql",
+      "bytes": 466,
+      "sha256": "dd2bd6ffb74c81775a6e8d96acfa51081ba17928f4cecf2e40637fa1d0275d10",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/003_staff_profiles.sql",
+      "bytes": 834,
+      "sha256": "6129bc8167f164e30ef98f96ba9089381dcc3e734e82cb766cba2c30bf79b760",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/004_release_runs.down.sql",
+      "bytes": 246,
+      "sha256": "b35f7827c1dfc854cadb2e487a3c9326eca6ecf2e1e640942dc34dc6251d3e76",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/004_release_runs.sql",
+      "bytes": 1516,
+      "sha256": "b5f059cac106f63ee0183d3cff01384c856c8675257d48b198e5a0be9dcf1f29",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/005_backup_tracking.down.sql",
+      "bytes": 246,
+      "sha256": "0aed209c93c6825e11fd99a4f7c5ec55ea6f74e7039579f00e8d08d10437c6c5",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/005_backup_tracking.sql",
+      "bytes": 1352,
+      "sha256": "4b73dcd63b4d6239b31c2fada59e5ffc5aa714e5dc292f18f34d74379e38afc3",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/migrations/optional/002_mariadb_journal_triggers.sql",
+      "bytes": 950,
+      "sha256": "ea7f2b6630fff62133e7db3ecb68a71b14d0aff0e0fc5104feb542467c3251a8",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app/src/App.php",
+      "bytes": 20742,
+      "sha256": "87bede077daf4ffe69de576fbed3a4226ec2262204c633e5aa0dc97431dcbe2d",
+      "classes": [
+        "App"
+      ],
+      "functions": [
+        "router",
+        "handle"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Auth/AuthService.php",
+      "bytes": 22040,
+      "sha256": "6af0c54f1cdf7da21f4e1a8b3f91a6e3a97dc291974b9d1795971462b7cd9ee3",
+      "classes": [
+        "AuthService"
+      ],
+      "functions": [
+        "normalizePhone",
+        "labourWebAllowed",
+        "dummyHash",
+        "validateSecret",
+        "hashSecret",
+        "login",
+        "verifyCandidates",
+        "setSecret",
+        "changeOwnSecret",
+        "openSession",
+        "publicUser",
+        "guard",
+        "logout",
+        "pendingDevices",
+        "decideDevice"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Auth/Perm.php",
+      "bytes": 4452,
+      "sha256": "8a69d1d2c9550704f406fb576010049e8a3a4d559ee7fb3ff4247d76e4ad38ef",
+      "classes": [
+        "Perm"
+      ],
+      "functions": [
+        "has",
+        "require",
+        "requireAdmin",
+        "requireStaff",
+        "normalizeCaps",
+        "canSite",
+        "requireSite",
+        "requireSiteOrOwnTrip"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Auth/RateLimit.php",
+      "bytes": 1391,
+      "sha256": "d85dae4ebe6112c7eedf59c1d1806d705dc135f2ed3fa49e72ada0a6633a3e21",
+      "classes": [
+        "RateLimit"
+      ],
+      "functions": [
+        "hit"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Audit.php",
+      "bytes": 675,
+      "sha256": "f3a86db54365487c645c04d6cec006246c6340d34528d03f4bf9c7d518e00d32",
+      "classes": [
+        "Audit"
+      ],
+      "functions": [
+        "log"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Backup.php",
+      "bytes": 12948,
+      "sha256": "740c7f669e207e71a737cf1fc50655d996fa734ff5fe319989ec0f22b3cc03d0",
+      "classes": [
+        "Backup"
+      ],
+      "functions": [
+        "tables",
+        "appliedVersions",
+        "dump",
+        "manifest",
+        "tableFile",
+        "verify",
+        "restore",
+        "root",
+        "newDir",
+        "retention",
+        "inventory",
+        "prune"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/BackupService.php",
+      "bytes": 6491,
+      "sha256": "6cf887ee06c2bf0d98e510ff9ac1bc90b247b4d38971af8ea17c25bdc89bc79c",
+      "classes": [
+        "BackupService"
+      ],
+      "functions": [
+        "run",
+        "protectedNames",
+        "watch",
+        "alert",
+        "status",
+        "record"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Clock.php",
+      "bytes": 1266,
+      "sha256": "0d680782d2ed8d4d2618264d41e58d195b471010470cf815b533265871232c5d",
+      "classes": [
+        "Clock"
+      ],
+      "functions": [
+        "now",
+        "freeze",
+        "advance",
+        "nowSql",
+        "sql",
+        "parse",
+        "localDate"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Config.php",
+      "bytes": 4562,
+      "sha256": "209a514195ac16ae3cc7a9b3a90a70da0a23ab6b691e62b006c2cac25d24fd5f",
+      "classes": [
+        "Config"
+      ],
+      "functions": [
+        "appRoot",
+        "configFile",
+        "load",
+        "isInstalled",
+        "set",
+        "get",
+        "int",
+        "bool",
+        "require",
+        "isProd",
+        "env",
+        "isStaging",
+        "showDebug",
+        "writePhp"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Crypto.php",
+      "bytes": 6248,
+      "sha256": "d2e683e2e1a502871d316ad500e3b9d57674585c647b150899553d5b8cefa5d5",
+      "classes": [
+        "Crypto"
+      ],
+      "functions": [
+        "backupKey",
+        "fingerprint",
+        "encryptFile",
+        "decryptFile",
+        "encryptString",
+        "decryptString"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Ctx.php",
+      "bytes": 1319,
+      "sha256": "408efe10b19b4edade76ae973fceed8cc3904c2645257874d427c95190cd1739",
+      "classes": [
+        "Ctx"
+      ],
+      "functions": [
+        "__construct",
+        "tid",
+        "uid",
+        "role",
+        "workerId",
+        "isAdmin",
+        "isManager",
+        "isLabour",
+        "tz",
+        "setting"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Db.php",
+      "bytes": 6111,
+      "sha256": "7a9612468fc4a203abb5e9e6e35f68f87e2980d1aa53149f41c5e2e0a1c62dc0",
+      "classes": [
+        "Db"
+      ],
+      "functions": [
+        "__construct",
+        "fromConfig",
+        "get",
+        "setInstance",
+        "q",
+        "all",
+        "one",
+        "val",
+        "exec",
+        "insert",
+        "insertOrSkip",
+        "tx",
+        "inTx",
+        "isUniqueViolation",
+        "isRetryable"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/HttpError.php",
+      "bytes": 1131,
+      "sha256": "38626331540b849152752d44fb8932814b0135029ba02174a968be420a9793a5",
+      "classes": [
+        "HttpError"
+      ],
+      "functions": [
+        "__construct",
+        "forbidden",
+        "notFound",
+        "bad",
+        "conflict"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Idempotency.php",
+      "bytes": 2562,
+      "sha256": "4f76c2fd39f0074d2361ac0578178576e13d69b364e9c8eed23523f4098c1351",
+      "classes": [
+        "Idempotency"
+      ],
+      "functions": [
+        "run",
+        "replay"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Migrator.php",
+      "bytes": 8534,
+      "sha256": "aff98d2a086892875ce966282455ae8b512d222e895e8041421e606652253d61",
+      "classes": [
+        "Migrator"
+      ],
+      "functions": [
+        "__construct",
+        "available",
+        "destructiveProblems",
+        "isDestructive",
+        "tableExists",
+        "tableCount",
+        "status",
+        "applyPending",
+        "pendingVersions",
+        "record"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Offsite.php",
+      "bytes": 5457,
+      "sha256": "7369e2321bdc33e8fac43bf26617ca57d2cb3a00c4e4e15f8251431ef6a2458f",
+      "classes": [
+        "Offsite"
+      ],
+      "functions": [
+        "configured",
+        "categories",
+        "upload",
+        "request",
+        "sign"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Protection.php",
+      "bytes": 6063,
+      "sha256": "e8ee8677754cb549f5715f2fdc47a942bd3e8c48a99f703cb86e704911e4473e",
+      "classes": [
+        "Protection"
+      ],
+      "functions": [
+        "appRel",
+        "publicRoot",
+        "plant",
+        "cleanup",
+        "check",
+        "evaluate",
+        "summarise",
+        "fetch",
+        "evaluateBrowserReport"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/ReleaseRunner.php",
+      "bytes": 20010,
+      "sha256": "3775801f398819b599ca5f592509dd03aa7e9bb3ccb6c757773479d4865655aa",
+      "classes": [
+        "ReleaseRunner"
+      ],
+      "functions": [
+        "markerFile",
+        "logDir",
+        "requiredSchema",
+        "release",
+        "run",
+        "due",
+        "fingerprint",
+        "lastResult",
+        "health",
+        "counts",
+        "latestApplied",
+        "history",
+        "lockName",
+        "lockKey",
+        "dbLock",
+        "tableExists",
+        "logMigration",
+        "persist",
+        "closeMarker",
+        "notify"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Repo.php",
+      "bytes": 1828,
+      "sha256": "c50ba69eacb3ef71483af1b5364877baa3cd7702862dff2ec5ccbc2158a1a1a1",
+      "classes": [
+        "Repo"
+      ],
+      "functions": [
+        "find",
+        "must",
+        "ref"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Request.php",
+      "bytes": 3955,
+      "sha256": "7e966b9e112f5b6a6e3ed358f198acef3fe156c18a12d470bdef1be6dcbe453d",
+      "classes": [
+        "Request"
+      ],
+      "functions": [
+        "__construct",
+        "fromGlobals",
+        "header",
+        "bearer",
+        "idempotencyKey",
+        "input"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Response.php",
+      "bytes": 1049,
+      "sha256": "1ba43db70007cc4d8b0f858958ffa83dd4642bbeb6e952d03d59c4f6473a2ad6",
+      "classes": [
+        "Response"
+      ],
+      "functions": [
+        "__construct",
+        "ok",
+        "error",
+        "send"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/RestoreTest.php",
+      "bytes": 7339,
+      "sha256": "3d9c1a7ec217f0439a488f7956b718247c563599830561c351b43bef1366eaff",
+      "classes": [
+        "RestoreTest"
+      ],
+      "functions": [
+        "configured",
+        "connect",
+        "pick",
+        "run",
+        "wipe"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Router.php",
+      "bytes": 1495,
+      "sha256": "8ec793d1209181b08cce910e5518861469754fdbaa27338a2dbd95d4b12851f9",
+      "classes": [
+        "Router"
+      ],
+      "functions": [
+        "add",
+        "list",
+        "get",
+        "post",
+        "match"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/SchemaState.php",
+      "bytes": 1646,
+      "sha256": "38cc544a0eb233b61c0e1f5fc28ccd44bcb0a60ecfe4916bcc0901fb21c61ead",
+      "classes": [
+        "SchemaState"
+      ],
+      "functions": [
+        "file",
+        "cachedLatest",
+        "refresh",
+        "satisfies"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/SqlDialect.php",
+      "bytes": 1089,
+      "sha256": "215f7d295c1fd52fae74cd67439f917adfdab6c455311f7b771e094e4b5eb8ce",
+      "classes": [
+        "SqlDialect"
+      ],
+      "functions": [
+        "toPostgres",
+        "split"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Upgrade.php",
+      "bytes": 3682,
+      "sha256": "d58e268b181593e07faff7273b377c25cad25241bf270abbb37f0a9201d15f93",
+      "classes": [
+        "Upgrade"
+      ],
+      "functions": [
+        "plan",
+        "run"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/Util.php",
+      "bytes": 2039,
+      "sha256": "52fdede203f354a9c20b3522878db04bf2a7074c336a08243794b78f5cb94a0c",
+      "classes": [
+        "Util"
+      ],
+      "functions": [
+        "uuid",
+        "isUuid",
+        "token",
+        "sha",
+        "json",
+        "dejson",
+        "inr",
+        "haversineM"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Core/V.php",
+      "bytes": 2939,
+      "sha256": "0c7ffb809d6ac9bc04ea6cb5c5b1fbd28895efdcc411bb939b331d95bb0a5b8b",
+      "classes": [
+        "V"
+      ],
+      "functions": [
+        "str",
+        "int",
+        "float",
+        "uuid",
+        "enum",
+        "date",
+        "datetime",
+        "missing",
+        "invalid"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Install/Installer.php",
+      "bytes": 10613,
+      "sha256": "97552a5c896db867f290f49dcd19bf1da61bebd28c289edb8dca231f1fa6189e",
+      "classes": [
+        "Installer"
+      ],
+      "functions": [
+        "configDir",
+        "lockFile",
+        "tokenFile",
+        "isLocked",
+        "ensureToken",
+        "readToken",
+        "writeToken",
+        "tokenComment",
+        "verifyToken",
+        "envChecks",
+        "saveDatabase",
+        "createFirstAccounts",
+        "lock"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/AdminOverview.php",
+      "bytes": 8822,
+      "sha256": "48297f802e0fbc96ba16ca9227aacbd940465eb705867b5601de1419b60323ab",
+      "classes": [
+        "AdminOverview"
+      ],
+      "functions": [
+        "today",
+        "audit",
+        "system",
+        "settings"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Attendance.php",
+      "bytes": 20364,
+      "sha256": "4237238df65e69ecfd93d38e594b749aa682319a3aab4248c370ce1f153b680e",
+      "classes": [
+        "Attendance"
+      ],
+      "functions": [
+        "selfCheckIn",
+        "assertNoOverlap",
+        "openSegment",
+        "switchSite",
+        "closeOnDutyEnd",
+        "assisted",
+        "decide",
+        "pending",
+        "publicAttendance"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Cron.php",
+      "bytes": 10282,
+      "sha256": "93e3b64da42a45eb7e8aa8bc99280a18df8c19902868c9ea5f5135d354c321a1",
+      "classes": [
+        "Cron"
+      ],
+      "functions": [
+        "runAll",
+        "claim",
+        "protectionCheck",
+        "recordProtection",
+        "protectionOk",
+        "autoOffDuty",
+        "dutyEndReminders",
+        "purgeGps",
+        "cleanup",
+        "outbox",
+        "backupWatch",
+        "restoreTest"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Duty.php",
+      "bytes": 16040,
+      "sha256": "94f2f5d23e63a31900d29cbe7665c2a746da3a6a7fa29f22dba1ebc7a4be8531",
+      "classes": [
+        "Duty"
+      ],
+      "functions": [
+        "start",
+        "fixFrom",
+        "confirmSite",
+        "changeSite",
+        "stop",
+        "end",
+        "ingest",
+        "nextInterval",
+        "state",
+        "publicDuty",
+        "locationState",
+        "map"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Expenses.php",
+      "bytes": 6741,
+      "sha256": "080694b19b2c6de2b7728cda128b00330b0f3a7f7f2462bec985834556723c20",
+      "classes": [
+        "Expenses"
+      ],
+      "functions": [
+        "createDraft",
+        "decide",
+        "listFor",
+        "pub"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Finance.php",
+      "bytes": 9693,
+      "sha256": "8e5d5bdcc6796d75077759057aa8c07c577bf202a01b313e21a5c7e9e94a18f7",
+      "classes": [
+        "Finance"
+      ],
+      "functions": [
+        "poster",
+        "post",
+        "reverse",
+        "cashbook",
+        "trialBalance",
+        "partyLedger",
+        "siteProfit",
+        "monthPnl"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Food.php",
+      "bytes": 3931,
+      "sha256": "6175fd19992841668ed40593ab8885df20c61c4dbe57a842ed856f8f53c12d18",
+      "classes": [
+        "Food"
+      ],
+      "functions": [
+        "record",
+        "summary"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Ledger.php",
+      "bytes": 7111,
+      "sha256": "56f894ed4d4c5d82f3920869a4978f822562247daa9084974fc198c316b24a30",
+      "classes": [
+        "Ledger"
+      ],
+      "functions": [
+        "accountId",
+        "moneyAccount",
+        "post",
+        "reverse",
+        "balance",
+        "partyKindTotal"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Masters.php",
+      "bytes": 13271,
+      "sha256": "696d30483a7e6a0a61d04dd02d9df0e2ab2aaa9b2fe14d80175fa1a2a420d300",
+      "classes": [
+        "Masters"
+      ],
+      "functions": [
+        "canManageEvents",
+        "createVenue",
+        "createParty",
+        "createItem",
+        "createVehicle",
+        "createEvent",
+        "createSite",
+        "setSiteStatus",
+        "closeChecklist",
+        "createTask",
+        "assign",
+        "grantManagerSite",
+        "calendar"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Me.php",
+      "bytes": 8717,
+      "sha256": "38c4d40971cecb2236a472f584d07082c8884c2fa0fbc5b4079fe9de65bda884",
+      "classes": [
+        "Me"
+      ],
+      "functions": [
+        "wid",
+        "dashboard",
+        "calendar",
+        "jobs",
+        "attendance",
+        "ledger",
+        "advances",
+        "media",
+        "notifications",
+        "setLang"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Media.php",
+      "bytes": 21702,
+      "sha256": "a7aa67fafd254ceefc94a5639d1aecc2f6d5bea5d08dca3fb2cf4dda4a509dc8",
+      "classes": [
+        "Media"
+      ],
+      "functions": [
+        "root",
+        "checkTarget",
+        "uploadPhoto",
+        "reencode",
+        "storageError",
+        "ensureDir",
+        "atomicWrite",
+        "videoLock",
+        "clearParts",
+        "videoInit",
+        "chunkLength",
+        "videoChunk",
+        "videoComplete",
+        "meta",
+        "canView",
+        "signedUrl",
+        "serve",
+        "pub"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Notify.php",
+      "bytes": 2079,
+      "sha256": "7b3fd50cb9d195a0df81a39c47e61d52ab7bcdb0013a03e1dbfbffdc9e9e4251",
+      "classes": [
+        "Notify"
+      ],
+      "functions": [
+        "user",
+        "admins",
+        "staffForSite"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Payroll.php",
+      "bytes": 31262,
+      "sha256": "9d2246599851856f7be89695650a17695cb2c90d23d8b5e10f34fb750488472a",
+      "classes": [
+        "Payroll"
+      ],
+      "functions": [
+        "ensureShift",
+        "currentShift",
+        "rateFor",
+        "setRate",
+        "accrue",
+        "siteAllocation",
+        "balance",
+        "balancesFor",
+        "earningStatuses",
+        "requestAdvance",
+        "publicAdvance",
+        "decideAdvance",
+        "payAdvance",
+        "preview",
+        "plan",
+        "settle",
+        "reverseEarning",
+        "reverseSettlementEntry"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Platform.php",
+      "bytes": 5639,
+      "sha256": "3e2327715bb4279c9700d36e2cad17e96dfd54c7564317498ea6ebe1540e13b6",
+      "classes": [
+        "Platform"
+      ],
+      "functions": [
+        "login",
+        "guard",
+        "logout",
+        "createTenant",
+        "setStatus",
+        "listTenants",
+        "upsertPlan"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Prefill.php",
+      "bytes": 7625,
+      "sha256": "3e040e65602d432f5d6510e2cc5b40dc7a0512ddc62008f886642ab29b645ddb",
+      "classes": [
+        "Prefill"
+      ],
+      "functions": [
+        "candidateSites",
+        "forDuty",
+        "option"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Setup.php",
+      "bytes": 5664,
+      "sha256": "84cfce567ae6be8700f72651817e6622a1e616b8a9bb49789e020ffa3206f7aa",
+      "classes": [
+        "Setup"
+      ],
+      "functions": [
+        "createTenant",
+        "addUser"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Staff.php",
+      "bytes": 31736,
+      "sha256": "2ee095481c4e1deccaf4ee839a1a8b2b3413d02bfefdd6328e03b3755fe9e02c",
+      "classes": [
+        "Staff"
+      ],
+      "functions": [
+        "onboard",
+        "nextCode",
+        "profileFields",
+        "importPreview",
+        "importCommit",
+        "list",
+        "profile",
+        "update",
+        "setWorkerStatus",
+        "setUserStatus",
+        "revokeDevice",
+        "suspendUser",
+        "assertNotLastAdmin",
+        "pubWorker",
+        "pubUser",
+        "templateOf"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Stock.php",
+      "bytes": 13102,
+      "sha256": "028a32dc4b3808117be266b8d65889849be738e4756277f0adb48f503fa82664",
+      "classes": [
+        "Stock"
+      ],
+      "functions": [
+        "location",
+        "warehouse",
+        "resolveLoc",
+        "move",
+        "receive",
+        "adjust",
+        "balances",
+        "reconcile"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Suggestions.php",
+      "bytes": 12598,
+      "sha256": "30e3b3639250208429787ede3a39a72cf9ebd30474738f880f93a0962e57dc55",
+      "classes": [
+        "Suggestions"
+      ],
+      "functions": [
+        "attach",
+        "summary",
+        "photoCount",
+        "inbox",
+        "decide"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Transport.php",
+      "bytes": 7110,
+      "sha256": "c03fb032323720bb28d33b3dec1dc82d5bf20fb825098f92f7a232551382d228",
+      "classes": [
+        "Transport"
+      ],
+      "functions": [
+        "startTrip",
+        "endTrip",
+        "manifest",
+        "pickup",
+        "drop",
+        "arrivalPrompt"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Voice/AiGateway.php",
+      "bytes": 11601,
+      "sha256": "0c1bcdad53930eeb489c59887caf38bb3642ab97b22bbe4a5915c79bc7bd4dfa",
+      "classes": [
+        "AiGateway"
+      ],
+      "functions": [
+        "configure",
+        "status",
+        "encrypt",
+        "decrypt",
+        "key",
+        "settings",
+        "http",
+        "usage",
+        "transcribe",
+        "extract",
+        "validate"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Voice/HindiText.php",
+      "bytes": 7311,
+      "sha256": "a7830b13c1f547bdb09ba060785b20258c6e7fe1e8cf419b2b4fdb880a503c43",
+      "classes": [
+        "HindiText"
+      ],
+      "functions": [
+        "fold",
+        "clauses",
+        "numbers",
+        "containsAny"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Voice/RuleParser.php",
+      "bytes": 14397,
+      "sha256": "34bb962b9c5c0eef47395002c3c1e86090c014b311fd85abdcf27860ebc4740b",
+      "classes": [
+        "RuleParser"
+      ],
+      "functions": [
+        "parse",
+        "parseClause",
+        "amount",
+        "timeHint",
+        "matchDict",
+        "matchItems"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Voice/VoiceService.php",
+      "bytes": 26822,
+      "sha256": "a888c1b3d51d3a84970475e7df6ad7698dc09649d7fae3dc48f41101af85e948",
+      "classes": [
+        "VoiceService"
+      ],
+      "functions": [
+        "dictionary",
+        "allowedSites",
+        "submit",
+        "route",
+        "mealByClock",
+        "confirm"
+      ]
+    },
+    {
+      "path": "public_html/app/src/Modules/Workers.php",
+      "bytes": 8991,
+      "sha256": "afe109d983a055a6b020de240dee30ec262b249e5292e3a1e1b0ad75c7c17f58",
+      "classes": [
+        "Workers"
+      ],
+      "functions": [
+        "create",
+        "quickOneDay",
+        "matches",
+        "list",
+        "setCategory",
+        "linkLogin",
+        "setCapabilities",
+        "createStaff",
+        "pub"
+      ]
+    },
+    {
+      "path": "public_html/app/src/bootstrap.php",
+      "bytes": 768,
+      "sha256": "e34fc6b88f5942c0067d839a2544f32b21695d63cb7b435ecea7032c5672631d",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app.css",
+      "bytes": 8893,
+      "sha256": "d7fd4ba67e47a846a5e231a17f88584f078704291bece27e1379d0947a61af0a",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/app.js",
+      "bytes": 107287,
+      "sha256": "60f4ade5a97aeea787caa2ee588bd7c58c3fc0dc24b8bc897e560e256a8508f2",
+      "classes": [],
+      "functions": [
+        "detectApi",
+        "pathAlias",
+        "h",
+        "toast",
+        "api",
+        "loadLang",
+        "logout",
+        "clearTimers",
+        "langSwitch",
+        "field",
+        "loginView",
+        "changeSecretView",
+        "shell",
+        "upgradeBanner",
+        "homeView",
+        "foodLine",
+        "approvalsView",
+        "attendanceView",
+        "mapView",
+        "calendarView",
+        "eventForm",
+        "workersView",
+        "oneDayForm",
+        "payrollView",
+        "cashbookView",
+        "stockView",
+        "expensesView",
+        "devicesView",
+        "usersCard",
+        "backupSection",
+        "systemCard",
+        "settingsView",
+        "addStaffBtn",
+        "staffView",
+        "parseCsv",
+        "downloadCsv",
+        "importBox",
+        "staffWizardView",
+        "wizardSummary",
+        "loginActions",
+        "staffProfileView",
+        "auditText",
+        "appOnlyNote",
+        "labourHomeView",
+        "jobCard",
+        "myAttendanceView",
+        "myMoneyView",
+        "myJobsView",
+        "myPinView",
+        "papi",
+        "platformLogout",
+        "platformView",
+        "render"
+      ]
+    },
+    {
+      "path": "public_html/i18n/en.json",
+      "bytes": 17410,
+      "sha256": "2c116615bc21704022a0ae34a9d6ef5866c84e08b7015b68d8cfe61f142a414f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/i18n/hi.json",
+      "bytes": 31168,
+      "sha256": "81f6051bdf6d5177d14f9b2ab9d628bf4bef2095cf6132835489cdc9a5e840fa",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/index.html",
+      "bytes": 560,
+      "sha256": "c8a2d758faf62be368392d30d374b4fbeca1ed3c465a383eccb0ae5e456680c1",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "public_html/install/index.php",
+      "bytes": 18400,
+      "sha256": "d6d32e0126ac46de86f211f6912947330353ad7da2d4c56981681b26d5f5da7b",
+      "classes": [],
+      "functions": [
+        "e",
+        "csrf",
+        "page",
+        "stepsDone"
+      ]
+    },
+    {
+      "path": "tests/AuthDeviceTest.php",
+      "bytes": 13460,
+      "sha256": "8ac0d160c2ee21d39272080b5633091b7d23df86586e530cb04611205a70d774",
+      "classes": [
+        "AuthDeviceTest"
+      ],
+      "functions": [
+        "testHealthIsPublicAndNoOtpRoutes",
+        "testPasswordLoginLockoutNoEnumeration",
+        "testEdgeWhitespaceFromPasteOrAutofillIsTolerated",
+        "testRateLimitPerIpAndAccount",
+        "testSecretsAreHashedAndNeverLogged",
+        "testWeakSecretsRefused",
+        "testLabourWebSessionIsOwnDataOnly",
+        "testMobileTokenNeedsItsDeviceId",
+        "testSecondDeviceBlockedUntilAdminApproval",
+        "testDeviceRejectKeepsOldPhone",
+        "testSecretPolicyResetAndMustChange",
+        "testLogoutRevokesServerSide",
+        "testSessionExpiry",
+        "testSuspendedFirmAndExpiredPlan",
+        "testPlatformOperatorSeparateFromFirmRoles"
+      ]
+    },
+    {
+      "path": "tests/BackupPolicyTest.php",
+      "bytes": 15143,
+      "sha256": "2702dda3654ebba44a3550ee0c10c0b526de772b15d9f11e2300ac30786214ad",
+      "classes": [
+        "BackupPolicyTest"
+      ],
+      "functions": [
+        "clearBackups",
+        "makeTestDb",
+        "dropTestDb",
+        "seed",
+        "testCategoriesAndIndependentRetentionManualNeverPushesScheduledOut",
+        "testLegacyBackupsAndTheNewestRestoreTestedBackupAreNeverPruned",
+        "testRestoreTestPassesInIsolatedDatabaseAndWipesIt",
+        "testRestoreTestGuardsAndFailureAlerts",
+        "testBackupFailureAndMissedBackupAlertAdmins",
+        "testOffsiteCopyIsEncryptedSignedAndVerified",
+        "testConfigExtraAcceptsOnlyBackupSettings"
+      ]
+    },
+    {
+      "path": "tests/DatabaseEngineTest.php",
+      "bytes": 10605,
+      "sha256": "e1ddf0e601efc56da059516ee81b656a4c61aef8230663129c74da80d22a9467",
+      "classes": [
+        "DatabaseEngineTest"
+      ],
+      "functions": [
+        "hardExit",
+        "testUniqueViolationCodeIsRecognised",
+        "testUtf8mb4HindiAndStrictMode",
+        "testDeadlockIsRetried",
+        "testConcurrentIdempotentPaymentPostsOnce",
+        "testOptionalJournalTriggersOnMariaDb",
+        "testJournalIsAppendOnlyInCode",
+        "testVideoChunksBoundedByDeclaredSize"
+      ]
+    },
+    {
+      "path": "tests/ErrorDisclosureTest.php",
+      "bytes": 2164,
+      "sha256": "1f3b1b0067fc26a46ab921e9af45bfb2bbb1288cde5fce1006aa6f8d2cefdc7d",
+      "classes": [
+        "ErrorDisclosureTest"
+      ],
+      "functions": [
+        "boom",
+        "testDebugOnlyInLocalAndTest",
+        "testValidationErrorsCarryNoInternals"
+      ]
+    },
+    {
+      "path": "tests/HardeningTest.php",
+      "bytes": 11631,
+      "sha256": "0126ecccbd4c994f08ebae325449993cad017997a6a18d494c335383b7d711db",
+      "classes": [
+        "HardeningTest"
+      ],
+      "functions": [
+        "video",
+        "chunk",
+        "testRequestAliasesAndBaseBoundaries",
+        "testAmbiguousPathsRejected",
+        "testExactChunksAndImmutableRetries",
+        "testReinitializationCannotRewriteMetadata",
+        "testActiveUploadQuotaAndExpiryCleanup",
+        "testUploadLockRejectsConcurrentWriter",
+        "testMissingNonContiguousAndCorruptPartsAreRefused",
+        "testCompletedVideoReplayAndHashMismatch",
+        "testVideoOwnerAndFirmIsolation",
+        "testDriverCannotAttachMediaToUngrantSite",
+        "testPhotoDimensionsRejectedBeforeBitmapDecode",
+        "testStorageFailureAndCrossUserPhotoReplay",
+        "testOperatorAccountThrottleAcrossDifferentIPsAndAudit",
+        "testUnknownOperatorUsesSameThrottleAndGenericError"
+      ]
+    },
+    {
+      "path": "tests/InstallerTest.php",
+      "bytes": 9944,
+      "sha256": "cfb9a34e21134523541aa1ed85121339973444d587ca0d0e3f7b9da49cfc603a",
+      "classes": [
+        "InstallerTest"
+      ],
+      "functions": [
+        "setUp",
+        "cleanup",
+        "testSetupTokenFileAndRotation",
+        "testTokenRotatesAfterTenFailures",
+        "testDatabaseStepRefusesForeignDbAndNeverEchoesPassword",
+        "testFirstAccountsLockPermanently",
+        "testProtectionCheckFailsSafe",
+        "testProtectionWithoutInstallStateIsFailSafe"
+      ]
+    },
+    {
+      "path": "tests/LabourWebTest.php",
+      "bytes": 5406,
+      "sha256": "84881ba4b19ba8ff706abab9c61369316d1c13e895187a387b2aeadb2d3d41d0",
+      "classes": [
+        "LabourWebTest"
+      ],
+      "functions": [
+        "webLogin",
+        "testOwnDataReadable",
+        "testAdvanceRequestFromWebIsOwnAndIdempotent",
+        "testDeviceBoundAndStaffActionsRefusedOnWeb",
+        "testCannotSeeOtherPeoplesMediaOrFirms",
+        "testWebSessionShorterAndPinChangeWorks"
+      ]
+    },
+    {
+      "path": "tests/OpsTest.php",
+      "bytes": 17333,
+      "sha256": "c75f2e9d0d76938b5618b6eb98f0eaa0fa5450d29cb1ffc0b91a3af05529e7dc",
+      "classes": [
+        "OpsTest"
+      ],
+      "functions": [
+        "seed",
+        "newDb",
+        "dropDb",
+        "cli",
+        "testBackupIsEncryptedAndVerifiable",
+        "testWrongKeyTamperAndTruncationDetected",
+        "testRestoreRoundTripIntoNewDatabase",
+        "testFailedRestoreLeavesTargetEmpty",
+        "testSchemaMismatchRefusedAndLegacyPlainNeedsFlag",
+        "testBackupCliRefusesWithoutProtectionAndWritesEncrypted",
+        "probeMigration",
+        "testUpgradeNeedsConfirmationProtectionAndWritesPreUpgradeBackup",
+        "testDestructiveOrModifiedMigrationsRefused",
+        "testFailedUpgradeThenRollbackWithRestoreMigrate",
+        "testPruneNeverDeletesLegacyBackups"
+      ]
+    },
+    {
+      "path": "tests/PermissionMatrixTest.php",
+      "bytes": 3865,
+      "sha256": "aabab6b6f8cbee50f9855eef056a9d8715333e0f2a5e032b9e2d4b5e998a179a",
+      "classes": [
+        "PermissionMatrixTest"
+      ],
+      "functions": [
+        "path",
+        "cls",
+        "testGeneratePermissionMatrix"
+      ]
+    },
+    {
+      "path": "tests/ReleaseRunnerTest.php",
+      "bytes": 16094,
+      "sha256": "07561652f7c118e54cf620bcd3de30cadefaa8eeb4455c9e60adc89ddae05ac1",
+      "classes": [
+        "ReleaseRunnerTest"
+      ],
+      "functions": [
+        "probe",
+        "cleanup",
+        "seedBusiness",
+        "preupgradeDirs",
+        "testAppliesPendingWithVerifiedBackupLogsNotifiesAndRerunIsNoop",
+        "testFailingMigrationStopsKeepsDataLogsAndCanBeFixedAndRerun",
+        "testLockPreventsConcurrentUpgrades",
+        "testDestructiveSqlAndMissingProtectionAreRefusedBeforeAnyBackupOrChange",
+        "testHealthChecksDetectLostRowsAndCrossFirmLinks",
+        "testNewCodeIsNotActiveOnAnOlderSchemaAndHealthReportsIt",
+        "testAdminSystemPanelAndCronFallback",
+        "testPhpDataMigrationsNeedReviewHeaderRunInOneTransactionAndRollBackOnError"
+      ]
+    },
+    {
+      "path": "tests/RolesTest.php",
+      "bytes": 8621,
+      "sha256": "4e7afb0088d7ed35ab6e303a25bec30b3184d687f5d79b485f9efe11fa75e06f",
+      "classes": [
+        "RolesTest"
+      ],
+      "functions": [
+        "testOnlyThreeRolesAndDriverIsNotARole",
+        "testManagerLimits",
+        "testManagerSiteScope",
+        "testStockReceiveSiteScope",
+        "testDriverLimits",
+        "testManagerCannotApproveOwnAssistedAttendance"
+      ]
+    },
+    {
+      "path": "tests/RouteAuditTest.php",
+      "bytes": 2509,
+      "sha256": "f0f8b19f7a79750dd50fc1c30393940b388f23dd9f0684e049d6231d6218c8f8",
+      "classes": [
+        "RouteAuditTest"
+      ],
+      "functions": [
+        "path",
+        "testEveryProtectedRouteRequiresAuth",
+        "testLabourCannotReachStaffRoutes"
+      ]
+    },
+    {
+      "path": "tests/StaffAdminTest.php",
+      "bytes": 18512,
+      "sha256": "27bfe26e33120f5adcf7f8629f4a56554051bffd53b08d21d5b39db7eddb2f05",
+      "classes": [
+        "StaffAdminTest"
+      ],
+      "functions": [
+        "onboard",
+        "testLabourWithSmartphoneAndPinCanLogInAndSeesOnlyOwnData",
+        "testNoPhoneLabourWithoutLoginWorksForAssistedAttendanceAndLedger",
+        "testDriverIsRestrictedManagerNoPayrollOrSettings",
+        "testManagerCannotCreateOrPromoteAndGets403Not500",
+        "testDoubleSubmitAndDuplicatePhoneNeverDuplicate",
+        "testCrossFirmIdsRefusedOnEveryStaffEndpoint",
+        "testDeactivateSuspendsLoginRehireAndReactivate",
+        "testRevokeDeviceEndsSessionAndNextPhoneBindsAfterwards",
+        "testEditIsAuditedWithOldAndNewAndRateChangeIsProspective",
+        "testTodayBoardShowsDutyPendingAndNotReported",
+        "testBulkImportPreviewValidatesAndCommitIsAtomicIdempotentAndTenantScoped"
+      ]
+    },
+    {
+      "path": "tests/TenantIsolationTest.php",
+      "bytes": 11569,
+      "sha256": "24cc28d2c4460bc1bd60a7562ac97bd0e4c5a3fc3789bb8cd4b6bb0fc18e760d",
+      "classes": [
+        "TenantIsolationTest"
+      ],
+      "functions": [
+        "testCrossTenantReadsBlocked",
+        "testCrossTenantReferenceIdsRefused",
+        "testLabourCannotSeeCoworkers"
+      ]
+    },
+    {
+      "path": "tests/UnifiedLoginTest.php",
+      "bytes": 7691,
+      "sha256": "d353bb8b86390f606e96cad01854798bbbdffda627d79ce39e96de56ed3575de",
+      "classes": [
+        "UnifiedLoginTest"
+      ],
+      "functions": [
+        "login",
+        "testFirmIsFoundFromPhoneAndSecret",
+        "testSamePhoneInTwoFirmsDifferentSecretsPicksTheRightFirm",
+        "testSamePhoneAndSecretInTwoFirmsAsksToChooseOnlyThoseFirms",
+        "testNoEnumerationAndLockoutWithoutFirmCode",
+        "testInactiveAccountsAndSuspendedRulesUnchanged",
+        "testPlatformOperatorLogoutRevokesToken"
+      ]
+    },
+    {
+      "path": "tests/WorkflowTest.php",
+      "bytes": 27358,
+      "sha256": "c82ab881a6e528b57e51a18947670be9a6ca60a5b6f0ed04433e86f5827813b0",
+      "classes": [
+        "WorkflowTest"
+      ],
+      "functions": [
+        "approveAtt",
+        "testConcurrentSitesAndPrefillPrefersAssignment",
+        "testSiteSwitchMidShiftPaysOneShift",
+        "testDoubleShiftAndIndividualRates",
+        "testAssistedAttendanceProvenance",
+        "testOffDutyStopsGpsAndHidesFromMap",
+        "testCronAutoOffDuty",
+        "testVoiceReportsGroupIntoOneCardWithConflict",
+        "testVoiceInjectionAndPaymentToOtherNeverActs",
+        "testAdvancePaymentLedgerAndCashbookOnce",
+        "testStockLifecycleReconciles",
+        "testFoodCountsSeparateAndIdempotent",
+        "testCompletionNeedsPhotoAndUploadIdempotent",
+        "testSiteClosureGate"
+      ]
+    },
+    {
+      "path": "tests/http/admin_staff_browser.js",
+      "bytes": 13696,
+      "sha256": "c47e55465cb777e1e7723254ec947807f645e5bc6cb785ce08a40b0aae8a1c64",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/dashboard_browser.js",
+      "bytes": 3205,
+      "sha256": "20ce856a695a0c82ab9bb485c81cdec61441f04b66f041897eda823df3d54f1a",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/e2e_apache.php",
+      "bytes": 18314,
+      "sha256": "665bd3f89af934f92409063e3188b19dfce043aa213bc186760cff7bf97b5ec2",
+      "classes": [],
+      "functions": [
+        "check",
+        "http",
+        "csrf",
+        "sh"
+      ]
+    },
+    {
+      "path": "tests/http/local_ui_env.php",
+      "bytes": 4365,
+      "sha256": "857fc7648b9babafe5c57a1f7a7c7cf07baee02d3dee826d3c69e5a55a82ec6f",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/mock_s3.php",
+      "bytes": 1778,
+      "sha256": "c40ab747285f895e5d46b6f52fbc8cc3509d22c4bb3571c3e9602d8586e5b16a",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/remote_web_checks.php",
+      "bytes": 18862,
+      "sha256": "f627014e6ea4ac2f4a079b248cb72578543189c18668847a50ed981d0786467f",
+      "classes": [
+        "names"
+      ],
+      "functions": [
+        "check",
+        "http"
+      ]
+    },
+    {
+      "path": "tests/http/role_api_check.py",
+      "bytes": 6360,
+      "sha256": "33b135c792821364cee0a983da84eac842aada7b0d858fdf24a528c1b9b57995",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/ui_router.php",
+      "bytes": 527,
+      "sha256": "a8e1adeed22a61b7d4d9b94a0ad4d014a1c835dbdccb633f3aeba25349391ad5",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/unified_login_browser.js",
+      "bytes": 10899,
+      "sha256": "a1ecd11d38a91332cd00f276edb00022d6e4627036e187b594fbb8af08a37ab8",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/usability_browser.js",
+      "bytes": 3951,
+      "sha256": "46206afdf10aae8f14a9c0c145ccaf27e07c4a0ff238bfe7480308a1a5156678",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/usability_fixture.py",
+      "bytes": 3515,
+      "sha256": "5c2b4aba951c5842ebcb59656d18f51395f549c147a76dd06faf2ca556690c63",
+      "classes": [],
+      "functions": []
+    },
+    {
+      "path": "tests/http/usability_unit.js",
+      "bytes": 5266,
+      "sha256": "72664f5503c9ccd98a3fb60fda7960cd93469cc28ee749f940888b91e8575ee7",
+      "classes": [
+        "Element"
+      ],
+      "functions": []
+    },
+    {
+      "path": "tests/lib/TestCase.php",
+      "bytes": 11494,
+      "sha256": "a316a656a964d3dc3b6a422896b683ca8204e81ac3404db5db1b63a840316f09",
+      "classes": [
+        "AssertionFailed",
+        "SkipTest",
+        "TestCase"
+      ],
+      "functions": [
+        "setUp",
+        "assertTrue",
+        "assertFalse",
+        "assertSame",
+        "assertContains",
+        "assertStatus",
+        "assertDenied",
+        "assertError",
+        "assertStringNotContains",
+        "assertThrows",
+        "show",
+        "api",
+        "ok",
+        "phone",
+        "firm",
+        "loginWeb",
+        "loginMobile",
+        "labour",
+        "worker",
+        "manager",
+        "site",
+        "item",
+        "vehicle",
+        "party",
+        "assign",
+        "onDuty",
+        "db",
+        "installState",
+        "tmpDir",
+        "jpeg"
+      ]
+    },
+    {
+      "path": "tests/run.php",
+      "bytes": 7621,
+      "sha256": "fdd81da6ae7e24f876576016950ad8e9455e25544801232c12bf43b259d321c9",
+      "classes": [],
+      "functions": [
+        "lh_test_config",
+        "lh_wipe"
+      ]
+    },
+    {
+      "path": "tools/audit_inventory.py",
+      "bytes": 3314,
+      "sha256": "91a3a1240025a5d4acc760424250fc179b410a0c45160e009d2aa1322cd683e5",
+      "classes": [],
+      "functions": []
+    }
+  ]
+}

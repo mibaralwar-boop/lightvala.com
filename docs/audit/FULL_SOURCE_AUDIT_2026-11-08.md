@@ -1,0 +1,33 @@
+# Lightvala source audit and hardening — 8 November 2026
+
+## Scope and evidence
+
+The two supplied Markdown documents were read in full. Their referenced ZIP was not attached; actual accessible repository source was used. Base: `1ff31fd` (web usability branch), containing the application branch recording web v0.6.0. No source was promoted from the stale main branch. Native Android work remains separately in PR #2 at `893ebe8`; this backend/web patch does not replace that work.
+
+Base Git tree: 421 regular tracked files (87 PHP, 31 Dart, 57 JSON, 11 SQL, 46 Markdown), 503 total tree entries. The focused local checkout contains 148 downloaded source/test/configuration files, plus generated audit files; this is not a claim that every historical report or binary was manually reviewed. `REPOSITORY_TREE_BASE.json` inventories every base tracked path and Git object SHA. `SOURCE_INVENTORY.json` covers the locally inspected subset; the generator can inventory a full checkout. 55 PHP files under app/src; 112 API route declarations; five versioned up migrations defining 58 tables. No new schema change in this patch.
+
+System: same-origin browser/Flutter → PHP router → session/capability/tenant/site guards → modules → MariaDB journal/stock/payroll/media → audit/notifications. Private filesystem holds media/chunks/encrypted backups. Hostinger cron runs maintenance and approved releases. Driver is a Manager capability template. Platform operator is a separate control plane.
+
+## Finding ledger
+
+Columns follow the supplied audit contract. Code locations are method anchors because line numbers move during this patch.
+
+| ID | Severity | State | File / method | Problem and reproduction | Impact | Exact fix | Regression | Deployment risk / status |
+|---|---|---|---|---|---|---|---|---|
+| LV-03 | P1 | CONFIRMED | Modules/Media.php videoChunk/videoComplete; App.php chunk route | Send short middle chunk, missing part, malformed numeric index or changed retry | Incorrect assembly and unreliable retries | Exact expected lengths, integer index validation, contiguous assembly, immutable retry contents, atomic checked writes and firm lock | HardeningTest exact chunks, missing parts, locking, completion replay | Clients sending short non-final chunks now receive 422; implemented |
+| LV-04 | P1 | CONFIRMED | Media.php videoInit/meta | Re-init same submission with different declared bytes; abandon many uploads | Metadata replacement and disk pressure | Preserve original metadata, reject mismatch, 24h expiry, user/firm active and reserved-byte quotas; opportunistic cleanup under lock | Reinitialization and quota/expiry tests | Expired upload needs new submission ID; implemented |
+| LV-05 | P1 | CONFIRMED | Media.php reencode/uploadPhoto | Small compressed image advertises huge dimensions; unwritable output directory | Worker memory exhaustion, partial/orphan file | Pre-decode dimensions/pixels/memory budget, bounded output dimensions, checked directories/resample/JPEG writes, finally cleanup; validate metadata before encoding | Pixel header and storage-failure tests | Large photos rejected with actionable error; implemented |
+| LV-06 | P1 | CONFIRMED | Modules/Platform.php login; Auth/RateLimit.php hit | Rotate IP for same operator email; concurrent first limiter hits | Account guessing bypasses IP-only limit | Hashed normalized account bucket for existing/unknown identifiers, generic failure/dummy verification, throttling audit, establish limiter row before locking | Distributed-IP known/unknown account tests; full DB suite | 20 attempts/15min per account, existing IP limit retained; implemented |
+| LV-07 | P1 | CONFIRMED | Core/Request.php fromGlobals | Prefix without segment boundary, arbitrary v1 prefix, encoded separator/dot/percent/control paths | Differential routing and ambiguous normalization | Exact configured base/segment boundary, supported index.php alias, reject ambiguous raw/decoded path | Alias/base/ambiguous path tests | Noncanonical aliases intentionally refused; implemented |
+| LV-17 | P1 | CONFIRMED | Media.php checkTarget | Driver media init against an ungranted site | Driver bypassed site scope | Apply site guard to every non-Admin Manager including Driver | Driver denied before explicit site grant; allowed after grant | Driver site grant now required; implemented |
+| LV-18 | P1 | CONFIRMED | Media.php uploadPhoto/videoComplete | Reuse another user's submission ID within one firm | Replay response could reveal another uploader's metadata | Verify original uploaded_by before returning replay | Same-user replay and cross-user denial | Legitimate actor retries preserved; implemented |
+| LV-01 | P0 release | CONFIRMED historic doc divergence | README / release records | README claims older live release | Wrong release basis | Replace headline with recorded/current-source distinction, preserve older reports as history | Documentation comparison | Current deployed SHA still BLOCKED |
+| LV-02 | P0 verification | TESTED / BLOCKED | tests and CI | Earlier audit could not run backend | Unknown regression risk | Real PHP 8.3/MariaDB 10.11 full suite and Chromium CI | See TEST_PLAN_AND_RESULTS.md | Remote staging/device remain BLOCKED |
+| LV-08..14 | P1/P2 | FEATURE GAP / PARTIAL | Product workflows | Quotes, serialized assets/QR, full native accounting, policy, privacy and billing still incomplete | Product scope remains unfinished | Phased roadmap; no fabricated UI or destructive policy defaults | Feature matrix | Not silently included in this release |
+| LV-15 | P2 | NOT TESTED | Hostinger staging path | Historical /staging-lightvala exposure | Possible host isolation risk | Re-check host before changing path/rewrite | Host smoke needed | BLOCKED; no server change attempted |
+
+Static route matrix tables are module-level over-approximations, not proofs of per-handler SQL access. CI PermissionMatrixTest emits an empirical route/role matrix using synthetic fixtures; 404/422 means validation/lookup passed auth, not a positive authorization proof for all real records. Tenant/site tests exercise actual record ownership separately.
+
+## Limits
+
+No new production or staging deployment, live credentials, financial writes, data migration, provider provisioning, subscription policy or signed app release. Public health URLs could not be retrieved through the available web reader; this does not establish an outage. Hostinger hosting credentials are unavailable, connection configuration is read-only, and the cloud browser restricts Hostinger sign-in. User deployment approval is recorded in the conversation; missing access and acceptance checks remain the blocker, not a repeated permission request.
