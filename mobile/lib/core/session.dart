@@ -23,16 +23,28 @@ class Session {
     token = await kv.read('token');
     firm = await kv.read('firm') ?? '';
     final u = await kv.read('user');
-    user = u == null ? null : jsonDecode(u) as Map<String, dynamic>;
+    try {
+      user = u == null ? null : jsonDecode(u) as Map<String, dynamic>;
+      if (token == null || user == null || !['ADMIN', 'MANAGER', 'LABOUR'].contains(role)) await clear();
+    } on FormatException {
+      await clear();
+    } on TypeError {
+      await clear();
+    }
   }
 
   Future<void> save(String newToken, Map<String, dynamic> newUser, String firmCode) async {
+    if (newToken.isEmpty || !['ADMIN', 'MANAGER', 'LABOUR'].contains(newUser['role'])) {
+      throw const FormatException('Invalid login session');
+    }
+    // Publish only after secure storage succeeds; token is the final commit marker.
+    await kv.delete('token');
+    await kv.write('user', jsonEncode(newUser));
+    await kv.write('firm', firmCode);
+    await kv.write('token', newToken);
     token = newToken;
     user = newUser;
     firm = firmCode;
-    await kv.write('token', newToken);
-    await kv.write('user', jsonEncode(newUser));
-    await kv.write('firm', firmCode);
   }
 
   Future<void> updateUser(Map<String, dynamic> newUser) async {

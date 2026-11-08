@@ -31,9 +31,12 @@ class _LabourHomeState extends State<LabourHome> {
 
   Future<void> _refresh() async {
     final sv = AppScope.of(context);
+    final token = sv.session.token;
     try {
       await sv.outbox.flush();
+      if (!mounted || token != sv.session.token) return;
       final d = await sv.api.get('/duty/state');
+      if (!mounted || token != sv.session.token) return;
       final duty = (d['duty'] as Map).cast<String, dynamic>();
       // the phone tracks only while the SERVER says this user is on duty (survives app restarts, obeys auto-off)
       if (duty['status'] == 'ON_DUTY' && duty['id'] != null) {

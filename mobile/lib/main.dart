@@ -9,6 +9,7 @@ import 'core/crypto_box.dart';
 import 'core/kv.dart';
 import 'core/outbox.dart';
 import 'core/session.dart';
+import 'screens/admin_home.dart';
 import 'screens/driver_home.dart';
 import 'screens/labour_home.dart';
 import 'screens/login_screen.dart';
@@ -34,7 +35,9 @@ Future<void> main() async {
   services.lang.value = (session.user?['lang'] as String?) ?? 'hi';
   api.onUnauthorized = (e) async {
     // revoked session or device no longer bound: stop GPS, forget the token, show login
+    final revokedToken = session.token;
     await tracker.stop(flush: false);
+    if (session.token != revokedToken) return;
     await session.clear();
     services.authChanged.changed();
   };
@@ -60,9 +63,17 @@ class RoleRouter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sv = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: sv.authChanged,
+      builder: (context, _) => _route(sv),
+    );
+  }
+
+  Widget _route(Services sv) {
     final ss = sv.session;
     if (!ss.loggedIn) return const LoginScreen();
     if (ss.user?['must_change_secret'] == true) return const ChangeSecretScreen();
+    if (ss.role == 'ADMIN') return const AdminHome();
     if (ss.isLabour) return const LabourHome();
     if (ss.isDriverOnly) return const DriverHome();
     return const ManagerHome();
