@@ -182,7 +182,13 @@ def main():
         rep["phases"]["3_activate"] = {"uploaded": len(rest), "errors": errs}
         if errs:
             done("STOPPED", "activation upload incomplete — re-run the deploy (idempotent) or roll back files")
-        H.curl(["-X", "DELETE", f"{API}/websites/{a.domain}/cdn/purge"])
+        # CDN purge (correct endpoint; the old /websites/{d}/cdn/purge path returned 404 and left stale app.js on edges)
+        pc, pb, _ = H.curl(["-X", "DELETE", f"{API}/accounts/{a.username}/websites/{a.domain}/cdn/purge"])
+        cc, _, _ = H.curl(["-X", "DELETE", f"{API}/accounts/{a.username}/websites/{a.domain}/cache/clear"])
+        rep["phases"]["3_activate"]["cdn_purge_http"] = pc
+        rep["phases"]["3_activate"]["cache_clear_http"] = cc
+        if pc != 200:
+            done("ACTIVATED_WITH_PROBLEMS", f"CDN purge failed (HTTP {pc}); stale assets may be served")
         log(f"application activated ({len(rest)} files)")
 
         # ---- 4. verify
@@ -190,13 +196,17 @@ def main():
         code, h = https_json(f"{a.base}/api/v1/health")
         hd = (h or {}).get("data", {})
         served = {}
-        for f in ("index.html", "app.js"):
-            c, body, _ = H.curl([f"{a.base}/{f}?v={int(time.time())}"])
-            served[f] = c == 200 and hashlib.sha256(body.encode("utf-8")).hexdigest() == hashlib.sha256(open(os.path.join(work, f), "rb").read()).hexdigest()
+        for f in ("index.html", "app.js", "app.css"):
+            want = hashlib.sha256(open(os.path.join(work, f), "rb").read()).hexdigest()
+            got = set()
+            for _ in range(8):  # several CDN edges, WITHOUT cache-busting: what a browser really gets
+                c, body, _ = H.curl([f"{a.base}/{f}"])
+                got.add(hashlib.sha256(body.encode("utf-8")).hexdigest() if c == 200 else f"HTTP{c}")
+            served[f] = got == {want}
         srv = one_shot(a.username, f"{PHP} {root}/app/bin/release.php health")
         healthy = "RESULT: HEALTHY" in srv
         rep["phases"]["4_verify"] = {"health_http": code, "db": hd.get("db"), "upgrade_pending": hd.get("upgrade_pending"), "served_files_match": served, "server_health": "HEALTHY" if healthy else srv[-800:]}
-        if code != 200 or not hd.get("db") or hd.get("upgrade_pending") or not healthy:
+        if code != 200 or not hd.get("db") or hd.get("upgrade_pending") or not healthy or not all(served.values()):
             done("ACTIVATED_WITH_PROBLEMS", "post-deploy checks failed: follow docs/implementation/DB_UPGRADE_RECOVERY.md")
         done("DEPLOYED")
     finally:

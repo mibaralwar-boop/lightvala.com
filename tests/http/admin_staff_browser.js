@@ -29,6 +29,20 @@ const phones = { lab: '97' + uniq + '01', mgr: '97' + uniq + '02', drv: '97' + u
     await go(p, 'staff');
     check(`${mobile ? 'phone' : 'desktop'}: Staff page has the Add button and search`, await p.locator('main a.add-staff').count() === 1 && await p.locator('.staff-search').count() === 1);
     await shot(p, `${mobile ? 'm' : 'd'}02_staff_list`);
+    if (mobile) {
+      const noHScroll = async () => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+      const sideVisible = async () => p.evaluate(() => { const r = document.querySelector('.side').getBoundingClientRect(); return r.right > 10; });
+      check('phone: menu is a closed drawer (☰ button), no horizontal scrolling on staff page', await p.locator('.menu-btn').isVisible() && !(await sideVisible()) && await noHScroll());
+      await p.locator('.menu-btn').click(); await p.waitForTimeout(400);
+      check('phone: ☰ opens a vertical menu with "स्टाफ और लेबर"', await sideVisible() && await p.locator('nav a[href="#staff"]').isVisible());
+      await shot(p, 'm03_menu_drawer');
+      await p.locator('nav a[href="#home"]').click(); await p.waitForTimeout(800);
+      check('phone: tapping a menu item closes the drawer and opens the page', !(await sideVisible()) && await p.locator('main a.add-staff').isVisible() && await noHScroll());
+      await go(p, 'staffNew');
+      check('phone: wizard fits the screen (no horizontal scroll)', await p.locator('.wizard').isVisible() && await noHScroll());
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(800);
+      check('phone: reload keeps the new interface (#staffNew)', await p.locator('.wizard').isVisible());
+    }
     await p.context().close();
   }
 

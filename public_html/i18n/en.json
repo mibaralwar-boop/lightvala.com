@@ -420,5 +420,6 @@
  "up_FAILED": "Failed",
  "up_LOCKED": "Locked",
  "upgradeOkNote": "System upgraded (backed up and checked)",
- "upgradeFailedNote": "System upgrade stopped safely; the previous version is running. Support has the log."
+ "upgradeFailedNote": "System upgrade stopped safely; the previous version is running. Support has the log.",
+ "menu": "Menu"
 }

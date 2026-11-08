@@ -1,6 +1,8 @@
 /* Lighthouse Admin/Manager web dashboard — dependency-free, talks only to the real API.
    All text is inserted with textContent (no innerHTML of server data) to avoid XSS. */
 'use strict';
+// Release fingerprint from <script src="/app.js?v=…"> (set by tools/build_release.sh): new releases load new assets, never stale cached ones.
+const ASSET_V = (() => { try { return new URL(document.currentScript.src).searchParams.get('v') || ''; } catch (_) { return ''; } })();
 // Same-origin API. Uses /api/v1 (mod_rewrite) and falls back to /api/index.php/v1 if rewriting is unavailable.
 let API = sessionStorage.getItem('lh_api') || '/api/v1';
 async function detectApi() {
@@ -53,7 +55,7 @@ async function api(path, { method = 'GET', body, key } = {}) {
   if (!r.ok || j.ok === false) { const e = new Error((S.lang === 'hi' ? j.error?.message_hi : j.error?.message_en) || ('HTTP ' + r.status)); e.code = j.error?.code; e.data = j.error; throw e; }
   return j.data;
 }
-async function loadLang(l) { S.lang = l; localStorage.setItem('lh_lang', l); document.documentElement.lang = l; S.dict = await (await fetch('/i18n/' + l + '.json')).json(); }
+async function loadLang(l) { S.lang = l; localStorage.setItem('lh_lang', l); document.documentElement.lang = l; S.dict = await (await fetch('/i18n/' + l + '.json' + (ASSET_V ? '?v=' + ASSET_V : ''))).json(); }
 function logout() { if (S.token) fetch(API + '/auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + S.token, 'Idempotency-Key': idem() } }).catch(() => {}); S.token = null; S.user = null; sessionStorage.removeItem('lh_token'); render(); }
 function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; }
 const errBox = e => h('div', { class: 'err', role: 'alert' }, e.message);
@@ -126,11 +128,18 @@ const NAV = [
   ['devices', '📱', 'devices', () => isAdmin()], ['settings', '⚙', 'settings', () => isAdmin()],
 ];
 function shell(content, title, actions) {
-  return h('div', { class: 'shell' },
-    h('aside', { class: 'side' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
-      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route.split(':')[0] === r ? 'on' : '' }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
+  // Phones: the menu is a drawer (☰), never a horizontally scrolling strip. Desktop: fixed sidebar as before.
+  const wrap = h('div', { class: 'shell' });
+  const close = () => { wrap.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', 'false'); };
+  const menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': t('menu'), 'aria-expanded': 'false', 'aria-controls': 'side-nav', onclick: () => { const o = wrap.classList.toggle('menu-open'); menuBtn.setAttribute('aria-expanded', String(o)); } }, '☰ ' + t('menu'));
+  wrap.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  wrap.append(
+    h('aside', { class: 'side', id: 'side-nav' }, h('div', { class: 'brand' }, h('div', { class: 'mark' }, 'L'), S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || 'Lighthouse'),
+      h('nav', { class: 'nav', 'aria-label': 'main' }, ...curNav().filter(n => n[3]()).map(([r, ic, k]) => h('a', { href: '#' + r, class: S.route.split(':')[0] === r ? 'on' : '', onclick: close }, h('span', { 'aria-hidden': 'true' }, ic), t(k)))),
       h('div', { style: 'margin-top:18px;padding:0 8px' }, h('div', { class: 'muted', style: 'color:#bfe6dc' }, S.user?.name + ' · ' + S.user?.role), h('button', { class: 'btn-light btn-sm', style: 'margin-top:8px', onclick: logout }, t('logout')))),
-    h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : ''))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
+    h('div', { class: 'backdrop', onclick: close, 'aria-hidden': 'true' }),
+    h('main', { class: 'main' }, h('div', { class: 'top' }, h('div', { class: 'top-title' }, menuBtn, h('div', {}, h('h1', {}, title), h('div', { class: 'muted firm-name' }, (S.user?.firm?.[S.lang === 'hi' ? 'name_hi' : 'name_en'] || '') + (S.user ? ' · ' + S.user.name : '')))), h('div', { class: 'row' }, actions || null, langSwitch())), content));
+  return wrap;
 }
 
 // ---------------------------------------------------------------- views
