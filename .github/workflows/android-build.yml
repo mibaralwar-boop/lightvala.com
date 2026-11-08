@@ -57,6 +57,13 @@ jobs:
       - name: Build staging-only debug APK
         working-directory: mobile
         run: flutter build apk --debug --dart-define=API_BASE=https://staging.lightvala.com/api/v1
+      - name: Verify staging compiled API and record source
+        working-directory: mobile
+        run: |
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          unzip -p "$apk" assets/flutter_assets/kernel_blob.bin > /tmp/lightvala-staging-kernel.bin
+          grep -aqF 'https://staging.lightvala.com/api/v1' /tmp/lightvala-staging-kernel.bin
+          printf 'source=%s\napi=https://staging.lightvala.com/api/v1\nkind=internal-debug-staging\n' "$GITHUB_SHA" > build/app/outputs/flutter-apk/BUILD_INFO.txt
       - name: APK SHA-256
         working-directory: mobile
         run: |
@@ -68,6 +75,7 @@ jobs:
           path: |
             mobile/build/app/outputs/flutter-apk/app-debug.apk
             mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+            mobile/build/app/outputs/flutter-apk/BUILD_INFO.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -88,6 +96,14 @@ jobs:
           aapt_bin="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name aapt | sort -V | tail -1)"
           test -x "$aapt_bin"
           "$aapt_bin" dump badging "$apk" | grep -F "package: name='com.lightvala.lighthouse.internal'"
+          unzip -p "$apk" assets/flutter_assets/kernel_blob.bin > /tmp/lightvala-live-kernel.bin
+          grep -aqF 'https://lightvala.com/api/v1' /tmp/lightvala-live-kernel.bin
+          if grep -aqF 'https://staging.lightvala.com/api/v1' /tmp/lightvala-live-kernel.bin; then
+            echo 'Refusing ambiguous live build: staging API found'; exit 1
+          fi
+          apksigner_bin="$(dirname "$aapt_bin")/apksigner"
+          "$apksigner_bin" verify --print-certs "$apk"
+          printf 'source=%s\napi=https://lightvala.com/api/v1\npackage=com.lightvala.lighthouse.internal\nkind=internal-debug-not-production-release\n' "$GITHUB_SHA" > build/app/outputs/flutter-apk/BUILD_INFO.txt
           sha256sum "$apk" | tee build/app/outputs/flutter-apk/SHA256SUMS.txt
       - name: Upload live-API internal-test APK (NOT signed production release)
         if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
@@ -97,5 +113,6 @@ jobs:
           path: |
             mobile/build/app/outputs/flutter-apk/app-debug.apk
             mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+            mobile/build/app/outputs/flutter-apk/BUILD_INFO.txt
           if-no-files-found: error
           retention-days: 7

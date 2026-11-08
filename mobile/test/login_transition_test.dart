@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lighthouse/core/kv.dart';
 import 'package:lighthouse/core/session.dart';
 import 'package:lighthouse/main.dart';
+import 'package:lighthouse/screens/admin_home.dart';
 import 'package:lighthouse/screens/driver_home.dart';
 import 'package:lighthouse/screens/labour_home.dart';
 import 'package:lighthouse/screens/login_screen.dart';
@@ -19,6 +20,7 @@ void main() {
         'capabilities': role == 'DRIVER' ? ['driver', 'transport'] : <String>[]};
       server.routes['POST /auth/login'] = (200, {'token': 'synthetic-token', 'user': user});
       server.routes['GET /duty/state'] = (200, {'duty': {'status': 'OFF_DUTY'}});
+      server.routes['GET /admin/overview'] = (200, {'sites': [], 'money': {}, 'on_duty': {}});
       server.routes['GET /approvals'] = (200, {'groups': []});
       server.routes['GET /lookups'] = (200, {'vehicles': []});
       await t.pumpWidget(LighthouseApp(services: sv));
@@ -28,7 +30,7 @@ void main() {
       await settle(t);
       expect(server.paths.where((p) => p == 'POST /auth/login').length, 1);
       expect(find.byType(LoginScreen), findsNothing);
-      expect(find.byType(role == 'LABOUR' ? LabourHome : role == 'DRIVER' ? DriverHome : ManagerHome), findsOneWidget);
+      expect(find.byType(role == 'ADMIN' ? AdminHome : role == 'LABOUR' ? LabourHome : role == 'DRIVER' ? DriverHome : ManagerHome), findsOneWidget);
       final restored = Session(sv.session.kv);
       await restored.load();
       expect(restored.loggedIn, isTrue);

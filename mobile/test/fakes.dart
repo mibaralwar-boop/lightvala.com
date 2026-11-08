@@ -49,8 +49,9 @@ class FakeVoice implements Voice {
 class FakeFixSource implements FixSource {
   StreamController<Fix>? ctrl;
   bool stopped = false;
+  int? lastInterval;
   @override
-  Stream<Fix> start(int intervalSec) { stopped = false; ctrl = StreamController<Fix>(); return ctrl!.stream; }
+  Stream<Fix> start(int intervalSec) { lastInterval = intervalSec; stopped = false; ctrl = StreamController<Fix>(); return ctrl!.stream; }
   @override
   Future<void> stop() async => stopped = true; // like cancelling the OS location stream
   void emit(double lat, double lng) { if (ctrl == null || ctrl!.isClosed) return; ctrl!.add(Fix(DateTime.utc(2026, 11, 10, 5), lat, lng, 10, false, 0)); }

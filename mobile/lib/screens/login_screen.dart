@@ -28,7 +28,8 @@ class _LoginScreenState extends State<LoginScreen> {
   /// One login for everybody: mobile + PIN/password. Firm, role and permissions come from the account (lightvala.com).
   Future<void> _login([String? firm]) async {
     if (_busy) return; // Avoid duplicate authentication attempts and lockout increments.
-    final phone = _phone.text.trim();
+    var phone = _phone.text.trim().replaceAll(RegExp(r'[\s()\-]'), '');
+    if (phone.startsWith('+91') && phone.length == 13) phone = phone.substring(3);
     if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(phone) || _pin.text.isEmpty) {
       setState(() => _msg = '10 अंकों का मोबाइल नंबर और PIN / पासवर्ड भरें।');
       return;
@@ -109,7 +110,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Container(width: 52, height: 52, decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(14)), alignment: Alignment.center,
               child: const Text('L', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900))),
           const SizedBox(width: 12),
-          Text(s.t('appName'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+          Expanded(child: Text(s.t('appName'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
         ]),
         const SizedBox(height: 28),
         TextField(controller: _phone, decoration: InputDecoration(labelText: s.t('phone')), keyboardType: TextInputType.phone, key: const Key('phone'),

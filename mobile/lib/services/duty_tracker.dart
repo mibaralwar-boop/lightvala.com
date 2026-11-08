@@ -67,6 +67,9 @@ class DutyTracker {
   Timer? _timer;
   final List<Map<String, dynamic>> _buffer = [];
   int intervalSec = 30;
+  int _generation = 0;
+  bool _uploading = false;
+  Future<void> _sourceIdle = Future<void>.value();
   void Function(String reason)? onServerStop;
 
   bool get active => _dutyId != null;
@@ -74,51 +77,87 @@ class DutyTracker {
 
   Future<void> start(String dutySessionId, {int interval = 30}) async {
     if (_dutyId == dutySessionId) return;
+    final generation = _generation + 1;
     await stop(flush: false);
+    if (generation != _generation) return;
     _dutyId = dutySessionId;
     intervalSec = interval;
-    _sub = source.start(intervalSec).listen((f) {
-      if (_dutyId == null) return; // never keep a fix after Off Duty
-      _buffer.add(f.toJson());
-      if (_buffer.length >= batchMax) flush();
-    });
+    _listen(generation);
     _timer = Timer.periodic(flushEvery, (_) => flush());
   }
 
-  /// Off Duty: stop the location stream and the foreground notification immediately. Unsent fixes from the
-  /// on-duty period are flushed once (server still checks they are inside the duty window); nothing new is collected.
+  void _listen(int generation) {
+    _sub = source.start(intervalSec).listen((f) {
+      if (_dutyId == null || generation != _generation) return;
+      _buffer.add(f.toJson());
+      if (_buffer.length > 500) _buffer.removeAt(0);
+      if (_buffer.length >= batchMax) flush();
+    });
+  }
+
+  Future<void> _endSource(StreamSubscription<Fix>? sub) {
+    final done = _sourceIdle.then((_) async {
+      await sub?.cancel();
+      await source.stop();
+    });
+    _sourceIdle = done.catchError((Object _) {});
+    return done;
+  }
+
   Future<void> stop({bool flush = true}) async {
     final id = _dutyId;
-    await _sub?.cancel();
+    final batch = _buffer.take(batchMax).toList();
+    _generation++;
+    _dutyId = null; // invalidate collection and late responses immediately
+    _buffer.clear();
+    final sub = _sub;
     _sub = null;
     _timer?.cancel();
     _timer = null;
-    await source.stop();
-    if (flush && id != null && _buffer.isNotEmpty) await _upload(id);
-    _dutyId = null;
-    _buffer.clear();
+    await _endSource(sub);
+    if (flush && !_uploading && id != null && batch.isNotEmpty) {
+      try {
+        final r = await api.post('/duty/locations', {'duty_session_id': id, 'samples': batch});
+        final next = r['next_interval_sec'];
+        if (_dutyId == null && next is int && next > 0) intervalSec = next;
+      }
+      on OfflineError { /* collection is stopped even without connectivity */ }
+      on ApiError { /* expired/revoked duty cannot keep tracking alive */ }
+    }
   }
 
   Future<void> flush() async {
     final id = _dutyId;
-    if (id == null || _buffer.isEmpty) return;
-    await _upload(id);
-  }
-
-  Future<void> _upload(String id) async {
+    if (id == null || _buffer.isEmpty || _uploading) return;
+    _uploading = true;
+    final generation = _generation;
     final batch = _buffer.take(batchMax).toList();
+    final ids = batch.map((f) => f['id']).toSet();
     try {
       final r = await api.post('/duty/locations', {'duty_session_id': id, 'samples': batch});
-      _buffer.removeRange(0, batch.length);
-      final next = r['next_interval_sec'];
-      if (next is int && next > 0) intervalSec = next;
+      if (generation != _generation || id != _dutyId) return;
+      _buffer.removeWhere((f) => ids.contains(f['id']));
       if (r['tracking'] == 'STOP') {
         await stop(flush: false);
         onServerStop?.call((r['reason'] ?? 'SERVER') as String);
+        return;
+      }
+      final next = r['next_interval_sec'];
+      if (next is int && next > 0 && next != intervalSec) {
+        intervalSec = next;
+        final sub = _sub;
+        _sub = null;
+        await _endSource(sub);
+        if (generation == _generation && id == _dutyId) _listen(generation);
       }
     } on OfflineError {
-      // keep the buffer (bounded) and retry on the next tick
-      if (_buffer.length > 500) _buffer.removeRange(0, _buffer.length - 500);
+      // Retain the bounded batch, including stable sample identities, for retry.
+    } on ApiError catch (e) {
+      if (e.status == 401 || e.status == 403) {
+        if (generation == _generation) await stop(flush: false);
+      }
+    } finally {
+      _uploading = false;
     }
   }
 }

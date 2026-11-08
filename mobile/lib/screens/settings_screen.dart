@@ -19,6 +19,9 @@ class SettingsScreen extends StatelessWidget {
           selected: {sv.lang.value},
           onSelectionChanged: (v) async { sv.lang.value = v.first; try { await sv.api.post('/me/lang', {'lang': v.first}); } catch (_) {} },
         ),
+        FutureBuilder<int>(future: sv.outbox.unownedCount(), builder: (c, snapshot) => (snapshot.data ?? 0) == 0
+            ? const SizedBox.shrink()
+            : const ListTile(leading: Icon(Icons.warning_amber), title: Text('पुराने ऑफ़लाइन रिकॉर्ड सुरक्षित रखे हैं।'), subtitle: Text('खाता पहचान उपलब्ध नहीं होने से अपने आप नहीं भेजेंगे। सुरक्षित पुनर्प्राप्ति के लिए सहायता लें।'))),
         ListTile(leading: const Icon(Icons.password), title: Text(s.t('changePin')), onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChangeSecretScreen()))),
         ListTile(leading: const Icon(Icons.logout), title: Text(s.t('logout')), onTap: () async {
           await sv.tracker.stop();

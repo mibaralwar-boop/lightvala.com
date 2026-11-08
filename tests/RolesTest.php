@@ -98,6 +98,10 @@ final class RolesTest extends TestCase
         $this->assign($f, $w, $s['site_id']);
         $veh = $this->vehicle($f);
         $trip = $this->ok('POST', '/trips', ['vehicle_id' => $veh, 'client_submission_id' => 'trip-1'], $d)['trip']['id'];
+        $restored = $this->ok('GET', '/duty/state', [], $d)['trip'];
+        $this->assertSame($trip, $restored['id']);
+        $otherDriver = $this->manager($f, 'driver');
+        $this->assertSame(null, $this->ok('GET', '/duty/state', [], $otherDriver)['trip'], 'another driver cannot restore this trip');
         $man = json_encode($this->ok('GET', "/trips/$trip/manifest", [], $d));
         $this->assertStringNotContains('rate', (string)$man, 'manifest has no wage data');
         $this->assertStringNotContains('"phone"', (string)$man, 'manifest has no phone numbers');
