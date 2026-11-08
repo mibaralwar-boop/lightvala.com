@@ -58,3 +58,9 @@ Kept from v0.7.2 (reviewed OK): strict operations-settings validation, read-only
 
 ## 5. V4 scope not done in this increment (truthful)
 Still **NOT IMPLEMENTED**: events/booking calendar editor, stock QR/serials/repair ledger, vehicle trip checklist UI, quotations/invoice PDF/CRM, notification rules, branding/logo, command palette, session-revoke button; existing web Admin screens and APIs remain (see v0.7.0 matrix). Staging retirement still awaits your step-by-step approval. Offsite backup, push notifications, payment/WhatsApp providers: BLOCKED (provider decisions/keys).
+
+## 6. Android test APK (built)
+GitHub Actions run 42513071166 (branch `claude/admin-control-v0.7.3`, commit 014d64a): analyze clean, **108/108 tests**, APK
+`com.lightvala.lighthouse.v070test` **versionCode 73 / 0.7.3**, API `https://lightvala.com/api/v1` (staging host check passed),
+no background location, sha256 `68108f8651a511e6b7e7dc6c689f2813b1e9f9d8bc25bf9f92b98158cbb030ff`. Debug-signed internal test build — NOT a production release.
+Download: GitHub → Actions → run 42513071166 → artifact `lightvala-v070-LIVE-internal-debug-apk-49`.
