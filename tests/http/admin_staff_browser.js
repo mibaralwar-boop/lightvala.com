@@ -13,11 +13,11 @@ const phones = { lab: '97' + uniq + '01', mgr: '97' + uniq + '02', drv: '97' + u
 (async () => {
   const b = await chromium.launch();
   const ctxFor = async (mobile) => { const ctx = await b.newContext(mobile ? { ...devices['Pixel 7'] } : { viewport: { width: 1366, height: 900 } }); const p = await ctx.newPage(); p.on('pageerror', e => errs.push(String(e))); return p; };
-  const login = async (p, id, pw) => { await p.goto(base + '/', { waitUntil: 'networkidle' }); const i = p.locator('.login input'); await i.nth(0).fill(id); await i.nth(1).fill(pw); await p.locator('.login button.btn').click(); await p.waitForTimeout(900); };
+  const login = async (p, id, pw) => { await p.goto(base + '/', { waitUntil: 'networkidle' }); const i = p.locator('.login input'); await i.nth(0).fill(id); await i.nth(1).fill(pw); await p.locator('.login button.btn').click(); await p.waitForTimeout(900); await p.locator('aside, .must-change, .choose-firm, .login .err').first().waitFor({ timeout: 20000 }).catch(() => {}); await p.waitForLoadState('networkidle').catch(() => {}); };
   const shot = async (p, n) => { if (shots) await p.screenshot({ path: `${shots}/${n}.png`, fullPage: true }); };
-  const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(800); };
+  const go = async (p, hash) => { await p.evaluate(h => { location.hash = h; }, hash); await p.waitForTimeout(800); await p.waitForLoadState('networkidle').catch(() => {}); };
   const step = async (p) => { await p.locator('.wizard-nav button.btn').click(); await p.waitForTimeout(400); };
-  const fill = async (p, label, val) => { await p.locator('.wizard .card div', { has: p.locator(`label:text-is("${label}")`) }).locator('input,select').first().fill(val); };
+  const fill = async (p, label, val) => { try { await p.locator('.wizard .card div', { has: p.locator(`label:text-is("${label}")`) }).locator('input,select').first().fill(val, { timeout: 20000 }); } catch (e) { await shot(p, 'FAIL_fill').catch(() => {}); console.log('  at failure: hash=' + await p.evaluate(() => location.hash) + ' | ' + (await p.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 300)); throw e; } };
 
   for (const mobile of [false, true]) {
     const p = await ctxFor(mobile);

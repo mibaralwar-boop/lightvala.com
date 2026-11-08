@@ -1,0 +1,26 @@
+  PASS  desktop: Admin sees "स्टाफ और लेबर" menu and "+ लेबर / स्टाफ जोड़ें" on the dashboard
+  PASS  desktop: Staff page has the Add button and search
+  PASS  phone: Admin sees "स्टाफ और लेबर" menu and "+ लेबर / स्टाफ जोड़ें" on the dashboard
+  PASS  phone: Staff page has the Add button and search
+  PASS  phone: menu is a closed drawer (☰ button), no horizontal scrolling on staff page
+  PASS  phone: ☰ opens a vertical menu with "स्टाफ और लेबर"
+  PASS  phone: tapping a menu item closes the drawer and opens the page
+  PASS  phone: wizard fits the screen (no horizontal scroll)
+  PASS  phone: reload keeps the new interface (#staffNew)
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.fill: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.wizard .card div').filter({ has: locator('label:text-is("पूरा नाम *")') }).locator('input,select').first()[22m
+
+    at fill (/home/user/lightvala.com/tests/http/admin_staff_browser.js:20:161)
+    at /home/user/lightvala.com/tests/http/admin_staff_browser.js:53:9 {
+  log: [
+    `  - waiting for locator('.wizard .card div').filter({ has: locator('label:text-is("पूरा नाम *")') }).locator('input,select').first()`
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.4
