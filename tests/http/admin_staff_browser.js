@@ -22,7 +22,7 @@ const phones = { lab: '97' + uniq + '01', mgr: '97' + uniq + '02', drv: '97' + u
   for (const mobile of [false, true]) {
     const p = await ctxFor(mobile);
     await login(p, A.adminA.phone, A.adminA.password);
-    const nav = await p.locator('nav a[href="#staff"]').count();
+    const nav = await p.locator('aside a[href="#staff"]').count(); // side menu (the dashboard also has a quick-action link since v0.6.1)
     const cta = await p.locator('main a.add-staff').count();
     check(`${mobile ? 'phone' : 'desktop'}: Admin sees "स्टाफ और लेबर" menu and "+ लेबर / स्टाफ जोड़ें" on the dashboard`, nav === 1 && cta === 1);
     await shot(p, `${mobile ? 'm' : 'd'}01_dashboard_cta`);
