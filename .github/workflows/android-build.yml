@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 50
     env:
       LIVE_API: https://lightvala.com/api/v1
-      INTERNAL_PACKAGE: com.lightvala.lighthouse.v070test  # same test package as v0.7.0: v0.7.3 (build 73) is an in-place update path
+      INTERNAL_PACKAGE: com.lightvala.lighthouse.v070test  # CI debug keys differ per run: a new test APK needs the old test app uninstalled first
     steps:
       - name: Check out source
         uses: actions/checkout@v4
