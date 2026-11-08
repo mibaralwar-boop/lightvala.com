@@ -182,7 +182,7 @@ final class App
     }
 
     /** Oldest database schema this code can run on. New code is never active on an older schema (see ReleaseRunner). */
-    public const SCHEMA_REQUIRED = '004_release_runs';
+    public const SCHEMA_REQUIRED = '005_backup_tracking';
 
     /** Public routes (no session). Everything else is guarded — enforced by RouteAuditTest. */
     public const PUBLIC_ROUTES = ['GET /health', 'POST /auth/login', 'GET /media/{id}/file', 'POST /platform/login'];

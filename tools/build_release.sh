@@ -11,7 +11,7 @@ mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 git -C "$ROOT" archive --format=tar --prefix=src/ "$TAG" | tar -x -C "$WORK"
 cd "$WORK/src"
-BAD=$(find . \( -name 'config.php' -path '*app/config/*' -o -name 'installed.lock.php' -o -name 'setup_token.php' -o -name '*.jks' -o -name '*.keystore' \
+BAD=$(find . \( -name 'config*.php' -path '*app/config/*' -o -name 'installed.lock.php' -o -name 'setup_token.php' -o -name '*.jks' -o -name '*.keystore' \
   -o -name 'key.properties' -o -name '*.enc' -o -name '.env' -o -name '*.ndjson.gz' \) -print)
 if [ -n "$BAD" ]; then echo "REFUSED, secrets/runtime files present:"; echo "$BAD"; exit 1; fi
 if find public_html/app/storage -type f ! -name '.htaccess' ! -name 'index.html' | grep -q .; then echo "REFUSED: runtime files in storage"; exit 1; fi

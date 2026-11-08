@@ -80,7 +80,8 @@ final class AdminOverview
             'db_version' => \Lighthouse\Core\ReleaseRunner::latestApplied($db), 'schema_required' => \Lighthouse\App::SCHEMA_REQUIRED, 'pending' => array_column($st['pending'], 'version'),
             'problems' => $st['problems'] ? count($st['problems']) : 0, 'last_upgrade' => $last, 'runs' => $runs, 'migrations' => $h['migrations'],
             'backups' => array_slice($backups, 0, 10), 'last_scheduled_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'scheduled')) ?: null,
-            'last_preupgrade_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'preupgrade')) ?: null];
+            'last_preupgrade_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'preupgrade')) ?: null,
+            'backup' => \Lighthouse\Core\BackupService::status()];
     }
 
     public static function settings(Ctx $c, array $b): array

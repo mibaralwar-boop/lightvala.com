@@ -21,7 +21,7 @@ final class Cron
             $out['release'] = ['status' => $r['status'], 'to_version' => $r['to_version'] ?? null, 'error' => $r['error'] ?? null];
             if ($r['status'] === 'FAILED' || $r['status'] === 'LOCKED') return $out; // nothing else runs on a half-upgraded schema
         }
-        foreach (['protectionCheck' => 60, 'autoOffDuty' => 5, 'dutyEndReminders' => 5, 'purgeGps' => 60, 'cleanup' => 60, 'outbox' => 5] as $job => $minutes) {
+        foreach (['protectionCheck' => 60, 'autoOffDuty' => 5, 'dutyEndReminders' => 5, 'purgeGps' => 60, 'cleanup' => 60, 'outbox' => 5, 'backupWatch' => 60, 'restoreTest' => 1440] as $job => $minutes) {
             $bucket = (string)intdiv(Clock::now()->getTimestamp(), $minutes * 60);
             if (!self::claim($job, $bucket)) { $out[$job] = 'skipped (already ran for this bucket)'; continue; }
             try { $res = self::$job(); } catch (\Throwable $e) { $res = ['error' => $e->getMessage()]; }
@@ -147,5 +147,15 @@ final class Cron
             $sent++;
         }
         return ['queued' => $sent, 'in_app_only' => $skipped];
+    }
+
+    /** Hourly: alert Admins when no successful scheduled backup exists for more than 26 hours. */
+    public static function backupWatch(): array { return \Lighthouse\Core\BackupService::watch(); }
+
+    /** Daily: restore the newest backup into the isolated restore-test database and check it (only when configured). */
+    public static function restoreTest(): array
+    {
+        $r = \Lighthouse\Core\RestoreTest::run();
+        return ['status' => $r['status'], 'backup' => $r['backup'], 'rows' => $r['rows'] ?? null, 'error' => $r['error']];
     }
 }

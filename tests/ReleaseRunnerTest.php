@@ -169,8 +169,9 @@ final class ReleaseRunnerTest extends TestCase
     {
         $f = $this->firm();
         $db = Db::get();
-        $row = $db->one("SELECT * FROM schema_migrations WHERE version = '004_release_runs'");
-        $db->exec("DELETE FROM schema_migrations WHERE version = '004_release_runs'");
+        $req = \Lighthouse\App::SCHEMA_REQUIRED;
+        $row = $db->one('SELECT * FROM schema_migrations WHERE version = ?', [$req]);
+        $db->exec('DELETE FROM schema_migrations WHERE version = ?', [$req]);
         SchemaState::refresh($db);
         try {
             $r = $this->api('GET', '/me', [], $f['admin']);

@@ -33,6 +33,13 @@ final class Config
                 }
             }
             self::$loaded = true;
+            // Optional operational settings beside config.php (written by an operator; config.php itself stays untouched).
+            // Only these prefixes are accepted, so it can never change DB access, APP_KEY or anything else.
+            $extra = dirname($file) . '/config.extra.php';
+            if (str_ends_with($file, '.php') && is_file($extra)) {
+                $ex = (static fn($f) => require $f)($extra);
+                if (is_array($ex)) foreach ($ex as $k => $val) if (preg_match('/^(RESTORE_TEST_|OFFSITE_|BACKUP_KEEP_)[A-Z0-9_]+$/', (string)$k)) self::$v[(string)$k] = is_bool($val) ? ($val ? '1' : '0') : (string)$val;
+            }
         }
         foreach ($_ENV + (getenv() ?: []) as $k => $val) {
             if (str_starts_with((string)$k, 'LH_')) self::$v[substr((string)$k, 3)] = $val;

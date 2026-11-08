@@ -40,8 +40,9 @@ API = H.API
 PHP = "/opt/alt/php83/usr/bin/php"
 TOOLCHAIN = ("app/migrations/", "app/bin/release.php", "app/src/Core/ReleaseRunner.php", "app/src/Core/SchemaState.php",
              "app/src/Core/Migrator.php", "app/src/Core/Backup.php", "app/src/Core/SqlDialect.php", "app/release.json",
+             "app/src/Core/BackupService.php", "app/src/Core/Offsite.php", "app/src/Core/RestoreTest.php",
              "app/storage/releases/")
-FORBIDDEN = ("app/config/config.php", "app/config/installed.lock.php", "app/config/setup_token.php", ".env")
+FORBIDDEN = ("app/config/config.php", "app/config/config.extra.php", "app/config/installed.lock.php", "app/config/setup_token.php", ".env")
 
 
 def log(msg):

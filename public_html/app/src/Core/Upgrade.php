@@ -38,8 +38,10 @@ final class Upgrade
         if (!$st['pending']) return ['applied' => [], 'backup' => null, 'note' => 'nothing to apply'];
         if (!$skipProtection && !Cron::protectionOk()) throw new \RuntimeException('Private-file protection is not confirmed on this host. Run Admin → Security check first; upgrade (and its backup) is refused until it passes.');
 
-        $dir = Backup::newDir('preupgrade');
-        $manifest = Backup::dump($db, $dir, 'preupgrade');
+        $bk = BackupService::run('preupgrade');
+        if ($bk['status'] !== 'OK') throw new \RuntimeException('Pre-upgrade backup failed: ' . ($bk['error'] ?? 'unknown'));
+        $dir = Backup::root() . '/' . $bk['name'];
+        $manifest = Backup::manifest($dir);
         $verified = Backup::verify($dir);
         $pending = array_column($st['pending'], 'version');
         Audit::log(null, null, 'upgrade.start', 'schema', null, ['by' => $actor, 'from' => $manifest['schema_versions'], 'pending' => $pending, 'backup' => basename($dir), 'backup_rows' => $verified['rows']]);

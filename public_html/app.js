@@ -146,7 +146,10 @@ function shell(content, title, actions) {
 async function upgradeBanner() {
   if (!isAdmin()) return null;
   let n = []; try { n = (await api('/me/notifications')).notifications || []; } catch (_) { return null; }
-  const up = n.filter(x => /^SYSTEM_UPGRADE_/.test(x.kind) && (Date.now() - new Date(String(x.created_at).replace(' ', 'T') + 'Z').getTime()) < 7 * 864e5).slice(0, 1)[0];
+  const recent = x => (Date.now() - new Date(String(x.created_at).replace(' ', 'T') + 'Z').getTime()) < 7 * 864e5;
+  const alarm = n.filter(x => /^(BACKUP_FAILED|BACKUP_MISSING|RESTORE_TEST_FAILED|OFFSITE_FAILED)$/.test(x.kind) && !x.read_at && recent(x)).slice(0, 1)[0];
+  if (alarm) return h('a', { class: 'warn upgrade-banner backup-alarm', href: '#settings', style: 'display:block;margin-bottom:12px;text-decoration:none;color:inherit' }, '⚠ ' + tt('alert_' + alarm.kind, alarm.kind) + ' · ' + fmtTime(alarm.created_at));
+  const up = n.filter(x => /^SYSTEM_UPGRADE_/.test(x.kind) && recent(x)).slice(0, 1)[0];
   if (!up) return null;
   let p = {}; try { p = JSON.parse(up.payload_json || '{}'); } catch (_) {}
   const ok = up.kind === 'SYSTEM_UPGRADE_OK';
@@ -508,6 +511,21 @@ async function usersCard() {
     h('button', { class: 'btn', onclick: create }, t('save')), nmsg));
 }
 
+/** Backups: per category (count / kept / newest), last restore test, offsite copy, alerts. Read-only. */
+function backupSection(b) {
+  if (!b) return null;
+  const ok = (st) => h('span', { class: 'pill ' + (st === 'OK' || st === 'PASSED' ? 'p-green' : st ? 'p-red' : 'p-grey') }, st ? tt('bk_' + st, st) : '—');
+  const rt = b.last_restore_test;
+  const rows = ['scheduled', 'manual', 'preupgrade'].map(c => { const x = b.categories[c] || {}; return h('tr', {}, h('td', {}, t('bkcat_' + c)), h('td', {}, String(x.count ?? 0) + (x.legacy ? ` (${x.legacy} ${t('legacyKept')})` : '')), h('td', {}, String(x.keep ?? '—')), h('td', {}, x.newest ? fmtTime(String(x.newest).replace('T', ' ').slice(0, 19)) : '—')); });
+  return h('div', { class: 'backup-section' }, h('h3', {}, t('backupsTitle')),
+    h('div', { class: 'grid g4' },
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('lastBackupRun')), b.last_run ? h('div', {}, ok(b.last_run.status), ' ', t('bkcat_' + b.last_run.category), ' · ', fmtTime(b.last_run.started_at)) : h('b', {}, '—')),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('lastRestoreTest')), !b.restore_test_configured ? h('b', {}, t('notConfigured')) : rt ? h('div', {}, ok(rt.status), ' ', fmtTime(rt.tested_at), h('div', { class: 'muted' }, `${rt.backup_name} · ${rt.rows_count ?? '?'} rows`)) : h('b', {}, t('notYet'))),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('offsiteCopy')), !b.offsite.configured ? h('b', {}, t('notConfigured')) : b.offsite.last ? h('div', {}, ok(b.offsite.last.offsite_status), ' ', fmtTime(b.offsite.last.started_at)) : h('b', {}, t('notYet'))),
+      h('div', { class: 'card' }, h('div', { class: 'muted' }, t('lastBackupFailure')), b.last_failure ? h('div', {}, ok('FAILED'), ' ', fmtTime(b.last_failure.started_at)) : h('b', {}, t('none')))),
+    h('table', { style: 'margin-top:10px' }, h('thead', {}, h('tr', {}, ...[t('category'), t('backupsKeptNow'), t('retentionKeep'), t('newestBackup')].map(x => h('th', {}, x)))), h('tbody', {}, ...rows)),
+    h('p', { class: 'muted' }, t('retentionNote')));
+}
 /** Admin → Settings → System & upgrades: versions, last automatic upgrade, backups, migration history (read-only). */
 async function systemCard() {
   let d; try { d = await api('/admin/system'); } catch (e) { return h('div', { class: 'card system-card' }, errBox(e)); }
@@ -519,6 +537,7 @@ async function systemCard() {
       kv(t('lastUpgrade'), lu ? h('span', {}, pill(lu.status), ' ', fmtTime(lu.finished_at || lu.started_at)) : '—'),
       kv(t('backupStatus'), d.last_scheduled_backup ? fmtTime(String(d.last_scheduled_backup.created_at).replace('T', ' ').slice(0, 19)) + ' ✓🔒' : t('noScheduledBackupYet'))),
     d.pending.length ? h('div', { class: 'warn', style: 'margin-top:10px' }, t('upgradePendingNote') + ' ' + d.pending.join(', ')) : h('p', { class: 'muted' }, t('upgradeAutoNote')),
+    backupSection(d.backup),
     h('h3', {}, t('upgradeHistory')), d.runs.length ? h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), t('release'), t('status'), t('dbVersion'), t('appliedMigrations'), t('preUpgradeBackup')].map(x => h('th', {}, x)))),
       h('tbody', {}, ...d.runs.map(r => h('tr', {}, h('td', {}, fmtTime(r.started_at)), h('td', {}, r.release || '—'), h('td', {}, pill(r.status), r.problem ? h('div', { class: 'muted' }, t('upgradeFailedSafe')) : null),
         h('td', {}, `${r.from || '—'} → ${r.to || '—'}`), h('td', {}, (r.applied || []).join(', ') || '—'), h('td', {}, r.backup ? r.backup + (r.backup_verified ? ' ✓' : '') : '—')))))) : empty(),
