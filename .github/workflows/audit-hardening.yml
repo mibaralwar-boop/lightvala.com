@@ -1,7 +1,7 @@
 name: Audit hardening checks
 on:
   push:
-    branches: [codex/audit-hardening-20261108]
+    branches: [codex/audit-hardening-20261108, codex/hosting-access-check-20261108]
 permissions:
   contents: read
 jobs:

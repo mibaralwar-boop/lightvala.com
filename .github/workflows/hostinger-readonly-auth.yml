@@ -1,0 +1,54 @@
+name: Hostinger read-only API authorization
+on:
+  push:
+    branches: [codex/hosting-access-check-20261108]
+    paths: ['.github/workflows/hostinger-readonly-auth.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/hostinger-readonly-auth.yml']
+permissions:
+  contents: read
+jobs:
+  staging:
+    name: Staging Hostinger API permissions (no writes)
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify official Hostinger API accepts the secret, without exposing account data
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'tools')
+          import hostinger_upload as h
+          code, body, err = h.curl([f'{h.API}/accounts/u245900320/domains/lightvala.com/files?max_depth=1&max_items=1&offset=0'])
+          print('HOSTINGER_API_HTTP_STATUS=', code)
+          if code == 200: print('HOSTINGER_READ_ONLY_AUTH=PASS')
+          else: print('HOSTINGER_READ_ONLY_AUTH=FAIL (permissions, token or endpoint)')
+          sys.exit(0 if code == 200 else 1)
+          PY
+  production:
+    name: Production Hostinger API permissions (no writes)
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify official Hostinger API read-only access
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0, 'tools')
+          import hostinger_upload as h
+          code, body, err = h.curl([f'{h.API}/accounts/u245900320/domains/lightvala.com/files?max_depth=1&max_items=1&offset=0'])
+          print('HOSTINGER_API_HTTP_STATUS=', code)
+          print('HOSTINGER_READ_ONLY_AUTH=', 'PASS' if code == 200 else 'FAIL')
+          sys.exit(0 if code == 200 else 1)
+          PY

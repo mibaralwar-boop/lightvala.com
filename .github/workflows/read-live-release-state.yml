@@ -1,0 +1,41 @@
+name: Lightvala staging and live version probe (read only)
+on:
+  push:
+    branches: [codex/hosting-access-check-20261108]
+    paths: ['.github/workflows/read-live-release-state.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/read-live-release-state.yml']
+permissions:
+  contents: read
+jobs:
+  public-status:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Inspect public staging and production release state, never send credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,urllib.request,urllib.error
+          for host in ('staging.lightvala.com','lightvala.com'):
+              print('HOST=',host)
+              for path in ('/api/v1/health','/app/release.json'):
+                  req=urllib.request.Request(f'https://{host}{path}', headers={'Accept':'application/json','User-Agent':'Lightvala-ReadOnly-CI'})
+                  try:
+                      with urllib.request.urlopen(req,timeout=25) as f:
+                          data=json.load(f)
+                          code=f.status
+                  except urllib.error.HTTPError as e:
+                      print('PATH=',path,'HTTP=',e.code)
+                      continue
+                  except Exception as e:
+                      print('PATH=',path,'ERROR=',type(e).__name__)
+                      continue
+                  print('PATH=',path,'HTTP=',code)
+                  if path.endswith('health'):
+                      print('HEALTH=',data.get('ok'), 'STATUS=',(data.get('data') or {}).get('status'),'DB=',bool((data.get('data') or {}).get('db')))
+                  else:
+                      print('VERSION=',data.get('version'),'COMMIT=',data.get('commit'),'SCHEMA=',data.get('schema_required'))
+          PY

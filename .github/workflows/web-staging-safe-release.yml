@@ -1,0 +1,135 @@
+name: Lightvala v0.6.1 hardening STAGING release
+on:
+  push:
+    branches: [codex/hosting-access-check-20261108]
+    paths: ['.github/workflows/web-staging-safe-release.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/web-staging-safe-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lightvala-safe-staging-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - name: Ensure release extends previously verified live v0.6.0, never stale main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e c3691b2780954830c90da875722e9602a1fc30bb^{commit}
+          git merge-base --is-ancestor c3691b2780954830c90da875722e9602a1fc30bb HEAD
+          echo "LIVE_BASE_ANCESTRY=PASS"
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, sodium, curl, mbstring, gd, fileinfo, pcntl
+          coverage: none
+      - name: PHP syntax
+        run: find public_html tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Full backend suite on disposable MariaDB
+        run: php tests/run.php --driver=mysql --host=127.0.0.1 --user=root --pass=root --json=backend-results.json | tee backend-results.txt
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Web JavaScript and UI unit tests
+        run: |
+          node --check public_html/app.js
+          node tests/http/usability_unit.js
+      - name: Chromium usability tests on synthetic data
+        env:
+          NODE_PATH: /tmp/lightvala-qa/node_modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/lightvala-qa playwright@1.58.2
+          /tmp/lightvala-qa/node_modules/.bin/playwright install --with-deps chromium
+          python3 tests/http/usability_fixture.py > /tmp/lightvala-fixture.log 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/http/usability_browser.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lightvala-v061-staging-tests
+          path: |
+            backend-results.json
+            backend-results.txt
+          if-no-files-found: warn
+  staging-deploy:
+    needs: verify
+    if: github.repository == 'mibaralwar-boop/lightvala.com' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.head_ref == 'codex/hosting-access-check-20261108' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      - name: Build deterministic deploy-only ZIP from approved source, no secret or data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor c3691b2780954830c90da875722e9602a1fc30bb HEAD
+          TAG=v0.6.1-hardening-rc1
+          git tag "$TAG" "$(git rev-parse HEAD)"
+          bash tools/build_release.sh "$TAG" dist
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Deploy only to staging using encrypted pre-upgrade backup and verification
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=v0.6.1-hardening-rc1
+          ZIP="dist/lightvala_lighthouse_deploy_${TAG}.zip"
+          SHA="$(sha256sum "$ZIP" | cut -d' ' -f1)"
+          python3 -I tools/deploy_release.py \
+            --zip "$ZIP" --sha256 "$SHA" \
+            --username u245900320 --domain lightvala.com \
+            --prefix staging-lightvala --base https://staging.lightvala.com \
+            --approve --report staging-deploy-report.json
+      - name: Read-only staging health and release evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --connect-timeout 15 --max-time 40 \
+            -H 'Accept: application/json' https://staging.lightvala.com/api/v1/health > staging-health.json
+          python3 - <<'PY'
+          import json
+          with open('staging-health.json',encoding='utf-8') as f: d=json.load(f)
+          assert d.get('ok') is True
+          data=d.get('data') or {}
+          assert data.get('db'), 'Database health missing'
+          assert not data.get('upgrade_pending'), 'Upgrade pending'
+          print('STAGING_HEALTH=PASS')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lightvala-v061-staging-deployment-evidence
+          path: |
+            dist/SHA256SUMS.txt
+            staging-deploy-report.json
+            staging-health.json
+          if-no-files-found: warn
