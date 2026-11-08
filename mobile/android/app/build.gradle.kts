@@ -8,6 +8,9 @@ plugins {
 }
 
 // Release signing: android/key.properties (NOT committed; see mobile/README_BUILD.md). Never commit the keystore.
+// Explicit internal-test switch supplied only by the Android CI job. It does not affect release builds.
+// Production-connected debug APK uses a separate package ID so it cannot overwrite the staging APK.
+val liveInternalTest = providers.gradleProperty("lightvalaInternal").orNull == "true"
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) keystoreProperties.load(FileInputStream(keystorePropertiesFile))
@@ -43,7 +46,16 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            if (liveInternalTest) {
+                applicationIdSuffix = ".internal"
+                manifestPlaceholders["lightvalaLabel"] = "लाइटहाउस (लाइव टेस्ट)"
+            } else {
+                manifestPlaceholders["lightvalaLabel"] = "लाइटहाउस"
+            }
+        }
         release {
+            manifestPlaceholders["lightvalaLabel"] = "लाइटहाउस"
             // A release build without key.properties fails instead of silently using the debug key.
             signingConfig = if (keystorePropertiesFile.exists()) signingConfigs.getByName("release") else null
             isMinifyEnabled = false
