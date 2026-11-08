@@ -1,0 +1,211 @@
+{
+    "old": "v0.6.0",
+    "new": "v0.7.0",
+    "results": [
+        {
+            "check": "old: admin web login",
+            "status": "PASS",
+            "detail": "200"
+        },
+        {
+            "check": "old: seeded wage, advance, payment, stock through the real API",
+            "status": "PASS",
+            "detail": "{\"gross_earned_paise\":80000,\"pending_wages_paise\":50000,\"advance_outstanding_paise\":20000}"
+        },
+        {
+            "check": "after upgrade: health ok, upgrade_pending false",
+            "status": "PASS",
+            "detail": "{\"ok\":true,\"data\":{\"status\":\"ok\",\"db\":true,\"time\":\"2026-11-08T09:01:48+00:00\",\"api\":\"v1\",\"upgrade_pending\":false}}"
+        },
+        {
+            "check": "after upgrade: admin login still works (same password, same account)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after upgrade: running version is v0.7.0",
+            "status": "PASS",
+            "detail": "v0.7.0"
+        },
+        {
+            "check": "after upgrade: trial balance identical and balanced",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after upgrade: worker balance unchanged",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after upgrade: every business table identical (row count + content hash, 58 tables)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after upgrade: config + runtime storage files untouched (8 files)",
+            "status": "PASS",
+            "detail": "[]"
+        },
+        {
+            "check": "after upgrade: \/app\/config\/config.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/config\/config.extra.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/config\/installed.lock.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/release.json is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/storage\/backups\/20261108_000000_fake\/users.ndjson.gz.enc is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/storage\/media\/t1\/photo.jpg is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/storage\/logs\/release_x.json is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/src\/App.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/migrations\/005_backup_tracking.sql is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/app\/bin\/release.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: \/.htaccess is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after upgrade: homepage + versioned assets served",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after upgrade: new code active (Hindi-digit PIN accepted)",
+            "status": "PASS",
+            "detail": "200\/200"
+        },
+        {
+            "check": "after rollback: health ok, upgrade_pending false",
+            "status": "PASS",
+            "detail": "{\"ok\":true,\"data\":{\"status\":\"ok\",\"db\":true,\"time\":\"2026-11-08T09:01:49+00:00\",\"api\":\"v1\",\"upgrade_pending\":false}}"
+        },
+        {
+            "check": "after rollback: admin login still works (same password, same account)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after rollback: running version is v0.6.0",
+            "status": "PASS",
+            "detail": "v0.6.0"
+        },
+        {
+            "check": "after rollback: trial balance identical and balanced",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after rollback: worker balance unchanged",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after rollback: every business table identical (row count + content hash, 58 tables)",
+            "status": "PASS",
+            "detail": ""
+        },
+        {
+            "check": "after rollback: config + runtime storage files untouched (8 files)",
+            "status": "PASS",
+            "detail": "[]"
+        },
+        {
+            "check": "after rollback: \/app\/config\/config.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/config\/config.extra.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/config\/installed.lock.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/release.json is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/storage\/backups\/20261108_000000_fake\/users.ndjson.gz.enc is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/storage\/media\/t1\/photo.jpg is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/storage\/logs\/release_x.json is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/src\/App.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/migrations\/005_backup_tracking.sql is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/app\/bin\/release.php is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: \/.htaccess is not downloadable",
+            "status": "PASS",
+            "detail": "403"
+        },
+        {
+            "check": "after rollback: homepage + versioned assets served",
+            "status": "PASS",
+            "detail": ""
+        }
+    ]
+}

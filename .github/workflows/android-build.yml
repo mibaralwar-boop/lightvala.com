@@ -66,9 +66,9 @@ jobs:
           ORG_GRADLE_PROJECT_lightvalaInternal: "true"
         # Bounded retry ONLY for transient dependency-download failures (e.g. HTTP 504 from Maven/GitHub); code errors still fail.
         run: |
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4 5; do
             if flutter build apk --debug --dart-define=API_BASE=${LIVE_API}; then exit 0; fi
-            echo "build attempt $attempt failed; retrying in 45 s"; sleep 45
+            echo "build attempt $attempt failed; retrying in $((attempt * 60)) s"; sleep $((attempt * 60))
           done
           exit 1
       - name: Verify package ID, compiled API host, manifest, signature and SHA-256

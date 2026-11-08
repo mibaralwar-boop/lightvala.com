@@ -3,7 +3,7 @@
 #   secure pre-upgrade backup + automatic migrations + health checks (on the server) → activation → deployment report.
 # Runs only when a maintainer starts it (workflow_dispatch) for a tag. Nothing runs on ordinary pushes.
 # Required setup (repository owner, once):
-#   * Environments "staging" and "production" with Required reviewers (= release approval).
+#   * Environment "production" with Required reviewers (= release approval). (v0.7.0: no staging target.)
 #   * Environment secret HOSTINGER_API_TOKEN (Hostinger API token; never printed, passed to curl via a 0600 file).
 name: release
 on:
@@ -13,11 +13,11 @@ on:
         description: "Release tag to deploy (e.g. v0.5.0-rc1)"
         required: true
       target:
-        description: "staging or production"
+        description: "production (single-domain policy v0.7.0: there is no public staging website any more)"
         required: true
-        default: staging
+        default: production
         type: choice
-        options: [staging, production]
+        options: [production]
 permissions:
   contents: read
 concurrency:

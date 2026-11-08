@@ -1,0 +1,21 @@
+PASS  no traversal / absolute / backslash names
+PASS  no symlinks
+PASS  no duplicate names
+PASS  ZIP root = contents of public_html (no nested folder)
+PASS  required entry points present
+PASS  size 734632 bytes, ratio 3.2
+PASS  no secrets/config/runtime/staging/tests/mobile/docs/archives by path
+PASS  app/storage contains only protective placeholders
+PASS  no secret-like strings or staging hosts in any file
+PASS  no debugger/console.log in shipped JS
+PASS  release.json version=v0.7.0 commit=4a7335fdad23 schema=005_backup_tracking
+PASS  newest migration app/migrations/005_backup_tracking.sql matches schema_required
+PASS  php -l: 63/63 PHP files OK
+PASS  all JSON files parse
+PASS  node --check: 1 JS file(s) OK
+PASS  index.html asset versions match app.js/app.css
+PASS  protective .htaccess files present with deny/rewrite rules
+PASS  manifest: all 103 file hashes match
+PASS  zip sha256 30e40f14b94ba87fdbcbc4a0c0f6825052f74b43c4e2666966ef3953f456d006
+
+RESULT: PASS  files=103

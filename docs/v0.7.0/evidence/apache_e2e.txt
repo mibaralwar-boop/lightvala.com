@@ -1,0 +1,68 @@
+Deploy public_html → /var/www/lh/public_html
+Server: Server version: Apache/2.4.58 (Ubuntu)
+Server built:   2026-10-08T19:58:01 · MariaDB 10.11.14-MariaDB-0ubuntu0.24.04.1 · DB lh_e2e_c7ad6c
+
+Before install
+  PASS  API answers 503 not_installed before setup  (503)
+
+Web installer
+  PASS  installer shows setup-token page
+  PASS  installer sends nonce CSP + no-store
+  PASS  token file created with mode 0600
+  PASS  setup token file not downloadable  (403)
+  PASS  wrong token refused
+  PASS  POST without CSRF refused  (400)
+  PASS  correct token → environment OK → protection step  (Protection check · Lighthouse setupbody{font-family:"Noto Sans Devanagari",system-ui,sans-serif;background:#f4f7f8;colo)
+  PASS  protection check PASS on Apache (server-side probes)
+  PASS  no probe sentinel files left behind
+  PASS  database saved, password not echoed
+  PASS  config.php mode 0600
+  PASS  config.php not readable over HTTP  (403)
+  PASS  migrations applied on MariaDB
+  PASS  all tables created (58 from migrations)  (58)
+  PASS  first admin created, installer locked
+  PASS  setup token deleted
+  PASS  lock file written
+
+After install
+  PASS  installer GET locked (403)
+  PASS  installer POST locked (403)
+  PASS  still locked after deleting lock file (DB row)
+  PASS  29 private paths blocked (incl. case/encoding tricks)
+  PASS  dashboard served
+  PASS  CSP header with frame-ancestors + meta CSP, no CDN
+  PASS  header strict-transport-security  (max-age=31536000)
+  PASS  header x-frame-options  (DENY)
+  PASS  header x-content-type-options  (nosniff)
+  PASS  header referrer-policy  (no-referrer)
+  PASS  no X-Powered-By / version leak
+  PASS  HTTP → HTTPS 301 redirect  (https://lh.test/api/v1/health)
+  PASS  plain HTTP never serves /install/ (301 to HTTPS or 403)  (301 https://lh.test/install/)
+  PASS  plain HTTP never serves /api/v1/auth/login (301 to HTTPS or 403)  (301 https://lh.test/api/v1/auth/login)
+  PASS  plain HTTP never serves /app/config/config.php (301 to HTTPS or 403)  (403 )
+  PASS  API health over HTTPS (mod_rewrite)
+  PASS  API Cache-Control no-store
+  PASS  API without mod_rewrite fallback path
+  PASS  dashboard deep link → index.html
+  PASS  admin login over HTTP
+  PASS  authenticated /me (Authorization header reaches PHP)  (200)
+  PASS  anonymous API call refused
+  PASS  Admin → Security check PASS over HTTP  (PASS)
+  PASS  malformed JSON → 400 without internals
+  PASS  cron backup writes encrypted + verified backup  (backup ok (encrypted, verified): 20261108_090146_scheduled_e78134baf489e0c0 category=scheduled tables=58 rows=38)
+  PASS  backup files contain no plaintext phone/hash
+  PASS  backup folder + files not downloadable
+  PASS  restore.php --verify on the live copy  (verify ok: encrypted=yes tables=58 rows=38 schema=001_core_schema,002_password_auth,003_staff_profiles,004_release_runs,005_backup_tracking)
+  PASS  upgrade page: platform login, nothing pending
+  PASS  pending migration shows typed-confirmation form
+  PASS  lower-case confirmation refused
+  PASS  UPGRADE: pre-upgrade backup then migration  (लाइटहाउस सेटअप · Lighthouse setupApplied: 003_e2e_probeEncrypted, verified pre-upgrade backup: 20261108_090146_preupgrade_695a35d0cf6d1a82 (40 rows). Keep it until the new version is confirmed working.)
+  PASS  pre-upgrade backup exists and is encrypted
+
+Broken-host simulation (all .htaccess removed)
+  PASS  config.php still prints nothing even when .htaccess is gone (PHP executes)  (200 len=0)
+  PASS  Security check detects exposure (FAIL)  (FAIL)
+  PASS  backups refused after a FAIL  (REFUSED: private-folder protection not confirmed (see Admin → Settings → Security check).)
+  PASS  restored .htaccess → PASS again
+
+Apache E2E: 55 checks, 55 pass, 0 fail

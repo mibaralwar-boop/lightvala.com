@@ -1,0 +1,48 @@
+old code: 103 files, db lh_up_6e01c1
+  PASS  old: admin web login  (200)
+  PASS  old: seeded wage, advance, payment, stock through the real API  ({"gross_earned_paise":80000,"pending_wages_paise":50000,"advance_outstanding_paise":20000})
+
+UPGRADE: extracted 103 files over the live copy
+  PASS  after upgrade: health ok, upgrade_pending false  ({"ok":true,"data":{"status":"ok","db":true,"time":"2026-11-08T09:01:48+00:00","api":"v1","upgrade_pending":false}})
+  PASS  after upgrade: admin login still works (same password, same account)
+  PASS  after upgrade: running version is v0.7.0  (v0.7.0)
+  PASS  after upgrade: trial balance identical and balanced
+  PASS  after upgrade: worker balance unchanged
+  PASS  after upgrade: every business table identical (row count + content hash, 58 tables)
+  PASS  after upgrade: config + runtime storage files untouched (8 files)  ([])
+  PASS  after upgrade: /app/config/config.php is not downloadable  (403)
+  PASS  after upgrade: /app/config/config.extra.php is not downloadable  (403)
+  PASS  after upgrade: /app/config/installed.lock.php is not downloadable  (403)
+  PASS  after upgrade: /app/release.json is not downloadable  (403)
+  PASS  after upgrade: /app/storage/backups/20261108_000000_fake/users.ndjson.gz.enc is not downloadable  (403)
+  PASS  after upgrade: /app/storage/media/t1/photo.jpg is not downloadable  (403)
+  PASS  after upgrade: /app/storage/logs/release_x.json is not downloadable  (403)
+  PASS  after upgrade: /app/src/App.php is not downloadable  (403)
+  PASS  after upgrade: /app/migrations/005_backup_tracking.sql is not downloadable  (403)
+  PASS  after upgrade: /app/bin/release.php is not downloadable  (403)
+  PASS  after upgrade: /.htaccess is not downloadable  (403)
+  PASS  after upgrade: homepage + versioned assets served
+  PASS  after upgrade: new code active (Hindi-digit PIN accepted)  (200/200)
+
+ROLLBACK: extracted 103 old files over it
+  PASS  after rollback: health ok, upgrade_pending false  ({"ok":true,"data":{"status":"ok","db":true,"time":"2026-11-08T09:01:49+00:00","api":"v1","upgrade_pending":false}})
+  PASS  after rollback: admin login still works (same password, same account)
+  PASS  after rollback: running version is v0.6.0  (v0.6.0)
+  PASS  after rollback: trial balance identical and balanced
+  PASS  after rollback: worker balance unchanged
+  PASS  after rollback: every business table identical (row count + content hash, 58 tables)
+  PASS  after rollback: config + runtime storage files untouched (8 files)  ([])
+  PASS  after rollback: /app/config/config.php is not downloadable  (403)
+  PASS  after rollback: /app/config/config.extra.php is not downloadable  (403)
+  PASS  after rollback: /app/config/installed.lock.php is not downloadable  (403)
+  PASS  after rollback: /app/release.json is not downloadable  (403)
+  PASS  after rollback: /app/storage/backups/20261108_000000_fake/users.ndjson.gz.enc is not downloadable  (403)
+  PASS  after rollback: /app/storage/media/t1/photo.jpg is not downloadable  (403)
+  PASS  after rollback: /app/storage/logs/release_x.json is not downloadable  (403)
+  PASS  after rollback: /app/src/App.php is not downloadable  (403)
+  PASS  after rollback: /app/migrations/005_backup_tracking.sql is not downloadable  (403)
+  PASS  after rollback: /app/bin/release.php is not downloadable  (403)
+  PASS  after rollback: /.htaccess is not downloadable  (403)
+  PASS  after rollback: homepage + versioned assets served
+
+Upgrade rehearsal: 41 checks, 41 pass, 0 fail

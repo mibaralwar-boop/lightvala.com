@@ -1,0 +1,23 @@
+  PASS  click burst sends exactly one login request  (requests=1)
+  PASS  button is disabled while checking
+  PASS  wrong password shows an error after the single request
+  PASS  Hindi-digit PIN + "+91 " number opens the Labour dashboard
+  PASS  offline shows Hindi network message  (सर्वर से संपर्क नहीं हो पाया। इंटरनेट जाँचें और फिर कोशिश कर)
+  PASS  button usable again after a failure
+  PASS  empty form sends nothing and explains
+  PASS  hi 320px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  hi 360px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  hi 390px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  hi 430px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  hi 768px: admin dashboard fit the screen  (login=- dash=0 loggedIn=true)
+  PASS  hi 1280px: admin dashboard fit the screen  (login=- dash=0 loggedIn=true)
+  PASS  hi: no JavaScript errors
+  PASS  en 320px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  en 360px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  en 390px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  en 430px: login + admin dashboard fit the screen  (login=0 dash=0 loggedIn=true)
+  PASS  en 768px: admin dashboard fit the screen  (login=- dash=0 loggedIn=true)
+  PASS  en 1280px: admin dashboard fit the screen  (login=- dash=0 loggedIn=true)
+  PASS  en: no JavaScript errors
+
+ALL PASS

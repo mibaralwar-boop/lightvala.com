@@ -1,0 +1,74 @@
+[36;1mecho '== main site'[0m
+[36;1mfor p in / /api/v1/health /login /admin /manager /platform /api/index.php/v1/health; do probe "https://lightvala.com$p"; done[0m
+[36;1mprobe https://www.lightvala.com/[0m
+[36;1mprobe http://lightvala.com/[0m
+[36;1mecho '== live asset versions (compare with package index.html)'[0m
+[36;1mcurl -sS --max-time 20 https://lightvala.com/ | grep -oE '/app\.(js|css)\?v=[0-9a-f]{12}' || echo 'no versioned assets'[0m
+[36;1mecho '== private paths (expect 403/404, no content)'[0m
+[36;1mfor p in /.env /.git/HEAD /.git/config /.user.ini /app/release.json /app/config/config.php /app/config/installed.lock.php /app/config/config.extra.php \[0m
+[36;1m         /app/storage/ /app/storage/backups/ /app/storage/logs/backup.log /app/storage/releases/last_result.json /app/src/App.php /app/migrations/005_backup_tracking.sql \[0m
+[36;1m         /app/bin/release.php /app/docs/DEPLOY_LIGHTVALA.md /install/ /README.md /.htaccess; do probe "https://lightvala.com$p"; done[0m
+[36;1mecho '== staging copies (single-domain target: none publicly serving the app)'[0m
+[36;1mfor u in https://staging.lightvala.com/ https://staging.lightvala.com/api/v1/health \[0m
+[36;1m         https://lightvala.com/staging-lightvala/ https://lightvala.com/staging-lightvala/api/v1/health \[0m
+[36;1m         https://lightvala.com/staging-lightvala/app/config/initial_credentials.php https://lightvala.com/staging-lightvala/app/config/staging_owner_admin.php \[0m
+[36;1m         https://lightvala.com/staging-lightvala/default.php https://lightvala.com/staging-lightvala/app/release.json; do probe "$u"; done[0m
+[36;1mecho '== TLS + headers'[0m
+[36;1mcurl -sSI --max-time 20 https://lightvala.com/ | grep -iE '^(HTTP|strict-transport|content-security|x-content-type|referrer-policy|x-frame|server|cache-control|x-litespeed)' || true[0m
+[36;1mcurl -sSI --max-time 20 https://lightvala.com/api/v1/health | grep -iE '^(HTTP|cache-control|x-robots|content-type)' || true[0m
+shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+== main site
+https://lightvala.com/                                                 200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/api/v1/health                                    200 114 application/json; charset=utf-8 | {"ok":true,"data":{"status":"ok","db":true,"time":"2026-11-08T08:59:42+00:00","api":"v1","upgrade_pending":false}}
+https://lightvala.com/login                                            200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/admin                                            200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/manager                                          200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/platform                                         200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/api/index.php/v1/health                          200 114 application/json; charset=utf-8 | {"ok":true,"data":{"status":"ok","db":true,"time":"2026-11-08T08:59:43+00:00","api":"v1","upgrade_pending":false}}
+https://www.lightvala.com/                                             200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+http://lightvala.com/                                                  301 795 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+== live asset versions (compare with package index.html)
+/app.css?v=331d9d410df9
+/app.js?v=c46d488906c2
+== private paths (expect 403/404, no content)
+https://lightvala.com/.env                                             403 10 text/plain | Forbidden
+https://lightvala.com/.git/HEAD                                        403 10 text/plain | Forbidden
+https://lightvala.com/.git/config                                      403 10 text/plain | Forbidden
+https://lightvala.com/.user.ini                                        403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/release.json                                 403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/config/config.php                            403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/config/installed.lock.php                    403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/config/config.extra.php                      403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/storage/                                     403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/storage/backups/                             403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/storage/logs/backup.log                      403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/storage/releases/last_result.json            403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/src/App.php                                  403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/migrations/005_backup_tracking.sql           403 10 text/plain | Forbidden
+https://lightvala.com/app/bin/release.php                              403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/app/docs/DEPLOY_LIGHTVALA.md                     403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/install/                                         403 1475 text/html; charset=UTF-8 | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-sca
+https://lightvala.com/README.md                                        403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/.htaccess                                        403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+== staging copies (single-domain target: none publicly serving the app)
+https://staging.lightvala.com/                                         200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://staging.lightvala.com/api/v1/health                            200 114 application/json; charset=utf-8 | {"ok":true,"data":{"status":"ok","db":true,"time":"2026-11-08T08:59:50+00:00","api":"v1","upgrade_pending":false}}
+https://lightvala.com/staging-lightvala/                               200 589 text/html | <!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/staging-lightvala/api/v1/health                  404 142 application/json; charset=utf-8 | {"ok":false,"error":{"code":"no_route","message_hi":"यह पता मौजूद नहीं है।","message_e
+https://lightvala.com/staging-lightvala/app/config/initial_credentials.php 403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/staging-lightvala/app/config/staging_owner_admin.php 403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+https://lightvala.com/staging-lightvala/default.php                    200 42559 text/html; charset=UTF-8 | <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initia
+https://lightvala.com/staging-lightvala/app/release.json               403 787 text/html | <!DOCTYPE html><html style="height:100%"><head><meta name="viewport" content="width=device-width, initial-scale=1, sh
+== TLS + headers
+HTTP/2 200 
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'
+x-content-type-options: nosniff
+x-frame-options: DENY
+referrer-policy: no-referrer
+strict-transport-security: max-age=31536000
+cache-control: no-cache
+server: hcdn
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+cache-control: no-store
+Cleaning up orphan processes

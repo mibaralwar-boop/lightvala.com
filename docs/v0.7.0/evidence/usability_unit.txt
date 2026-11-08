@@ -1,0 +1,17 @@
+{
+  "passed": 12,
+  "checks": [
+    "Initial count includes all records",
+    "Search updates count and cards",
+    "No results reports zero",
+    "No results provides clear filters action",
+    "Clear resets search and daily filter",
+    "Daily filter exposes pressed state",
+    "Daily filter updates count without rendering",
+    "Daily filter can be toggled off",
+    "Select labels are human-readable",
+    "Admin tiles link to all seven allowed destinations",
+    "On-duty dashboard shortcut sets matching staff filter",
+    "Manager only gets permitted dashboard links"
+  ]
+}

@@ -1,0 +1,775 @@
+{
+    "generated_at": "2026-11-08T08:55:44+00:00",
+    "legend": "DENY-401/403/402 = refused before any data access; pass\u2192422/404/409 = role allowed, request then failed validation/lookup (random ids, empty body); ALLOW-200 = succeeded with empty input",
+    "rows": [
+        {
+            "route": "GET /health",
+            "public": true
+        },
+        {
+            "route": "POST /auth/login",
+            "public": true
+        },
+        {
+            "route": "POST /auth/secret/change",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "GET /users",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /users/{id}/secret",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /auth/logout",
+            "note": "skipped: would end the session"
+        },
+        {
+            "route": "GET /me",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/dashboard",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/calendar",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/jobs",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/attendance",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/ledger",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/advances",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "POST /me/advances",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "GET /me/media",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "GET /me/notifications",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "POST /me/lang",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "GET /duty/state",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "POST /duty/start",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /duty/confirm-site",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /duty/change-site",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /duty/stop",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "ALLOW-200"
+        },
+        {
+            "route": "POST /duty/locations",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "GET /duty/map",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /attendance/assisted",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /attendance/pending",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /attendance/{id}/decide",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /voice/reports",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /voice/confirm",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /voice/audio",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "GET /approvals",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /approvals/{id}",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "pass\u2192404",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /approvals/{id}/decide",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /venues",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /parties",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /items",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /vehicles",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /events",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /sites",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /sites/{id}/status",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /sites/{id}/close-check",
+            "ADMIN": "DENY-403",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /tasks",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /assignments",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /manager-sites",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /calendar",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /lookups",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /workers",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /workers/matches",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /workers",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /workers/quick-one-day",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /workers/{id}/rate",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /workers/{id}/category",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /workers/{id}/link-login",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /workers/{id}/ledger",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /staff",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /staff",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /staff/onboard",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /staff/import/preview",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /staff/import/commit",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /staff/workers/{id}",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /staff/workers/{id}/update",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /staff/workers/{id}/status",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /users/{id}/status",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /users/{id}/device/revoke",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /users/{id}/capabilities",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /admin/devices",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /admin/devices/{id}/decide",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /advances",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /advances/{id}/decide",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /advances/pay",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /payroll/preview",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /payroll/settle",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /finance/entries/{id}/reverse",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /finance/cashbook",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /finance/trial-balance",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /finance/pnl",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /finance/sites/{id}/pnl",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /finance/party/{type}/{id}",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /finance/{type}",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /stock/balances",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /stock/movements",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /stock/receive",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /stock/sites/{id}/reconcile",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "pass\u2192404",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /food/entries",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /food/sites/{id}/summary",
+            "ADMIN": "DENY-403",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /trips",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /trips/{id}/end",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /trips/{id}/manifest",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /trips/{id}/pickup",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /trips/{id}/drop",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "DENY-403",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /expenses",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /expenses",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /expenses/{id}/decide",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /media/photos",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /media/videos/init",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "pass\u2192422",
+            "DRIVER": "pass\u2192422",
+            "LABOUR": "pass\u2192422"
+        },
+        {
+            "route": "POST /media/videos/{uid}/chunks/{index}",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "pass\u2192404",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "pass\u2192404"
+        },
+        {
+            "route": "POST /media/videos/{uid}/complete",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "pass\u2192404",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "pass\u2192404"
+        },
+        {
+            "route": "GET /media/{id}/url",
+            "ADMIN": "pass\u2192404",
+            "MANAGER": "pass\u2192404",
+            "DRIVER": "pass\u2192404",
+            "LABOUR": "pass\u2192404"
+        },
+        {
+            "route": "GET /media/{id}/file",
+            "public": true
+        },
+        {
+            "route": "GET /admin/security-check",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /admin/overview",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "ALLOW-200",
+            "DRIVER": "ALLOW-200",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /admin/audit",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /admin/settings",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /admin/ai",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "GET /admin/system",
+            "ADMIN": "ALLOW-200",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /admin/ai",
+            "ADMIN": "pass\u2192422",
+            "MANAGER": "DENY-403",
+            "DRIVER": "DENY-403",
+            "LABOUR": "DENY-403"
+        },
+        {
+            "route": "POST /platform/login",
+            "public": true
+        },
+        {
+            "route": "POST /platform/logout",
+            "ADMIN": "DENY-401",
+            "MANAGER": "DENY-401",
+            "DRIVER": "DENY-401",
+            "LABOUR": "DENY-401"
+        },
+        {
+            "route": "GET /platform/tenants",
+            "ADMIN": "DENY-401",
+            "MANAGER": "DENY-401",
+            "DRIVER": "DENY-401",
+            "LABOUR": "DENY-401"
+        },
+        {
+            "route": "POST /platform/tenants",
+            "ADMIN": "DENY-401",
+            "MANAGER": "DENY-401",
+            "DRIVER": "DENY-401",
+            "LABOUR": "DENY-401"
+        },
+        {
+            "route": "POST /platform/tenants/{id}/status",
+            "ADMIN": "DENY-401",
+            "MANAGER": "DENY-401",
+            "DRIVER": "DENY-401",
+            "LABOUR": "DENY-401"
+        },
+        {
+            "route": "POST /platform/plans",
+            "ADMIN": "DENY-401",
+            "MANAGER": "DENY-401",
+            "DRIVER": "DENY-401",
+            "LABOUR": "DENY-401"
+        }
+    ]
+}
