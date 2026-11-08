@@ -24,3 +24,19 @@ jobs:
           fi
           echo "HOSTING_DEPLOYMENT_CREDENTIAL=configured"
           echo "Only credential availability was checked; no website, DNS, database or account was changed."
+  production-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: production
+    steps:
+      - name: Check production release credential presence without API calls
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "${HOSTINGER_API_TOKEN:-}" ]; then
+            echo "PRODUCTION_DEPLOYMENT_CREDENTIAL=missing"
+            exit 1
+          fi
+          echo "PRODUCTION_DEPLOYMENT_CREDENTIAL=configured"
+          echo "No website, DNS, database, or account was changed."
