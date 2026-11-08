@@ -160,12 +160,21 @@ async function homeView() {
   const d = await api('/admin/overview');
   const banner = await upgradeBanner();
   const tiles = [
-    [d.sites.length, t('whatIsHappening')], [d.on_duty.workers + d.on_duty.drivers, t('onDutyNow')],
-    [d.to_approve.suggestion_groups, t('combinedReport')], [d.to_approve.attendance, t('attendancePending')],
+    [d.sites.length, t('whatIsHappening'), 'calendar'], [d.on_duty.workers + d.on_duty.drivers, t('onDutyNow'), 'staff', 'ON_DUTY'],
+    [d.to_approve.suggestion_groups, t('combinedReport'), 'approvals'], [d.to_approve.attendance, t('attendancePending'), 'attendance'],
   ];
-  if (d.to_approve.advance_requests !== undefined) tiles.push([d.to_approve.advance_requests, t('advRequests')], [d.to_approve.expenses, t('expenses')], [d.to_approve.device_changes, t('devicesPending')]);
+  if (d.to_approve.advance_requests !== undefined) tiles.push([d.to_approve.advance_requests, t('advRequests'), 'payroll'], [d.to_approve.expenses, t('expenses'), 'expenses'], [d.to_approve.device_changes, t('devicesPending'), 'devices']);
   const out = [banner, h('div', { class: 'card hero' }, h('div', { class: 'muted' }, d.date), h('div', { class: 'kpi' }, t('whatIsHappening')), h('div', { class: 'muted' }, `${d.sites.length} ${t('site')} · ${d.on_duty.workers} ${t('workers')} · ${d.on_duty.drivers} ${t('driver')}`))];
-  out.push(h('div', { class: 'grid g4', style: 'margin-top:14px' }, ...tiles.map(([n, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi' }, String(n), h('small', {}, l))))));
+  const routeAllowed = route => curNav().some(n => n[0] === route && n[3]());
+  out.push(h('div', { class: 'grid g4', style: 'margin-top:14px' }, ...tiles.map(([n, l, route, today]) => {
+    const allowed = routeAllowed(route);
+    return h(allowed ? 'a' : 'div', { class: 'card' + (allowed ? ' dashboard-link' : ''), href: allowed ? '#' + route : null,
+      onclick: allowed && route === 'staff' ? () => { S.staffFilter = { q: '', status: 'ACTIVE', login: 'ALL', phone: 'ALL', today }; } : null },
+      h('div', { class: 'kpi' }, String(n), h('small', {}, l)));
+  })));
+  out.push(h('nav', { class: 'row dashboard-actions', 'aria-label': t('quickActions') },
+    ...[['calendar', 'calendar'], ['staff', 'staffAndLabour'], ['approvals', 'approvalQueue']].filter(([r]) => routeAllowed(r))
+      .map(([r, label]) => h('a', { class: 'btn-light', href: '#' + r }, t(label)))));
   if (d.money) out.push(h('h2', {}, t('cashbook')), h('div', { class: 'grid g4' }, ...[[d.money.cash_paise, t('cash')], [d.money.bank_paise, t('bank')], [d.money.upi_paise, t('upi')], [d.money.wages_payable_paise, t('wagesPayable')], [d.money.advances_outstanding_paise, t('advanceOutstanding')], [d.money.client_receivable_paise, t('receivable')], [d.money.vendor_payable_paise, t('payable')]].map(([v, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, inr(v), h('small', {}, l))))));
   if (d.problems) {
     const p = [[d.to_approve.conflicts, t('conflicts')], [d.problems.material_discrepancies, t('discrepancy')], [d.problems.stale_gps, t('staleGps')], [d.problems.auto_off_duty_today, 'AUTO OFF']].filter(x => x[0] > 0);
@@ -579,30 +588,39 @@ async function staffView() {
   const F = S.staffFilter;
   const d = await api('/staff?status=' + F.status);
   const list = h('div', { class: 'grid g2 staff-list' });
+  const count = h('div', { class: 'muted staff-count', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', style: 'margin:10px 2px' });
+  const todayButtons = [];
   const q = h('input', { type: 'search', value: F.q, placeholder: t('searchStaff'), 'aria-label': t('searchStaff'), class: 'staff-search' });
-  const sel = (key, opts) => { const el = h('select', { 'aria-label': key }, ...opts.map(([v, l]) => h('option', { value: v, selected: F[key] === v }, l))); el.addEventListener('change', () => { F[key] = el.value; key === 'status' ? render() : draw(); }); return el; };
+  const sel = (key, opts) => { const el = h('select', { 'aria-label': t('staffFilter_' + key) }, ...opts.map(([v, l]) => h('option', { value: v, selected: F[key] === v }, l))); el.addEventListener('change', () => { F[key] = el.value; key === 'status' ? render() : draw(); }); return el; };
   const draw = () => {
     const term = F.q.trim().toLowerCase();
     const rows = d.staff.filter(w => (!term || [w.name_hi, w.name_en, w.display_name, w.code, w.phone, w.staff_type, ...(w.skills || [])].some(x => x && String(x).toLowerCase().includes(term)))
       && (F.login === 'ALL' || (F.login === 'NONE' ? !w.login : w.login && (F.login === 'DRIVER' ? w.login.template === 'driver' : w.login.role === F.login)))
       && (F.phone === 'ALL' || w.phone_type === F.phone)
       && (!F.today || (F.today === 'NO_PHONE' ? w.phone_type === 'NONE' : F.today === 'DEVICE' ? w.login?.device_pending : w.today === F.today)));
+    count.textContent = t('staffResultCount', { shown: rows.length, total: d.staff.length });
+    todayButtons.forEach(([button, value]) => { button.classList.toggle('on', F.today === value); button.setAttribute('aria-pressed', String(F.today === value)); });
     list.replaceChildren(...(rows.length ? rows.map(w => h('a', { class: 'card staff-card', href: '#staffProfile:' + w.id, 'data-worker': w.id },
       h('div', { class: 'row' }, h('b', {}, w.display_name || w.name_hi), h('span', { class: 'muted' }, w.code), w.today ? h('span', { class: 'pill ' + ({ ON_DUTY: 'p-green', PRESENT: 'p-green', PENDING: 'p-orange', NOT_REPORTED: 'p-red' }[w.today] || 'p-grey') }, tt('today_' + w.today, w.today)) : null, h('span', { class: 'right' }, rolePill(w.login))),
       h('div', { class: 'muted' }, [w.staff_type ? tt('type_' + w.staff_type, w.staff_type) : null, phoneIcon(w.phone_type), ...(w.skills || [])].filter(Boolean).join(' · ')),
       w.balance ? h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'pill p-grey' }, t('wagesPending') + ' ' + inr(w.balance.pending_wages_paise)), w.balance.advance_outstanding_paise ? h('span', { class: 'pill p-orange' }, t('advanceOutstanding') + ' ' + inr(w.balance.advance_outstanding_paise)) : null) : null,
-      w.login?.device_pending ? h('div', { class: 'warn', style: 'margin-top:6px' }, t('devicesPending')) : null)) : [empty()]));
+      w.login?.device_pending ? h('div', { class: 'warn', style: 'margin-top:6px' }, t('devicesPending')) : null)) : [h('div', { class: 'card staff-empty' },
+        h('h2', {}, t('noStaffMatches')), h('p', { class: 'muted' }, t('tryStaffFilters')),
+        h('button', { type: 'button', class: 'btn-light', onclick: () => { S.staffFilter = { q: '', status: 'ACTIVE', login: 'ALL', phone: 'ALL' }; render(); } }, t('resetStaffFilters')))]));
   };
   q.addEventListener('input', () => { F.q = q.value; draw(); });
   draw();
   const SUM = [['on_duty', 'ON_DUTY', t('onDutyNow')], ['present', 'PRESENT', t('presentToday')], ['pending', 'PENDING', t('attendancePending')], ['not_reported', 'NOT_REPORTED', t('notReported')], ['no_phone', 'NO_PHONE', t('noPhone')], ['device_pending', 'DEVICE', t('devicesPending')]];
   const out = [
-    h('div', { class: 'grid g6 today-board' }, ...SUM.map(([k, f, l]) => h('button', { class: 'card today-tile' + (F.today === f ? ' on' : ''), onclick: () => { F.today = F.today === f ? null : f; draw(); render(); } }, h('div', { class: 'kpi' }, String(d.summary[k]), h('small', {}, l))))),
+    h('div', { class: 'grid g6 today-board' }, ...SUM.map(([k, f, l]) => {
+      const button = h('button', { type: 'button', 'aria-pressed': String(F.today === f), class: 'card today-tile' + (F.today === f ? ' on' : ''), onclick: () => { F.today = F.today === f ? null : f; draw(); } }, h('div', { class: 'kpi' }, String(d.summary[k]), h('small', {}, l)));
+      todayButtons.push([button, f]); return button;
+    })),
     h('div', { class: 'card staff-filters' }, q, h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' },
       sel('status', [['ACTIVE', t('activeStaff')], ['INACTIVE', t('inactiveStaff')], ['ALL', t('all')]]),
       sel('login', [['ALL', t('allLogins')], ['LABOUR', tt('role_LABOUR')], ['MANAGER', tt('role_MANAGER')], ['DRIVER', t('driverRole')], ['ADMIN', tt('role_ADMIN')], ['NONE', t('noLogin')]]),
       sel('phone', [['ALL', t('allPhones')], ['SMARTPHONE', '📱 ' + t('smartphone')], ['FEATURE', t('featurePhone')], ['NONE', t('noPhone')]]))),
-    h('div', { class: 'muted', style: 'margin:10px 2px' }, `${d.staff.length} ${t('people')}`), list];
+    count, list];
   if (isAdmin() && d.logins_without_profile.length) out.push(h('h2', {}, t('loginsWithoutProfile')), h('div', { class: 'grid g2' }, ...d.logins_without_profile.map(u => h('div', { class: 'card' },
     h('div', { class: 'row' }, h('b', {}, u.name), h('span', { class: 'right' }, rolePill(u))), h('div', { class: 'muted' }, u.phone), loginActions(u)))));
   if (isAdmin()) out.push(h('details', { class: 'card', style: 'margin-top:16px' }, h('summary', {}, t('bulkImport')), importBox()));
@@ -952,3 +970,4 @@ async function render() {
 }
 window.addEventListener('hashchange', () => { S.route = location.hash.slice(1) || 'home'; render(); });
 render();
+

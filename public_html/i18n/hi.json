@@ -443,5 +443,13 @@
  "alert_BACKUP_FAILED": "बैकअप नहीं बन पाया — सेटिंग्स देखें",
  "alert_BACKUP_MISSING": "26 घंटे से रोज़ का बैकअप नहीं बना",
  "alert_RESTORE_TEST_FAILED": "बैकअप की restore जाँच फेल हुई",
- "alert_OFFSITE_FAILED": "बाहर (offsite) बैकअप कॉपी नहीं गई"
+ "alert_OFFSITE_FAILED": "बाहर (offsite) बैकअप कॉपी नहीं गई",
+ "quickActions": "ज़रूरी काम",
+ "staffFilter_status": "कर्मचारी की स्थिति",
+ "staffFilter_login": "लॉगिन की सुविधा",
+ "staffFilter_phone": "फोन की उपलब्धता",
+ "staffResultCount": "{total} में से {shown} लोग दिख रहे हैं",
+ "noStaffMatches": "कोई कर्मचारी नहीं मिला",
+ "tryStaffFilters": "दूसरा नाम खोजें या फ़िल्टर हटाकर चालू कर्मचारी देखें।",
+ "resetStaffFilters": "फ़िल्टर हटाएँ"
 }
