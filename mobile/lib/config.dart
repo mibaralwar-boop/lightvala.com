@@ -6,6 +6,10 @@ class AppConfig {
   static const productionApi = 'https://lightvala.com/api/v1';
   static const apiBase = String.fromEnvironment('API_BASE', defaultValue: productionApi);
 
+  /// Temporary compatibility with the previously deployed live rc2 API.
+  /// Used only after a 422 missing_field: firm response from production.
+  static const legacyLiveFirm = 'lightvala';
+
   /// Must match Duty::CONSENT_VERSION on the server.
   static const gpsConsentVersion = 'gps-v1';
 }
