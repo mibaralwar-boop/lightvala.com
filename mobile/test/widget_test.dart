@@ -99,7 +99,7 @@ void main() {
     await t.enterText(find.byKey(const Key('pin')), '482913');
     await t.tap(find.byKey(const Key('loginBtn')));
     await settle(t);
-    expect(find.text('नया फोन है। एडमिन की मंज़ूरी के बाद ही लॉगिन होगा।'), findsOneWidget);
+    expect((t.widget<Text>(find.byKey(const Key('loginMsg')))).data, 'नया फोन है। एडमिन की मंज़ूरी के बाद ही लॉगिन होगा।');
     expect(sv.session.token, isNull);
     final body = server.bodyOf('POST /auth/login');
     expect(body['client'], 'mobile');
@@ -225,7 +225,7 @@ void main() {
     await t.enterText(find.byKey(const Key('pin')), '482913');
     await t.tap(find.byKey(const Key('loginBtn')));
     await settle(t);
-    expect(find.textContaining('सर्वर से संपर्क नहीं हो पाया'), findsOneWidget);
+    expect((t.widget<Text>(find.byKey(const Key('loginMsg')))).data, contains('सर्वर से संपर्क नहीं हो पाया'));
     expect(find.textContaining('जाँचें'), findsWidgets);
     expect(sv.session.token, isNull);
   });
