@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighthouse/config.dart';
 import 'package:lighthouse/core/kv.dart';
 import 'package:lighthouse/core/session.dart';
 import 'package:lighthouse/main.dart';
@@ -41,6 +42,52 @@ void main() {
       expect(find.byType(LoginScreen), findsOneWidget);
     });
   }
+
+  testWidgets('live rc2 missing firm retries exactly once with legacy firm and logs in', (t) async {
+    phoneSize(t);
+    final (sv, server, _, _) = await makeServices(token: null, apiBase: AppConfig.productionApi);
+    server.routes['POST /auth/login'] = (req) {
+      final body = server.bodyOf('POST /auth/login');
+      if (!body.containsKey('firm')) {
+        return (422, {'code': 'missing_field', 'field': 'firm',
+          'message_hi': 'ज़रूरी जानकारी नहीं मिली: firm', 'message_en': 'Missing field: firm'});
+      }
+      expect(body['firm'], AppConfig.legacyLiveFirm);
+      return (200, {'token': 'synthetic-live-token',
+        'user': {...labourUser, 'firm': {'slug': 'lightvala'}}});
+    };
+    server.routes['GET /duty/state'] = (200, {'duty': {'status': 'OFF_DUTY'}});
+    await t.pumpWidget(LighthouseApp(services: sv));
+    await t.enterText(find.byKey(const Key('phone')), '9876543210');
+    await t.enterText(find.byKey(const Key('pin')), 'SyntheticSecret123');
+    await t.tap(find.byKey(const Key('loginBtn')));
+    await settle(t);
+    final calls = server.calls.where((r) => r.url.path.endsWith('/auth/login')).toList();
+    expect(calls.length, 2, reason: 'retry only after the specific legacy validation error');
+    final first = jsonDecode(calls.first.body) as Map<String, dynamic>;
+    final second = jsonDecode(calls.last.body) as Map<String, dynamic>;
+    expect(first.containsKey('firm'), isFalse);
+    expect(second['firm'], 'lightvala');
+    expect(second['secret'], first['secret']);
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(sv.session.loggedIn, isTrue);
+  });
+
+  testWidgets('invalid credentials on live are never retried or exposed', (t) async {
+    phoneSize(t);
+    final (sv, server, _, _) = await makeServices(token: null, apiBase: AppConfig.productionApi);
+    server.routes['POST /auth/login'] = (401, {'code': 'login_failed',
+      'message_hi': 'मोबाइल नंबर या PIN गलत है', 'message_en': 'Invalid credentials'});
+    await t.pumpWidget(LighthouseApp(services: sv));
+    await t.enterText(find.byKey(const Key('phone')), '9876543210');
+    await t.enterText(find.byKey(const Key('pin')), 'SyntheticSecret123');
+    await t.tap(find.byKey(const Key('loginBtn')));
+    await settle(t);
+    expect(server.paths.where((p) => p == 'POST /auth/login').length, 1);
+    expect(find.textContaining('login_failed'), findsWidgets);
+    expect(find.textContaining('SyntheticSecret123'), findsNothing);
+    expect(sv.session.token, isNull);
+  });
 
   test('corrupt stored user returns to login without changing installation identity', () async {
     final kv = MemoryKV();
