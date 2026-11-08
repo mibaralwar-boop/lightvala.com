@@ -11,9 +11,19 @@ final class Platform
     public static function login(Request $r): array
     {
         RateLimit::hit('plogin:' . $r->ip, 10, 900);
-        $email = strtolower(V::str($r->body, 'email', 190));
+        $email = strtolower(trim(V::str($r->body, 'email', 190)));
+        $password = V::str($r->body, 'password', 200);
+        $accountHash = Util::sha($email);
+        try {
+            // Same bucket for existing/unknown accounts; rotating IPs cannot bypass this limit.
+            RateLimit::hit('plogin-account:' . $accountHash, 20, 900);
+        } catch (HttpError $e) {
+            Audit::log(null, null, 'platform.login_throttled', 'platform_admin', null, ['account_hash' => $accountHash], $r->ip);
+            throw $e;
+        }
         $a = Db::get()->one("SELECT * FROM platform_admins WHERE email = ? AND status = 'ACTIVE'", [$email]);
-        if (!$a || !password_verify(V::str($r->body, 'password', 200), $a['password_hash'])) throw new HttpError(401, 'bad_login', 'लॉगिन गलत है।', 'Invalid credentials');
+        $valid = password_verify($password, $a['password_hash'] ?? '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi');
+        if (!$a || !$valid) throw new HttpError(401, 'bad_login', 'लॉगिन गलत है।', 'Invalid credentials');
         $token = Util::token();
         Db::get()->insert('platform_sessions', ['id' => Util::uuid(), 'platform_admin_id' => $a['id'], 'token_hash' => Util::sha($token), 'expires_at' => Clock::sql(Clock::now()->modify('+8 hours')), 'revoked_at' => null, 'created_at' => Clock::nowSql()]);
         Audit::log(null, null, 'platform.login', 'platform_admin', $a['id'], [], $r->ip);
@@ -75,3 +85,4 @@ final class Platform
         return ['plan_id' => $id];
     }
 }
+

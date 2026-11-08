@@ -443,5 +443,13 @@
  "alert_BACKUP_FAILED": "Backup failed — see Settings",
  "alert_BACKUP_MISSING": "No daily backup for 26 hours",
  "alert_RESTORE_TEST_FAILED": "Backup restore test failed",
- "alert_OFFSITE_FAILED": "Offsite backup copy failed"
+ "alert_OFFSITE_FAILED": "Offsite backup copy failed",
+ "quickActions": "Quick actions",
+ "staffFilter_status": "Employment status",
+ "staffFilter_login": "Login access",
+ "staffFilter_phone": "Phone availability",
+ "staffResultCount": "Showing {shown} of {total} people",
+ "noStaffMatches": "No matching staff",
+ "tryStaffFilters": "Try another name or clear the filters to see active staff.",
+ "resetStaffFilters": "Clear filters"
 }

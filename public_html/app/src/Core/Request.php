@@ -17,11 +17,18 @@ final class Request
 
     public static function fromGlobals(string $basePath = ''): self
     {
-        $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+        $rawPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+        if (!is_string($rawPath) || !str_starts_with($rawPath, '/') || preg_match('/%(?![0-9a-f]{2})|%2f|%5c/i', $rawPath)) {
+            throw new HttpError(400, 'bad_path', 'गलत पता भेजा गया।', 'Invalid request path');
+        }
+        $path = rawurldecode($rawPath);
+        if (preg_match('/[\x00-\x20\x7f\\\\%]/', $path) || str_contains($path, '//') || preg_match('#(?:^|/)\.{1,2}(?:/|$)#', $path)) {
+            throw new HttpError(400, 'bad_path', 'गलत पता भेजा गया।', 'Ambiguous request path');
+        }
         // Works with and without mod_rewrite: /api/v1/x  and  /api/index.php/v1/x  both map to /x
         $path = preg_replace('#/index\.php(?=/|$)#', '', $path, 1);
-        if ($basePath !== '' && str_starts_with($path, $basePath)) $path = substr($path, strlen($basePath)) ?: '/';
-        elseif (preg_match('#^(.*?)(/v1)(/.*)?$#', $path, $mm)) $path = $mm[3] ?? '/';
+        $basePath = rtrim($basePath, '/');
+        if ($basePath !== '' && ($path === $basePath || str_starts_with($path, $basePath . '/'))) $path = substr($path, strlen($basePath)) ?: '/';
         $headers = [];
         foreach ($_SERVER as $k => $v) {
             if (str_starts_with($k, 'HTTP_')) $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = $v;
@@ -62,3 +69,4 @@ final class Request
     }
     public function input(string $k, mixed $default = null): mixed { return $this->body[$k] ?? $this->query[$k] ?? $default; }
 }
+
