@@ -1,0 +1,72 @@
+name: Lightvala Android - staging debug APK
+
+# Android-only CI. This NEVER deploys the website or touches production data.
+on:
+  push:
+    branches:
+      - codex/android-first-build-20261108
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-build.yml'
+      - 'docs/codex/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-build.yml'
+      - 'docs/codex/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lightvala-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-test-build:
+    name: Flutter analyze, tests, staging debug APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Java 17 for Android Gradle
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install Flutter with Dart 3.13.7
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+      - name: Toolchain details
+        run: flutter --version && java -version
+      - name: Resolve Flutter dependencies
+        working-directory: mobile
+        run: flutter pub get
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze
+      - name: Run Flutter tests
+        working-directory: mobile
+        run: flutter test --reporter expanded
+      - name: Build staging-only debug APK
+        working-directory: mobile
+        run: flutter build apk --debug --dart-define=API_BASE=https://staging.lightvala.com/api/v1
+      - name: APK SHA-256
+        working-directory: mobile
+        run: |
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee build/app/outputs/flutter-apk/SHA256SUMS.txt
+      - name: Upload installable staging APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: lightvala-staging-debug-apk-${{ github.run_number }}
+          path: |
+            mobile/build/app/outputs/flutter-apk/app-debug.apk
+            mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
