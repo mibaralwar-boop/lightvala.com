@@ -26,7 +26,9 @@ jobs:
           --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - name: Ensure release extends previously verified live v0.6.0, never stale main
         shell: bash
         run: |
@@ -81,16 +83,18 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - name: Build deterministic deploy-only ZIP from approved source, no secret or data
         shell: bash
         run: |
           set -euo pipefail
           git merge-base --is-ancestor c3691b2780954830c90da875722e9602a1fc30bb HEAD
           TAG=v0.6.1-hardening-rc1
-          git tag "$TAG" "$GITHUB_SHA"
+          git tag "$TAG" "$(git rev-parse HEAD)"
           bash tools/build_release.sh "$TAG" dist
-          sha256sum -c dist/SHA256SUMS.txt
+          (cd dist && sha256sum -c SHA256SUMS.txt)
       - name: Deploy only to staging using encrypted pre-upgrade backup and verification
         env:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
