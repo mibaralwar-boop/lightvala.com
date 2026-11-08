@@ -81,22 +81,70 @@ final class AdminOverview
             'problems' => $st['problems'] ? count($st['problems']) : 0, 'last_upgrade' => $last, 'runs' => $runs, 'migrations' => $h['migrations'],
             'backups' => array_slice($backups, 0, 10), 'last_scheduled_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'scheduled')) ?: null,
             'last_preupgrade_backup' => current(array_filter($backups, fn($b) => $b['kind'] === 'preupgrade')) ?: null,
-            'backup' => \Lighthouse\Core\BackupService::status()];
+            'backup' => \Lighthouse\Core\BackupService::status(),
+            'auto_upgrade' => [
+                'enabled' => true,
+                'mode' => 'approved_release_cli_cron',
+                'check_on_admin_login' => true,
+                'pending' => count($st['pending']) > 0,
+                'next_action' => $st['problems'] ? 'fix_migration_problem' : ($st['pending'] ? 'await_encrypted_backup_and_cron' : 'none'),
+                'last_status' => $last['status'] ?? null,
+            ]];
+    }
+
+    /** Read-only current operational settings, scoped to this Admin's firm. */
+    public static function settingsCurrent(Ctx $c): array
+    {
+        Perm::requireAdmin($c);
+        $s = \Lighthouse\Core\Util::dejson($c->tenant['settings_json'], []);
+        return ['settings' => array_replace(Setup::DEFAULT_SETTINGS, is_array($s) ? array_intersect_key($s, Setup::DEFAULT_SETTINGS) : [])];
+    }
+
+    /** Operational settings input is allowlisted; secrets/schema/roles cannot be changed through this path. */
+    public static function validatedSettings(array $b): array
+    {
+        $ranges = [
+            'gps_interval_moving_sec' => [10,600], 'gps_interval_still_sec' => [30,1800],
+            'gps_interval_low_battery_sec' => [60,3600], 'gps_batch_max' => [1,100],
+            'gps_stale_after_sec' => [60,3600], 'map_poll_sec' => [15,120],
+            'gps_retention_days' => [1,365], 'geofence_default_m' => [25,2000],
+            'auto_off_grace_min' => [0,360], 'duty_reminder_before_end_min' => [0,180],
+            'suggestion_window_min' => [15,1440], 'photo_max_px' => [640,4096],
+            'video_max_mb' => [1,500], 'video_max_sec' => [5,600], 'late_grace_min' => [0,360],
+        ];
+        $allowed = array_merge(array_keys(Setup::DEFAULT_SETTINGS), ['late_grace_min']);
+        foreach ($b as $k => $v) {
+            if (!is_string($k) || !in_array($k, $allowed, true)) throw \Lighthouse\Core\HttpError::bad('settings_key', 'अनुमति नहीं वाली सेटिंग।', 'Unknown setting');
+            if (isset($ranges[$k])) {
+                if (!is_int($v) || $v < $ranges[$k][0] || $v > $ranges[$k][1]) throw \Lighthouse\Core\HttpError::bad('settings_range', 'सेटिंग की सीमा सही नहीं है।', "Out of range: $k");
+            } elseif (in_array($k, ['day_shift_start','day_shift_end','night_shift_start','night_shift_end'], true)) {
+                if (!is_string($v) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $v)) throw \Lighthouse\Core\HttpError::bad('settings_time', 'समय HH:MM में भरें।', 'Invalid time format');
+            } elseif ($k === 'food_wage_deduction') {
+                if (!is_bool($v)) throw \Lighthouse\Core\HttpError::bad('settings_type', 'गलत हाँ/नहीं मान।', 'Expected boolean');
+            } elseif ($k === 'partial_shift_policy') {
+                if (!in_array($v, ['ADMIN_DECIDES'], true)) throw \Lighthouse\Core\HttpError::bad('settings_policy', 'अभी सिर्फ Admin approval उपलब्ध है।', 'Unsupported partial shift policy');
+            } elseif ($k === 'advance_allocation') {
+                if ($v !== 'OLDEST_FIRST') throw \Lighthouse\Core\HttpError::bad('settings_policy', 'अभी सिर्फ Oldest First उपलब्ध है।', 'Unsupported allocation policy');
+            } else {
+                throw \Lighthouse\Core\HttpError::bad('settings_key', 'इस सेटिंग की वैधता तय नहीं है।', 'Unvalidated setting');
+            }
+        }
+        return $b;
     }
 
     public static function settings(Ctx $c, array $b): array
     {
         Perm::requireAdmin($c);
-        $allowed = array_keys(Setup::DEFAULT_SETTINGS) + [];
-        $allowed[] = 'late_grace_min';
-        $s = \Lighthouse\Core\Util::dejson($c->tenant['settings_json'], []);
-        foreach ($b as $k => $v) {
-            if (!in_array($k, $allowed, true)) continue;
-            if (is_int(Setup::DEFAULT_SETTINGS[$k] ?? 0) && !is_int($v)) continue;
-            $s[$k] = $v;
-        }
-        Db::get()->exec('UPDATE tenants SET settings_json = ? WHERE id = ?', [\Lighthouse\Core\Util::json($s), $c->tid()]);
-        \Lighthouse\Core\Audit::log($c->tid(), $c->uid(), 'settings.update', 'tenant', $c->tid(), array_intersect_key($b, array_flip($allowed)), $c->ip);
+        $input = self::validatedSettings($b);
+        // Re-read latest settings to avoid overwriting another Admin's update.
+        $db = Db::get();
+        $row = $db->one('SELECT settings_json FROM tenants WHERE id = ?', [$c->tid()]);
+        if (!$row) throw \Lighthouse\Core\HttpError::notFound('tenant');
+        $s = \Lighthouse\Core\Util::dejson($row['settings_json'], []);
+        if (!is_array($s)) $s = [];
+        $s = array_replace($s, $input);
+        $db->exec('UPDATE tenants SET settings_json = ? WHERE id = ?', [\Lighthouse\Core\Util::json($s), $c->tid()]);
+        \Lighthouse\Core\Audit::log($c->tid(), $c->uid(), 'settings.update', 'tenant', $c->tid(), $input, $c->ip);
         return ['settings' => $s];
     }
 }

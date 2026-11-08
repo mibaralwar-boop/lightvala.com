@@ -98,6 +98,7 @@ function loginView() {
       if (firm) body.firm = firm;
       const d = await api('/auth/login', { method: 'POST', body });
       S.token = d.token; S.user = d.user; sessionStorage.setItem('lh_token', d.token);
+      if (d.user.role === 'ADMIN' && d.db_upgrade?.pending) setTimeout(() => toast(S.lang === 'hi' ? 'Database अपडेट लंबित है; सुरक्षित Cron Upgrade की स्थिति Admin → Settings में देखें।' : 'Database upgrade is pending; check Admin → Settings for the secure scheduled upgrade.'), 0);
       if (d.user.lang && d.user.lang !== S.lang) await loadLang(d.user.lang);
       location.hash = 'home'; S.route = 'home'; render();
     } catch (e) {
@@ -558,11 +559,94 @@ async function systemCard() {
       kv(t('lastUpgrade'), lu ? h('span', {}, pill(lu.status), ' ', fmtTime(lu.finished_at || lu.started_at)) : '—'),
       kv(t('backupStatus'), d.last_scheduled_backup ? fmtTime(String(d.last_scheduled_backup.created_at).replace('T', ' ').slice(0, 19)) + ' ✓🔒' : t('noScheduledBackupYet'))),
     d.pending.length ? h('div', { class: 'warn', style: 'margin-top:10px' }, t('upgradePendingNote') + ' ' + d.pending.join(', ')) : h('p', { class: 'muted' }, t('upgradeAutoNote')),
+    h('p', { class: 'muted' }, S.lang === 'hi' ? 'हर Admin Login पर Database Version Check होता है। बदलाव सिर्फ़ सुरक्षित Cron/CLI से, Encrypted Backup और Migration Lock के बाद होते हैं; Login Request में कभी Migration नहीं चलती।' : 'Each Admin login checks database version. Only the locked, backup-verified CLI/cron runner may apply migrations.'),
     backupSection(d.backup),
     h('h3', {}, t('upgradeHistory')), d.runs.length ? h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), t('release'), t('status'), t('dbVersion'), t('appliedMigrations'), t('preUpgradeBackup')].map(x => h('th', {}, x)))),
       h('tbody', {}, ...d.runs.map(r => h('tr', {}, h('td', {}, fmtTime(r.started_at)), h('td', {}, r.release || '—'), h('td', {}, pill(r.status), r.problem ? h('div', { class: 'muted' }, t('upgradeFailedSafe')) : null),
         h('td', {}, `${r.from || '—'} → ${r.to || '—'}`), h('td', {}, (r.applied || []).join(', ') || '—'), h('td', {}, r.backup ? r.backup + (r.backup_verified ? ' ✓' : '') : '—')))))) : empty(),
     h('details', { style: 'margin-top:10px' }, h('summary', {}, t('migrationHistory') + ` (${d.migrations.length})`), h('table', {}, h('tbody', {}, ...d.migrations.map(m => h('tr', {}, h('td', {}, m.version), h('td', {}, fmtTime(m.applied_at)), h('td', { class: 'muted' }, String(m.checksum || '').slice(0, 12))))))));
+}
+/** Admin-controlled version thresholds apply per firm; Flutter must enforce during launch/login/resume. */
+async function androidUpdateCard() {
+  let p;
+  try { p = await api('/admin/mobile-updates'); }
+  catch (e) { return h('div', { class: 'card' }, h('h2', {}, 'Android App Updates'), errBox(e)); }
+  const enabled = h('input', { type: 'checkbox', checked: p.enabled });
+  const force = h('input', { type: 'checkbox', checked: p.force_update });
+  const latest = h('input', { type: 'number', min: '1', max: '2147483647', step: '1', value: String(p.latest_build) });
+  const minimum = h('input', { type: 'number', min: '1', max: '2147483647', step: '1', value: String(p.minimum_build) });
+  const url = h('input', { type: 'url', value: p.download_url || '', placeholder: 'https://play.google.com/store/apps/details?id=...' });
+  const hi = h('textarea', { rows: '2' }, p.message_hi || '');
+  const en = h('textarea', { rows: '2' }, p.message_en || '');
+  const result = h('div', { role: 'status', 'aria-live': 'polite' });
+  let saving = false;
+  const save = h('button', { type: 'button', class: 'btn', onclick: async () => {
+    if (saving) return;
+    const a = Number(latest.value), b = Number(minimum.value);
+    if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b) || a < b || b < 1) {
+      result.replaceChildren(errBox(new Error('Latest Build must be >= Minimum Build (positive integers).'))); return;
+    }
+    saving = true; save.disabled = true; result.replaceChildren();
+    try {
+      await api('/admin/mobile-updates', { method: 'POST', body: {
+        enabled: enabled.checked, force_update: force.checked,
+        latest_build: a, minimum_build: b, download_url: url.value.trim(),
+        message_hi: hi.value, message_en: en.value
+      }});
+      result.replaceChildren(h('p', { class: 'pill p-green' }, S.lang === 'hi' ? 'अपडेट पॉलिसी सेव हो गई।' : 'Update policy saved.'));
+    } catch (e) { result.replaceChildren(errBox(e)); }
+    finally { saving = false; save.disabled = false; }
+  } }, t('save'));
+  return h('div', { class: 'card', style: 'grid-column:1/-1' },
+    h('h2', { style: 'margin-top:0' }, 'Android App · Update Control'),
+    h('p', { class: 'muted' }, S.lang === 'hi' ?
+      'यह सेटिंग इस फर्म के लिए है। पुराने Android APK में Force Update लागू करने के लिए Flutter Client को नई Update Policy API से जोड़ना आवश्यक है।' :
+      'Firm-specific policy. Install a compatible Flutter app version before force-update can be enforced.'),
+    h('div', { class: 'grid g2' },
+      field('Enable app update checks', enabled), field('Force older builds to update', force),
+      field('Latest Android Build', latest), field('Minimum Supported Build', minimum),
+      field('Official HTTPS Download / Play Store URL', url),
+      field('Hindi Message', hi), field('English Message', en)), save, result);
+}
+/** Existing operational controls: persisted in the tenant's settings_json (no schema migration). */
+async function operationsSettingsCard() {
+  let d;
+  try { d = await api('/admin/settings'); }
+  catch (e) { return h('div', { class: 'card' }, h('h2', {}, 'Operations Settings'), errBox(e)); }
+  const s = d.settings || {};
+  const rows = [
+    ['day_shift_start','Day shift start','time'], ['day_shift_end','Day shift end','time'],
+    ['night_shift_start','Night shift start','time'], ['night_shift_end','Night shift end','time'],
+    ['gps_interval_moving_sec','GPS moving interval (seconds)','number',10,600],
+    ['gps_interval_still_sec','GPS still interval (seconds)','number',30,1800],
+    ['map_poll_sec','Live map refresh (seconds)','number',15,120],
+    ['gps_retention_days','GPS retention (days)','number',1,365],
+    ['geofence_default_m','Default geofence (metres)','number',25,2000],
+    ['auto_off_grace_min','Duty auto-end grace (minutes)','number',0,360],
+    ['duty_reminder_before_end_min','Duty end reminder (minutes)','number',0,180],
+  ];
+  const fields = rows.map(([name,label,type,min,max]) => [name, h('input', {
+    type, value: String(s[name] ?? ''), ...(min === undefined ? {} : {min: String(min),max: String(max),step:'1'})
+  }), label,type,min,max]);
+  const result = h('div', { role:'status', 'aria-live':'polite' });
+  const save = h('button', {type:'button',class:'btn',onclick:async()=>{
+    const payload={};
+    for(const [name,el,label,type,min,max] of fields){
+      if(type === 'number'){
+        const n = Number(el.value);
+        if(!Number.isInteger(n) || n<min || n>max){ result.replaceChildren(errBox(new Error(label+' is invalid')));return; }
+        payload[name]=n;
+      } else payload[name]=el.value;
+    }
+    save.disabled=true; result.replaceChildren();
+    try { await api('/admin/settings',{method:'POST',body:payload}); result.replaceChildren(h('p',{class:'pill p-green'},t('saved'))); }
+    catch(e){result.replaceChildren(errBox(e));}
+    finally {save.disabled=false;}
+  }},t('save'));
+  return h('div',{class:'card',style:'grid-column:1/-1'},
+    h('h2',{style:'margin-top:0'},S.lang==='hi'?'कार्य संचालन सेटिंग्स':'Operations Settings'),
+    h('p',{class:'muted'},S.lang==='hi'?'ये सेटिंग केवल आपकी फर्म पर लागू होंगी। सभी सीमाएँ सर्वर पर भी जाँची जाती हैं।':'Changes are firm-scoped and validated on the server.'),
+    h('div',{class:'grid g2'},...fields.map(([,el,label])=>field(label,el))),save,result);
 }
 async function settingsView() {
   const ai = await api('/admin/ai');
@@ -576,6 +660,8 @@ async function settingsView() {
       h('button', { class: 'btn', style: 'margin-top:12px', onclick: async () => { msg.replaceChildren(); try { const b = { provider: prov.value, model: model.value || undefined }; if (key.value) b.api_key = key.value; await api('/admin/ai', { method: 'POST', body: b }); key.value = ''; toast(t('saved')); } catch (e) { msg.append(errBox(e)); } } }, t('save')), msg,
       h('p', { class: 'muted' }, S.lang === 'hi' ? 'Key सिर्फ़ सर्वर पर encrypted रहती है, मोबाइल ऐप में कभी नहीं जाती। AI सिर्फ़ सुझाव बनाता है, पैसा/स्टॉक खुद दर्ज नहीं करता।' : 'The key stays encrypted on the server and never reaches the app. AI only creates suggestions.')),
     await systemCard(),
+    await androidUpdateCard(),
+    await operationsSettingsCard(),
     await usersCard(),
     h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, t('securityCheck')), h('p', { class: 'muted' }, t('securityCheckNote')), (() => { const out = h('div'); return h('div', {}, h('button', { class: 'btn', onclick: async () => {
       out.replaceChildren(h('p', { class: 'muted' }, '…'));

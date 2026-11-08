@@ -4,7 +4,7 @@ namespace Lighthouse;
 
 use Lighthouse\Auth\{AuthService, Perm};
 use Lighthouse\Core\{Config, Ctx, Db, HttpError, Idempotency, Request, Response, Router, Util, V};
-use Lighthouse\Modules\{AdminOverview, Attendance, Duty, Expenses, Finance, Food, Masters, Me, Media, Payroll, Platform, Stock, Suggestions, Transport, Workers, Staff};
+use Lighthouse\Modules\{AdminOverview, Attendance, Duty, Expenses, Finance, Food, Masters, Me, Media, Payroll, Platform, Stock, Suggestions, Transport, Workers, Staff, MobileUpdates};
 use Lighthouse\Modules\Voice\{AiGateway, VoiceService};
 
 final class App
@@ -167,9 +167,24 @@ final class App
         }));
         $r->get('/admin/overview', $auth(fn(Ctx $c) => AdminOverview::today($c)));
         $r->get('/admin/audit', $auth(fn(Ctx $c, Request $q) => AdminOverview::audit($c, $q->query)));
+        $r->get('/admin/settings', $auth(fn(Ctx $c) => AdminOverview::settingsCurrent($c)));
         $r->post('/admin/settings', $auth(fn(Ctx $c, Request $q) => AdminOverview::settings($c, $q->body)));
         $r->get('/admin/ai', $auth(fn(Ctx $c) => AiGateway::status($c)));
         $r->get('/admin/system', $auth(fn(Ctx $c) => AdminOverview::system($c)));
+        // Per-tenant Android version policy. Admin can edit only the current firm.
+        $r->get('/admin/mobile-updates', $auth(fn(Ctx $c) => MobileUpdates::admin($c)));
+        $r->post('/admin/mobile-updates', $auth(fn(Ctx $c, Request $q) => MobileUpdates::save($c, $q->body)));
+        $r->get('/mobile/update-policy', $auth(function (Ctx $c, Request $q) {
+            $build = null;
+            if (isset($q->query['build'])) {
+                $raw = (string)$q->query['build'];
+                if (!preg_match('/^[0-9]{1,10}$/D', $raw) || (int)$raw < 1 || (int)$raw > 2147483647) {
+                    throw HttpError::bad('invalid_build', 'ऐप का बिल्ड नंबर सही नहीं है।', 'Invalid app build number');
+                }
+                $build = (int)$raw;
+            }
+            return MobileUpdates::check($c, $build);
+        }));
         $r->post('/admin/ai', $auth(fn(Ctx $c, Request $q) => AiGateway::configure($c, $q->body)));
         // platform control plane
         $r->post('/platform/login', fn(Request $q) => Platform::login($q));

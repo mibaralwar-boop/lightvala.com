@@ -122,13 +122,15 @@ final class Staff
         $db = Db::get();
         $existingPhones = array_flip(array_filter(array_column($db->all('SELECT phone FROM workers WHERE tenant_id = ? AND phone IS NOT NULL', [$c->tid()]), 'phone')));
         $existingNames = array_flip(array_map('mb_strtolower', array_column($db->all('SELECT name_hi FROM workers WHERE tenant_id = ?', [$c->tid()]), 'name_hi')));
-        $seenPhones = []; $out = [];
+        $seenPhones = []; $seenNames = []; $out = [];
         foreach (array_values($rows) as $i => $r) {
             $n = $i + 1; $errors = []; $dup = []; $clean = null;
             try {
                 if (!is_array($r)) throw HttpError::bad('invalid_row', 'गलत पंक्ति', 'Invalid row');
                 $name = trim((string)($r['name_hi'] ?? ''));
                 if ($name === '') $errors[] = 'name_hi'; elseif (mb_strlen($name) > 120) $errors[] = 'name_hi too long';
+                $nameEn = trim((string)($r['name_en'] ?? ''));
+                if (mb_strlen($nameEn) > 120) $errors[] = 'name_en too long';
                 $phone = null;
                 if (trim((string)($r['phone'] ?? '')) !== '') { try { $phone = AuthService::normalizePhone((string)$r['phone']); } catch (HttpError) { $errors[] = 'phone'; } }
                 $pt = strtoupper(trim((string)($r['phone_type'] ?? ''))) ?: ($phone ? 'SMARTPHONE' : 'NONE');
@@ -138,13 +140,21 @@ final class Staff
                 if ($type !== null && !in_array($type, self::STAFF_TYPES, true)) $errors[] = 'staff_type';
                 $rate = null;
                 if (trim((string)($r['rate'] ?? '')) !== '') { $rv = str_replace(',', '', (string)$r['rate']); if (!is_numeric($rv) || (float)$rv <= 0 || (float)$rv > 100000) $errors[] = 'rate'; else $rate = (int)round((float)$rv * 100); }
-                foreach (['rate_from', 'joined_on'] as $dk) if (trim((string)($r[$dk] ?? '')) !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string)$r[$dk]))) $errors[] = $dk . ' (YYYY-MM-DD)';
+                foreach (['rate_from', 'joined_on'] as $dk) {
+                    $dv = trim((string)($r[$dk] ?? ''));
+                    if ($dv !== '' && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dv) || !checkdate((int)substr($dv, 5, 2), (int)substr($dv, 8, 2), (int)substr($dv, 0, 4)))) {
+                        $errors[] = $dk . ' (valid YYYY-MM-DD)';
+                    }
+                }
                 $skills = array_values(array_filter(array_map('trim', preg_split('/[;,]/', (string)($r['skills'] ?? '')) ?: [])));
                 if ($phone && isset($existingPhones[$phone])) $dup[] = 'PHONE_IN_FIRM';
                 if ($phone && isset($seenPhones[$phone])) $dup[] = 'PHONE_REPEATED_IN_FILE_ROW_' . $seenPhones[$phone];
-                if ($name !== '' && isset($existingNames[mb_strtolower($name)])) $dup[] = 'SAME_NAME_IN_FIRM';
+                $nameKey = mb_strtolower($name);
+                if ($name !== '' && isset($existingNames[$nameKey])) $dup[] = 'SAME_NAME_IN_FIRM';
+                if ($name !== '' && isset($seenNames[$nameKey])) $dup[] = 'SAME_NAME_REPEATED_IN_FILE_ROW_' . $seenNames[$nameKey];
                 if ($phone) $seenPhones[$phone] ??= $n;
-                $clean = ['name_hi' => $name, 'name_en' => trim((string)($r['name_en'] ?? '')) ?: null, 'phone' => $phone, 'phone_type' => $pt, 'staff_type' => $type, 'skills' => $skills,
+                if ($name !== '') $seenNames[$nameKey] ??= $n;
+                $clean = ['name_hi' => $name, 'name_en' => $nameEn ?: null, 'phone' => $phone, 'phone_type' => $pt, 'staff_type' => $type, 'skills' => $skills,
                     'rate_paise' => $rate, 'rate_from' => trim((string)($r['rate_from'] ?? '')) ?: null, 'joined_on' => trim((string)($r['joined_on'] ?? '')) ?: null, 'notes' => mb_substr(trim((string)($r['notes'] ?? '')), 0, 500) ?: null];
             } catch (HttpError $e) { $errors[] = $e->errorCode; }
             $out[] = ['row' => $n, 'status' => $errors ? 'ERROR' : ($dup ? 'DUPLICATE' : 'OK'), 'errors' => $errors, 'duplicate' => $dup, 'data' => $clean];

@@ -25,10 +25,20 @@ final class Request
         if (preg_match('/[\x00-\x20\x7f\\\\%]/', $path) || str_contains($path, '//') || preg_match('#(?:^|/)\.{1,2}(?:/|$)#', $path)) {
             throw new HttpError(400, 'bad_path', 'गलत पता भेजा गया।', 'Ambiguous request path');
         }
-        // Works with and without mod_rewrite: /api/v1/x  and  /api/index.php/v1/x  both map to /x
-        $path = preg_replace('#/index\.php(?=/|$)#', '', $path, 1);
+        // Only the actual API front-controller alias may be normalized.
+        // Previously ANY /index.php segment was removed, even inside an unrelated route.
+        // Supported: /api/v1/x and /api/index.php/v1/x; never rewrite /api/v1/x/index.php.
         $basePath = rtrim($basePath, '/');
-        if ($basePath !== '' && ($path === $basePath || str_starts_with($path, $basePath . '/'))) $path = substr($path, strlen($basePath)) ?: '/';
+        if ($basePath !== '') {
+            $apiDir = substr($basePath, 0, strrpos($basePath, '/'));
+            $alias = $apiDir . '/index.php' . substr($basePath, strlen($apiDir));
+            if ($path === $alias || str_starts_with($path, $alias . '/')) {
+                $path = $basePath . substr($path, strlen($alias));
+            }
+            if ($path === $basePath || str_starts_with($path, $basePath . '/')) {
+                $path = substr($path, strlen($basePath)) ?: '/';
+            }
+        }
         $headers = [];
         foreach ($_SERVER as $k => $v) {
             if (str_starts_with($k, 'HTTP_')) $headers[strtolower(str_replace('_', '-', substr($k, 5)))] = $v;

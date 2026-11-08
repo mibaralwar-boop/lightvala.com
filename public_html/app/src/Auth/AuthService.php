@@ -9,6 +9,9 @@ final class AuthService
 {
     public static function normalizePhone(string $p): string
     {
+        // Hindi input keyboards can produce Devanagari digits for the mobile number too.
+        // Transliterate before stripping separators; never silently drop those digits.
+        $p = strtr($p, ['०'=>'0','१'=>'1','२'=>'2','३'=>'3','४'=>'4','५'=>'5','६'=>'6','७'=>'7','८'=>'8','९'=>'9']);
         $d = preg_replace('/\D+/', '', $p);
         if (strlen($d) === 12 && str_starts_with($d, '91')) $d = substr($d, 2);
         if (strlen($d) === 11 && $d[0] === '0') $d = substr($d, 1);
@@ -197,7 +200,18 @@ final class AuthService
         Db::get()->insert('sessions', ['id' => $id, 'tenant_id' => $tenant['id'], 'user_id' => $user['id'], 'device_binding_id' => $bindingId, 'kind' => $kind,
             'token_hash' => Util::sha($token), 'expires_at' => Clock::sql(Clock::now()->modify("+$ttl seconds")), 'revoked_at' => null, 'created_at' => Clock::nowSql(), 'last_used_at' => null]);
         Audit::log($tenant['id'], $user['id'], 'session.open', 'session', $id, ['kind' => $kind]);
-        return ['token' => $token, 'expires_in' => $ttl, 'user' => self::publicUser($user, $tenant)];
+        $response = ['token' => $token, 'expires_in' => $ttl, 'user' => self::publicUser($user, $tenant)];
+        if ($user['role'] === 'ADMIN') {
+            // A fast, read-only version check on every successful Admin login.
+            // Upgrades are exclusively run by the existing locked/backup-verified CLI cron runner;
+            // never apply DDL in an HTTP login or bypass the approved-release workflow.
+            $response['db_upgrade'] = ['check_on_login' => true, 'pending' => \Lighthouse\Core\ReleaseRunner::due(), 'runner' => 'cron'];
+        }
+        if ($kind === 'MOBILE') {
+            $response['mobile_update'] = \Lighthouse\Modules\MobileUpdates::policyFromSettings(
+                Util::dejson($tenant['settings_json'] ?? null, []));
+        }
+        return $response;
     }
 
     public static function publicUser(array $u, array $t): array

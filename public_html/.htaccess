@@ -14,6 +14,9 @@ ServerSignature Off
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # The legacy staging folder is NOT a second public website. Enforce this with
+  # mod_rewrite as well as mod_alias below (host configurations differ).
+  RewriteRule ^staging-lightvala(/|$) - [R=404,L,NC]
   # 2. Private application folder: never served (second layer; app/.htaccess also denies)
   RewriteRule ^app(/|$) - [F,L]
   # 3. Dotfiles / dot-folders anywhere (.git, .env, .user.ini, .htaccess …) except ACME challenges
