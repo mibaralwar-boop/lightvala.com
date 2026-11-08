@@ -30,7 +30,7 @@ ServerSignature Off
 
 # ONE canonical website (v0.7.0): the old staging copy folder is never served as a second app under lightvala.com/.
 # mod_alias (not mod_rewrite) because that folder has its own RewriteEngine, which would override rules from here.
-# Does not touch staging.lightvala.com itself (its URLs do not start with /staging-lightvala); that subdomain is retired
+# Does not touch the separate staging subdomain itself (its URLs do not start with /staging-lightvala); that subdomain is retired
 # separately, only after owner approval (docs/v0.7.0/LIGHTVALA_STAGING_RETIREMENT_PLAN.md).
 <IfModule mod_alias.c>
   RedirectMatch 404 ^/staging-lightvala(/.*)?$
