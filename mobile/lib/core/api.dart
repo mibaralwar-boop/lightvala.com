@@ -43,10 +43,10 @@ class ApiClient {
   /// Called when the server says the session or device binding is no longer valid.
   void Function(ApiError e)? onUnauthorized;
 
-  Map<String, String> _headers({String? idem, bool json = true}) => {
+  Map<String, String> _headers({String? idem, bool json = true, bool authenticated = true}) => {
         'Accept': 'application/json',
         if (json) 'Content-Type': 'application/json',
-        if (session.token != null) 'Authorization': 'Bearer ${session.token}',
+        if (authenticated && session.token != null) 'Authorization': 'Bearer ${session.token}',
         if (session.installId != null) 'X-Device-Id': session.installId!,
         'Idempotency-Key': ?idem,
       };
@@ -58,11 +58,11 @@ class ApiClient {
     return Uri.parse('$baseUrl$path').replace(queryParameters: q);
   }
 
-  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) => _send(() => _c.get(_uri(path, query), headers: _headers()));
+  Future<Map<String, dynamic>> get(String path, {Map<String, String>? query}) => _send(() => _c.get(_uri(path, query), headers: _headers(authenticated: path != '/health')), authenticated: path != '/health');
 
   Future<Map<String, dynamic>> post(String path, Map<String, dynamic> body, {String? idempotencyKey}) {
     final key = idempotencyKey ?? 'm-${randomId(12)}';
-    return _send(() => _c.post(_uri(path), headers: _headers(idem: key), body: jsonEncode(body)));
+    return _send(() => _c.post(_uri(path), headers: _headers(idem: key, authenticated: path != '/auth/login'), body: jsonEncode(body)), authenticated: path != '/auth/login');
   }
 
   /// Multipart photo upload (field "file"); idempotent through client_submission_id.
@@ -76,10 +76,13 @@ class ApiClient {
     });
   }
 
-  Future<Map<String, dynamic>> _send(Future<http.Response> Function() call) async {
+  Future<Map<String, dynamic>> _send(Future<http.Response> Function() call, {bool authenticated = true}) async {
+    final requestToken = authenticated ? session.token : null;
     http.Response r;
     try {
       r = await call().timeout(timeout);
+    } on HandshakeException catch (e) {
+      throw OfflineError(e);
     } on SocketException catch (e) {
       throw OfflineError(e);
     } on TimeoutException catch (e) {
@@ -93,11 +96,11 @@ class ApiClient {
     } catch (_) {
       throw ApiError(r.statusCode, 'bad_response', 'सर्वर से गलत जवाब आया।', 'Unexpected server response');
     }
-    if (body['ok'] == true) return (body['data'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+    if (r.statusCode >= 200 && r.statusCode < 300 && body['ok'] == true) return (body['data'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
     final e = (body['error'] as Map?)?.cast<String, dynamic>() ?? {};
     final err = ApiError(r.statusCode, (e['code'] ?? 'error') as String, (e['message_hi'] ?? 'कुछ गड़बड़ हुई।') as String, (e['message_en'] ?? 'Error') as String,
         Map<String, dynamic>.from(e)..removeWhere((k, _) => k == 'code' || k == 'message_hi' || k == 'message_en'));
-    if (r.statusCode == 401) onUnauthorized?.call(err);
+    if (r.statusCode == 401 && requestToken != null && session.token == requestToken) onUnauthorized?.call(err);
     throw err;
   }
 }

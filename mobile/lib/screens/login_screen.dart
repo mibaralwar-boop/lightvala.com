@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../core/api.dart';
@@ -36,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final d = await sv.api.post('/auth/login', {
         'firm': ?firm,
-        'phone': _phone.text.trim(), 'secret': _pin.text, 'client': 'mobile',
+        'phone': phone, 'secret': _pin.text, 'client': 'mobile',
         'install_id': sv.session.installId, 'device_label': 'Android',
       });
       final user = (d['user'] as Map).cast<String, dynamic>();
@@ -54,13 +57,26 @@ class _LoginScreenState extends State<LoginScreen> {
           _msg = e.code == 'device_change_pending' ? sv.s.t('devicePending') : '${e.message(sv.lang.value)} (कोड: ${e.code})';
         }
       });
-    } on OfflineError {
-      if (mounted) setState(() => _msg = 'सर्वर से संपर्क नहीं हो पाया। इंटरनेट जाँचें और नीचे सर्वर कनेक्शन जाँचें दबाएँ।');
+    } on OfflineError catch (e) {
+      if (mounted) setState(() => _msg = _connectionError(e));
     } catch (_) {
       if (mounted) setState(() => _msg = 'लॉगिन पूरा नहीं हो सका। नीचे सर्वर कनेक्शन जाँचें दबाएँ।');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  String _connectionError(OfflineError e) {
+    if (e.cause is HandshakeException) return 'सुरक्षित HTTPS कनेक्शन नहीं बना (TLS)। फ़ोन की तारीख/समय जाँचें; सुरक्षा बंद न करें।';
+    if (e.cause is TimeoutException) return 'सर्वर ने समय पर जवाब नहीं दिया (timeout)। इंटरनेट जाँचें और फिर कोशिश करें।';
+    return 'सर्वर से संपर्क नहीं हो पाया। इंटरनेट जाँचें और नीचे सर्वर कनेक्शन जाँचें दबाएँ।';
+  }
+
+  @override
+  void dispose() {
+    _phone.dispose();
+    _pin.dispose();
+    super.dispose();
   }
 
   Future<void> _checkServer() async {
@@ -72,8 +88,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _serverMessage = '✓ सर्वर से कनेक्शन सही है। अगर लॉगिन नहीं हो रहा तो PIN, अकाउंट या फ़ोन की मंजूरी जाँचें।');
     } on ApiError catch (e) {
       if (mounted) setState(() => _serverMessage = 'सर्वर से जवाब आया, लेकिन जाँच सफल नहीं हुई (HTTP ${e.status}, ${e.code})।');
-    } on OfflineError {
-      if (mounted) setState(() => _serverMessage = 'सर्वर से कनेक्शन नहीं हो पाया। Wi-Fi / मोबाइल डेटा जाँचें।');
+    } on OfflineError catch (e) {
+      if (mounted) setState(() => _serverMessage = _connectionError(e));
     } catch (_) {
       if (mounted) setState(() => _serverMessage = 'सर्वर जाँच पूरी नहीं हुई। नेटवर्क या ऐप की सेटिंग जाँचें।');
     } finally {
@@ -97,8 +113,8 @@ class _LoginScreenState extends State<LoginScreen> {
         ]),
         const SizedBox(height: 28),
         TextField(controller: _phone, decoration: InputDecoration(labelText: s.t('phone')), keyboardType: TextInputType.phone, key: const Key('phone'),
-            onChanged: (_) { if (_firms.isNotEmpty) setState(() => _firms = const []); }),
-        TextField(controller: _pin, obscureText: !_show, autocorrect: false, enableSuggestions: false, keyboardType: TextInputType.visiblePassword, key: const Key('pin'),
+            readOnly: _busy, onChanged: (_) { if (_firms.isNotEmpty) setState(() => _firms = const []); }),
+        TextField(controller: _pin, readOnly: _busy, onChanged: (_) { if (_firms.isNotEmpty) setState(() => _firms = const []); }, obscureText: !_show, autocorrect: false, enableSuggestions: false, keyboardType: TextInputType.visiblePassword, key: const Key('pin'),
             decoration: InputDecoration(labelText: s.t('pin'), suffixIcon: IconButton(key: const Key('showPin'), tooltip: s.t(_show ? 'hide' : 'show'),
                 icon: Icon(_show ? Icons.visibility_off : Icons.visibility), onPressed: () => setState(() => _show = !_show))),
             onSubmitted: (_) => _login()),

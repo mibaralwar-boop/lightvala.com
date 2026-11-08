@@ -60,6 +60,13 @@ class RoleRouter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sv = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: sv.authChanged,
+      builder: (context, _) => _route(sv),
+    );
+  }
+
+  Widget _route(Services sv) {
     final ss = sv.session;
     if (!ss.loggedIn) return const LoginScreen();
     if (ss.user?['must_change_secret'] == true) return const ChangeSecretScreen();
