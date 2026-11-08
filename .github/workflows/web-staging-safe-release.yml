@@ -3,6 +3,9 @@ on:
   push:
     branches: [codex/hosting-access-check-20261108]
     paths: ['.github/workflows/web-staging-safe-release.yml']
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/web-staging-safe-release.yml']
 permissions:
   contents: read
 concurrency:
@@ -72,7 +75,7 @@ jobs:
           if-no-files-found: warn
   staging-deploy:
     needs: verify
-    if: github.repository == 'mibaralwar-boop/lightvala.com'
+    if: github.repository == 'mibaralwar-boop/lightvala.com' && (github.event_name == 'push' || (github.event_name == 'pull_request' && github.head_ref == 'codex/hosting-access-check-20261108' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 50
