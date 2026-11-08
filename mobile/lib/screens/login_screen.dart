@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../core/api.dart';
 import '../core/app_scope.dart';
 import '../widgets/common.dart';
@@ -38,11 +39,29 @@ class _LoginScreenState extends State<LoginScreen> {
     final sv = AppScope.of(context);
     setState(() { _busy = true; _msg = null; });
     try {
-      final d = await sv.api.post('/auth/login', {
+      final loginBody = <String, dynamic>{
         'firm': ?firm,
         'phone': phone, 'secret': _pin.text, 'client': 'mobile',
         'install_id': sv.session.installId, 'device_label': 'Android',
-      });
+      };
+      Map<String, dynamic> d;
+      try {
+        d = await sv.api.post('/auth/login', loginBody);
+      } on ApiError catch (e) {
+        // The currently deployed web release (rc2) requires "firm". Newer
+        // backends select a firm automatically and never enter this fallback.
+        // Retry ONLY the explicit validation error from our known live host.
+        // Do not retry incorrect secrets, lockouts or device-approval errors.
+        if (firm != null ||
+            sv.api.baseUrl != AppConfig.productionApi ||
+            e.status != 422 || e.code != 'missing_field' ||
+            e.extra['field'] != 'firm') {
+          rethrow;
+        }
+        d = await sv.api.post('/auth/login', {
+          ...loginBody, 'firm': AppConfig.legacyLiveFirm,
+        });
+      }
       final user = (d['user'] as Map).cast<String, dynamic>();
       await sv.session.save(d['token'] as String, user, ((user['firm'] as Map?)?['slug'] as String?) ?? firm ?? '');
       sv.lang.value = (user['lang'] as String?) ?? 'hi';
@@ -58,13 +77,30 @@ class _LoginScreenState extends State<LoginScreen> {
           _msg = e.code == 'device_change_pending' ? sv.s.t('devicePending') : '${e.message(sv.lang.value)} (कोड: ${e.code})';
         }
       });
+      // The form is scrollable; show errors on-screen even when the keyboard
+      // covers the bottom of the form. Never display a PIN or bearer token.
+      if (_msg != null) _showLoginError(_msg!);
     } on OfflineError catch (e) {
-      if (mounted) setState(() => _msg = _connectionError(e));
+      if (mounted) {
+        setState(() => _msg = _connectionError(e));
+        _showLoginError(_msg!);
+      }
     } catch (_) {
-      if (mounted) setState(() => _msg = 'लॉगिन पूरा नहीं हो सका। नीचे सर्वर कनेक्शन जाँचें दबाएँ।');
+      if (mounted) {
+        setState(() => _msg = 'लॉगिन पूरा नहीं हो सका। नीचे सर्वर कनेक्शन जाँचें दबाएँ।');
+        _showLoginError(_msg!);
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _showLoginError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
+    );
   }
 
   String _connectionError(OfflineError e) {
