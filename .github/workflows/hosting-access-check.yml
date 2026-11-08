@@ -1,0 +1,24 @@
+name: Hosting deployment access check
+on:
+  push:
+    branches: [codex/hosting-access-check-20261108]
+permissions:
+  contents: read
+jobs:
+  staging-access:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: staging
+    steps:
+      - name: Check whether the existing release credential is configured
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "${HOSTINGER_API_TOKEN:-}" ]; then
+            echo "HOSTING_DEPLOYMENT_CREDENTIAL=missing"
+            echo "No website, DNS, database or account was changed."
+            exit 1
+          fi
+          echo "HOSTING_DEPLOYMENT_CREDENTIAL=configured"
+          echo "Only credential availability was checked; no website, DNS, database or account was changed."
