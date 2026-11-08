@@ -12,11 +12,9 @@ final class RateLimit
         $db = Db::get();
         $now = Clock::now();
         $db->tx(function (Db $db) use ($bucket, $max, $windowSec, $now) {
+            // Establish the row before locking it; concurrent first hits must also be counted.
+            $db->insertOrSkip('rate_limits', ['bucket' => $bucket, 'hits' => 0, 'window_start' => Clock::sql($now)]);
             $row = $db->one('SELECT hits, window_start FROM rate_limits WHERE bucket = ? FOR UPDATE', [$bucket]);
-            if (!$row) {
-                $db->insertOrSkip('rate_limits', ['bucket' => $bucket, 'hits' => 1, 'window_start' => Clock::sql($now)]);
-                return;
-            }
             $start = Clock::parse($row['window_start']);
             if ($now->getTimestamp() - $start->getTimestamp() >= $windowSec) {
                 $db->exec('UPDATE rate_limits SET hits = 1, window_start = ? WHERE bucket = ?', [Clock::sql($now), $bucket]);
@@ -27,3 +25,4 @@ final class RateLimit
         });
     }
 }
+

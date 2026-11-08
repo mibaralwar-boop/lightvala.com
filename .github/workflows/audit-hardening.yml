@@ -1,0 +1,69 @@
+name: Audit hardening checks
+on:
+  push:
+    branches: [codex/audit-hardening-20261108]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, sodium, curl, mbstring, gd, fileinfo, pcntl
+          coverage: none
+      - name: PHP syntax
+        run: find public_html tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+      - name: Full backend suite on isolated MariaDB databases
+        env:
+          LH_MATRIX_OUT: route-role-runtime.json
+        shell: bash
+        run: php tests/run.php --driver=mysql --host=127.0.0.1 --user=root --pass=root --json=backend-results.json | tee backend-tests.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hardening-backend-evidence
+          path: |
+            backend-results.json
+            backend-tests.txt
+            route-role-runtime.json
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Web behavior checks
+        run: |
+          node --check public_html/app.js
+          node tests/http/usability_unit.js
+      - name: Install browser test tools
+        run: |
+          npm install --prefix /tmp/lightvala-web-qa playwright@1.58.2
+          /tmp/lightvala-web-qa/node_modules/.bin/playwright install --with-deps chromium
+      - name: Browser checks on synthetic records only
+        env:
+          NODE_PATH: /tmp/lightvala-web-qa/node_modules
+        run: |
+          python3 tests/http/usability_fixture.py >/tmp/lightvala-web-fixture.log 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/api/v1/health >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/http/usability_browser.js
