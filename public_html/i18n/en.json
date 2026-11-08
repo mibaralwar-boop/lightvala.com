@@ -453,5 +453,8 @@
  "tryStaffFilters": "Try another name or clear the filters to see active staff.",
  "resetStaffFilters": "Clear filters",
  "loginMissing": "Enter mobile number and password/PIN.",
- "checking": "Checking…"
+ "checking": "Checking…",
+ "finance": "Finance",
+ "masters": "Masters",
+ "auditLog": "Audit log"
 }

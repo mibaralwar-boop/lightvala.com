@@ -138,7 +138,8 @@ const NAV = [
   ['map', '◎', 'map', () => can('map.view')], ['calendar', '▦', 'calendar', () => true], ['staff', '👥', 'staffAndLabour', () => true],
   ['payroll', '₹', 'payroll', () => isAdmin() || can('payroll.view')], ['cashbook', '📒', 'cashbook', () => isAdmin() || can('finance.post')],
   ['stock', '📦', 'stock', () => can('stock.handoff')], ['expenses', '🧾', 'expenses', () => can('expense.submit') || can('finance.post')],
-  ['devices', '📱', 'devices', () => isAdmin()], ['settings', '⚙', 'settings', () => isAdmin()],
+  ['finance', '🏦', 'finance', () => isAdmin() || can('finance.post')], ['masters', '🗂', 'masters', () => isAdmin()],
+  ['devices', '📱', 'devices', () => isAdmin()], ['audit', '🕘', 'auditLog', () => isAdmin()], ['settings', '⚙', 'settings', () => isAdmin()],
 ];
 function shell(content, title, actions) {
   // Phones: the menu is a drawer (☰), never a horizontally scrolling strip. Desktop: fixed sidebar as before.
@@ -432,10 +433,22 @@ async function cashbookView() {
   const a = h('select', {}, ...['CASH', 'BANK', 'UPI', 'CARD'].map(x => h('option', { value: x, selected: x === acct }, x)));
   const f1 = h('input', { type: 'date', value: from }), f2 = h('input', { type: 'date', value: to });
   const go = h('button', { class: 'btn btn-sm', onclick: () => { S.cbAcct = a.value; S.cbFrom = f1.value; S.cbTo = f2.value; render(); } }, t('search'));
-  return shell(h('div', {}, h('div', { class: 'card grid g4' }, field(t('account'), a), field(t('from'), f1), field(t('to'), f2), h('div', { style: 'align-self:end' }, go)),
+  const csv = h('button', { type: 'button', class: 'btn-light btn-sm', onclick: () => downloadCsv(`lightvala_cashbook_${acct}_${from}_${to}.csv`, ['date', 'kind', 'memo', 'in_rupees', 'out_rupees', 'balance_rupees', 'entry_id'],
+    d.rows.map(r => [r.date, r.kind, r.memo || r.party_type || '', (r.in_paise / 100).toFixed(2), (r.out_paise / 100).toFixed(2), (r.balance_paise / 100).toFixed(2), r.entry_id])) }, 'CSV ⬇');
+  const revBox = h('div');
+  // Admin reversal: a compensating entry; the original is never edited or deleted (server: one reversal per entry)
+  const reverseBtn = r => (!isAdmin() || r.kind === 'REVERSAL' || r.kind === 'EARNING') ? '' : h('button', { type: 'button', class: 'btn-light btn-sm', onclick: () => {
+    const reason = h('input', { type: 'text', maxlength: '255', placeholder: LL('कारण (ज़रूरी)', 'Reason (required)') });
+    const key = idem();
+    const [b, box] = confirmButton(LL('उल्टी एंट्री बनाएँ', 'Create reversal'), () => reason.value.trim().length < 3 ? new Error(LL('कारण लिखें।', 'Write a reason.')) : `${r.date} · ${r.kind} · ${inr(r.in_paise || r.out_paise)} ${LL('उलटेंगे', 'will be reversed')}`,
+      async () => { await api('/finance/entries/' + r.entry_id + '/reverse', { method: 'POST', key, body: { reason: reason.value.trim() } }); setTimeout(render, 800); });
+    revBox.replaceChildren(h('div', { class: 'card', style: 'margin-top:10px' }, h('b', {}, LL('एंट्री उलटें', 'Reverse entry')), reason, b, box));
+    revBox.scrollIntoView({ block: 'nearest' });
+  } }, LL('उलटें', 'Reverse'));
+  return shell(h('div', {}, h('div', { class: 'card grid g4' }, field(t('account'), a), field(t('from'), f1), field(t('to'), f2), h('div', { style: 'align-self:end' }, go, ' ', csv)), revBox,
     h('div', { class: 'card', style: 'margin-top:12px;overflow-x:auto' }, h('div', { class: 'row muted' }, `${t('opening')}: ${inr(d.opening_paise)}`, h('span', { class: 'right' }, `${t('closing')}: ${inr(d.closing_paise)}`)),
-      d.rows.length ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('date')), h('th', {}, t('kind')), h('th', {}, ''), h('th', { class: 'num' }, t('in')), h('th', { class: 'num' }, t('out')), h('th', { class: 'num' }, t('balance')))),
-        h('tbody', {}, ...d.rows.map(r => h('tr', {}, h('td', {}, r.date), h('td', {}, r.kind), h('td', { class: 'muted' }, r.memo || r.party_type || ''), h('td', { class: 'num' }, r.in_paise ? inr(r.in_paise) : ''), h('td', { class: 'num' }, r.out_paise ? inr(r.out_paise) : ''), h('td', { class: 'num' }, inr(r.balance_paise)))))) : empty())), t('cashbook'));
+      d.rows.length ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, t('date')), h('th', {}, t('kind')), h('th', {}, ''), h('th', { class: 'num' }, t('in')), h('th', { class: 'num' }, t('out')), h('th', { class: 'num' }, t('balance')), h('th', {}, ''))),
+        h('tbody', {}, ...d.rows.map(r => h('tr', {}, h('td', {}, r.date), h('td', {}, r.kind), h('td', { class: 'muted' }, r.memo || r.party_type || ''), h('td', { class: 'num' }, r.in_paise ? inr(r.in_paise) : ''), h('td', { class: 'num' }, r.out_paise ? inr(r.out_paise) : ''), h('td', { class: 'num' }, inr(r.balance_paise)), h('td', {}, reverseBtn(r)))))) : empty())), t('cashbook'));
 }
 
 async function stockView() {
@@ -1048,7 +1061,159 @@ async function platformView() {
       h('div', {}, h('button', { class: 'btn', style: 'width:100%;margin-top:22px', onclick: create }, t('createFirm')), msg)));
 }
 
-const VIEWS = { staff: staffView, staffNew: staffWizardView, staffProfile: staffProfileView, home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView };
+
+// ---------------------------------------------------------------- v0.7.3 Admin Control Center pages (finance postings, masters, audit)
+const LL = (hi, en) => S.lang === 'hi' ? hi : en;
+/** CSV with formula-injection protection (cells starting with = + - @ are prefixed with '). */
+function downloadCsv(name, header, rows) {
+  const cell = v => { let x = v === null || v === undefined ? '' : String(v); if (/^[=+\-@\t\r]/.test(x)) x = "'" + x; return '"' + x.replace(/"/g, '""') + '"'; };
+  const csv = '﻿' + [header, ...rows].map(r => r.map(cell).join(',')).join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: name });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+}
+/** Two-step confirm (no browser dialogs): first click shows the summary, second click posts. */
+function confirmButton(label, summary, run) {
+  const box = h('div');
+  let armed = false, busy = false;
+  const btn = h('button', { type: 'button', class: 'btn', onclick: async () => {
+    if (busy) return;
+    const sm = summary();
+    if (sm instanceof Error) { box.replaceChildren(errBox(sm)); return; }
+    if (!armed) { armed = true; btn.textContent = LL('पक्का करें ✓', 'Confirm ✓'); box.replaceChildren(h('div', { class: 'warn' }, sm)); return; }
+    busy = true; btn.disabled = true;
+    try { await run(); box.replaceChildren(h('p', { class: 'pill p-green' }, t('saved'))); armed = false; btn.textContent = label; }
+    catch (e) { box.replaceChildren(errBox(e)); }
+    finally { busy = false; btn.disabled = false; }
+  } }, label);
+  return [btn, box, () => { armed = false; btn.textContent = label; box.replaceChildren(); }];
+}
+const MONEY_ACCTS = ['CASH', 'BANK', 'UPI', 'CARD'];
+const EXP_CATS = ['FUEL', 'FOOD', 'TOLL', 'VEHICLE_HIRE', 'RENTAL', 'REPAIR', 'PURCHASE', 'MISC'];
+function paiseFrom(v) { const p = rupeesToPaise(v); return Number.isSafeInteger(p) && p > 0 && p <= 10_000_000_000 ? p : null; }
+
+async function financeView() {
+  const L = await api('/lookups').catch(() => ({ parties: [] }));
+  const parties = L.parties || [];
+  const type = h('select', {}, ...[['client-invoice', LL('ग्राहक बिल (उधार)', 'Client invoice')], ['client-receipt', LL('ग्राहक से पैसा मिला', 'Client receipt')],
+    ['vendor-bill', LL('वेंडर बिल (उधार)', 'Vendor bill')], ['vendor-payment', LL('वेंडर को भुगतान', 'Vendor payment')], ['transfer', LL('खाते से खाते में', 'Transfer')],
+    ...(isAdmin() ? [['opening', LL('शुरुआती बैलेंस', 'Opening balance')]] : [])].map(([v, l]) => h('option', { value: v }, l)));
+  const party = h('select', {}), amount = h('input', { type: 'text', inputmode: 'decimal', placeholder: '₹' });
+  const acct = h('select', {}, ...MONEY_ACCTS.map(x => h('option', { value: x }, x))), to = h('select', {}, ...MONEY_ACCTS.map(x => h('option', { value: x, selected: x === 'BANK' }, x)));
+  const cat = h('select', {}, ...EXP_CATS.map(x => h('option', { value: x }, x)));
+  const date = h('input', { type: 'date', value: todayIst() }), memo = h('input', { type: 'text', maxlength: '255' });
+  const fParty = field(LL('पार्टी', 'Party'), party), fAcct = field(t('account'), acct), fTo = field(LL('किस खाते में', 'To account'), to), fCat = field(LL('खर्च का प्रकार', 'Category'), cat);
+  const refresh = () => {
+    const k = type.value, kind = k.startsWith('client') ? 'CLIENT' : k.startsWith('vendor') ? 'VENDOR' : null;
+    party.replaceChildren(...parties.filter(x => x.kind === kind).map(x => h('option', { value: x.id }, x.name)));
+    fParty.hidden = !kind; fAcct.hidden = !['client-receipt', 'vendor-payment', 'opening', 'transfer'].includes(k); fTo.hidden = k !== 'transfer'; fCat.hidden = k !== 'vendor-bill';
+    fAcct.querySelector('label').textContent = k === 'transfer' ? LL('किस खाते से', 'From account') : t('account');
+    reset();
+  };
+  let key = idem();
+  const body = () => {
+    const k = type.value, p = paiseFrom(amount.value);
+    const b = { amount_paise: p, date: date.value, memo: memo.value.trim() || undefined };
+    if (!fParty.hidden) b.party_id = party.value;
+    if (k === 'client-receipt' || k === 'vendor-payment' || k === 'opening') b.account = acct.value;
+    if (k === 'transfer') { b.from = acct.value; b.to = to.value; }
+    if (k === 'vendor-bill') b.category = cat.value;
+    return b;
+  };
+  const [postBtn, postBox, reset] = confirmButton(LL('दर्ज करें', 'Post'), () => {
+    const b = body();
+    if (!b.amount_paise) return new Error(LL('सही राशि भरें (₹)।', 'Enter a valid amount (₹).'));
+    if (!fParty.hidden && !b.party_id) return new Error(LL('पहले Masters में पार्टी जोड़ें।', 'Add the party in Masters first.'));
+    if (b.from && b.from === b.to) return new Error(LL('दोनों खाते अलग चुनें।', 'Choose two different accounts.'));
+    return `${type.selectedOptions[0].textContent} · ${inr(b.amount_paise)} · ${b.date}${b.party_id ? ' · ' + party.selectedOptions[0].textContent : ''}${b.account ? ' · ' + b.account : ''}${b.from ? ` · ${b.from} → ${b.to}` : ''}`;
+  }, async () => { await api('/finance/' + type.value, { method: 'POST', key, body: body() }); key = idem(); amount.value = ''; memo.value = ''; });
+  [type, party, amount, acct, to, cat, date, memo].forEach(el => el.addEventListener('input', reset));
+  type.addEventListener('change', refresh); refresh();
+  const postCard = h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, LL('लेन-देन दर्ज करें', 'Record a transaction')),
+    h('p', { class: 'muted' }, LL('हर एंट्री डबल-एंट्री जर्नल में जाती है; गलती हो तो Admin “उलटें” से उल्टी एंट्री बनाते हैं — असली एंट्री कभी मिटती नहीं।', 'Every entry goes to the double-entry journal; mistakes are reversed by the Admin with a reversal entry — never deleted.')),
+    h('div', { class: 'grid g4' }, field(t('kind'), type), fParty, field(LL('राशि ₹', 'Amount ₹'), amount), fAcct, fTo, fCat, field(t('date'), date), field(LL('नोट', 'Memo'), memo)), postBtn, postBox);
+  // party ledger
+  const lp = h('select', {}, h('option', { value: '' }, '—'), ...parties.map(x => h('option', { value: x.kind + ':' + x.id }, `${x.name} (${x.kind === 'CLIENT' ? LL('ग्राहक', 'client') : LL('वेंडर', 'vendor')})`)));
+  const lOut = h('div');
+  lp.addEventListener('change', async () => {
+    if (!lp.value) { lOut.replaceChildren(); return; }
+    const [k, id] = lp.value.split(':');
+    try {
+      const d = await api(`/finance/party/${k}/${id}`);
+      const bal = k === 'CLIENT' ? d.balance_paise : -d.balance_paise;
+      lOut.replaceChildren(h('p', {}, h('b', {}, (k === 'CLIENT' ? LL('ग्राहक से बाकी', 'Receivable') : LL('वेंडर को देना बाकी', 'Payable')) + ': ' + inr(bal))),
+        d.entries.length ? h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), t('kind'), LL('खाता', 'Account'), t('in'), t('out')].map(x => h('th', {}, x)))),
+          h('tbody', {}, ...d.entries.map(e => h('tr', {}, h('td', {}, e.occurred_on), h('td', {}, e.kind), h('td', {}, e.account), h('td', { class: 'num' }, +e.debit_paise ? inr(+e.debit_paise) : ''), h('td', { class: 'num' }, +e.credit_paise ? inr(+e.credit_paise) : '')))))) : empty());
+    } catch (e) { lOut.replaceChildren(errBox(e)); }
+  });
+  const ledgerCard = h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', { style: 'margin-top:0' }, LL('पार्टी खाता (लेजर)', 'Party ledger')), lp, lOut);
+  // month P&L + trial balance (Admin)
+  let reports = null;
+  if (isAdmin()) {
+    const month = h('input', { type: 'month', value: todayIst().slice(0, 7) }), pOut = h('div');
+    const showPnl = async () => { try { const d = await api('/finance/pnl?month=' + month.value); pOut.replaceChildren(h('p', {}, `${LL('आमदनी', 'Income')}: ${inr(d.income_paise)} · ${LL('खर्च', 'Expenses')}: ${inr(Object.values(d.expenses_paise).reduce((a, b) => a + b, 0))} · `, h('b', {}, `${LL('मुनाफ़ा', 'Profit')}: ${inr(d.profit_paise)}`)),
+      h('div', { class: 'muted' }, Object.entries(d.expenses_paise).map(([k, v]) => `${k} ${inr(v)}`).join(' · '))); } catch (e) { pOut.replaceChildren(errBox(e)); } };
+    month.addEventListener('change', showPnl); setTimeout(showPnl, 0);
+    const tb = await api('/finance/trial-balance').catch(e => ({ error: e }));
+    reports = h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', { style: 'margin-top:0' }, LL('महीने का नफ़ा-नुकसान', 'Monthly P&L')), month, pOut,
+      h('h3', {}, LL('ट्रायल बैलेंस', 'Trial balance')), tb.error ? errBox(tb.error) : h('p', {}, `Dr ${inr(tb.total_dr)} · Cr ${inr(tb.total_cr)} · `, h('span', { class: 'pill ' + (tb.balanced ? 'p-green' : 'p-orange') }, tb.balanced ? LL('बराबर ✓', 'Balanced ✓') : LL('बराबर नहीं!', 'NOT balanced!'))));
+  }
+  return shell(h('div', {}, postCard, ledgerCard, reports), t('finance'));
+}
+
+async function mastersView() {
+  const L = await api('/lookups');
+  const inp = (attrs = {}) => h('input', { type: 'text', ...attrs });
+  const form = (title, fields, path, mk, list) => {
+    let key = idem(); const msg = h('div'); let busy = false;
+    const btn = h('button', { type: 'button', class: 'btn btn-sm', onclick: async () => {
+      if (busy) return; const b = mk(); if (b instanceof Error) { msg.replaceChildren(errBox(b)); return; }
+      busy = true; btn.disabled = true; msg.replaceChildren();
+      try { await api(path, { method: 'POST', key, body: b }); key = idem(); toast(t('saved')); render(); } catch (e) { msg.replaceChildren(errBox(e)); } finally { busy = false; btn.disabled = false; }
+    } }, LL('जोड़ें', 'Add'));
+    return h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, title), h('div', { class: 'grid g2' }, ...fields), btn, msg,
+      h('div', { class: 'muted', style: 'margin-top:8px' }, list.length ? list.slice(0, 50).join(' · ') : t('noItems')));
+  };
+  const req = (v, name) => v.trim() ? v.trim() : new Error(LL(`${name} भरें।`, `${name} is required.`));
+  const vHi = inp({ maxlength: '160' }), vEn = inp({ maxlength: '160' }), vLat = inp({ inputmode: 'decimal' }), vLng = inp({ inputmode: 'decimal' }), vRad = h('input', { type: 'number', min: '30', max: '5000', value: '150' });
+  const pKind = h('select', {}, h('option', { value: 'CLIENT' }, LL('ग्राहक', 'Client')), h('option', { value: 'VENDOR' }, LL('वेंडर', 'Vendor'))), pName = inp({ maxlength: '160' }), pPhone = inp({ inputmode: 'tel', maxlength: '20' });
+  const iSku = inp({ maxlength: '40' }), iHi = inp({ maxlength: '120' }), iEn = inp({ maxlength: '120' }), iUnit = inp({ maxlength: '12', value: 'pcs' });
+  const iCat = h('select', {}, ...['PAR', 'MOVING_HEAD', 'LED', 'TRUSS', 'RIGGING', 'CABLE', 'POWER', 'CONTROLLER', 'DMX', 'JHALAR', 'DECOR', 'ACCESSORY'].map(x => h('option', { value: x }, x)));
+  const hReg = inp({ maxlength: '20', placeholder: 'RJ02AB1234' }), hLabel = inp({ maxlength: '80' });
+  const num = (v, lo, hi) => { if (!v.trim()) return undefined; const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : NaN; };
+  return shell(h('div', { class: 'grid g2' },
+    form(LL('जगह / वेन्यू', 'Venue'), [field(LL('नाम (हिंदी)', 'Name (Hindi)'), vHi), field(LL('नाम (English)', 'Name (English)'), vEn), field(LL('अक्षांश (lat)', 'Latitude'), vLat), field(LL('देशांतर (lng)', 'Longitude'), vLng), field(LL('दायरा (मीटर)', 'Radius (m)'), vRad)], '/venues', () => {
+      const a = req(vHi.value, LL('हिंदी नाम', 'Hindi name')); if (a instanceof Error) return a; const lat = num(vLat.value, -90, 90), lng = num(vLng.value, -180, 180);
+      if (Number.isNaN(lat) || Number.isNaN(lng) || (lat === undefined) !== (lng === undefined)) return new Error(LL('lat/lng दोनों सही भरें या दोनों खाली छोड़ें।', 'Enter both lat/lng correctly, or neither.'));
+      return { name_hi: a, name_en: vEn.value.trim() || a, lat, lng, radius_m: parseInt(vRad.value, 10) || undefined };
+    }, (L.venues || []).map(v => v.name_hi)),
+    form(LL('ग्राहक / वेंडर', 'Client / vendor'), [field(t('kind'), pKind), field(LL('नाम', 'Name'), pName), field(t('phone'), pPhone)], '/parties', () => {
+      const n = req(pName.value, LL('नाम', 'Name')); return n instanceof Error ? n : { kind: pKind.value, name: n, phone: pPhone.value.trim() || undefined };
+    }, (L.parties || []).map(p => `${p.name} (${p.kind === 'CLIENT' ? LL('ग्राहक', 'client') : LL('वेंडर', 'vendor')})`)),
+    form(LL('सामान (आइटम)', 'Item'), [field('SKU', iSku), field(LL('नाम (हिंदी)', 'Name (Hindi)'), iHi), field(LL('नाम (English)', 'Name (English)'), iEn), field(LL('प्रकार', 'Category'), iCat), field(LL('इकाई', 'Unit'), iUnit)], '/items', () => {
+      const sku = req(iSku.value, 'SKU'); if (sku instanceof Error) return sku; const hi = req(iHi.value, LL('हिंदी नाम', 'Hindi name')); if (hi instanceof Error) return hi;
+      return { sku, name_hi: hi, name_en: iEn.value.trim() || hi, category: iCat.value, unit: iUnit.value.trim() || undefined };
+    }, (L.items || []).map(i => `${i.name_hi} (${i.sku})`)),
+    form(LL('गाड़ी', 'Vehicle'), [field(LL('गाड़ी नंबर', 'Registration no.'), hReg), field(LL('नाम/मॉडल', 'Label'), hLabel)], '/vehicles', () => {
+      const r = req(hReg.value, LL('गाड़ी नंबर', 'Registration no.')); return r instanceof Error ? r : { reg_no: r.toUpperCase().replace(/\s+/g, ''), label: hLabel.value.trim() || undefined };
+    }, (L.vehicles || []).map(v => v.reg_no + (v.label ? ' · ' + v.label : '')))), t('masters'));
+}
+
+async function auditView() {
+  const d = await api('/admin/audit');
+  const q = h('input', { type: 'search', placeholder: LL('खोजें (जैसे secret, finance, device)', 'Filter (e.g. secret, finance, device)') });
+  const body = h('tbody');
+  const draw = () => {
+    const f = q.value.trim().toLowerCase();
+    const rows = d.audit.filter(r => !f || (r.action + ' ' + r.entity_type).toLowerCase().includes(f));
+    body.replaceChildren(...rows.map(r => h('tr', {}, h('td', {}, fmtTime(r.created_at)), h('td', {}, r.action), h('td', { class: 'muted' }, r.entity_type || ''), h('td', { class: 'muted', style: 'max-width:340px;overflow-wrap:anywhere' }, (r.detail_json || '').slice(0, 220)))));
+  };
+  q.addEventListener('input', draw); draw();
+  const csv = h('button', { type: 'button', class: 'btn-light btn-sm', onclick: () => downloadCsv('lightvala_audit.csv', ['time_utc', 'action', 'entity', 'entity_id', 'detail'], d.audit.map(r => [r.created_at, r.action, r.entity_type, r.entity_id, r.detail_json])) }, 'CSV ⬇');
+  return shell(h('div', { class: 'card', style: 'overflow-x:auto' }, h('div', { class: 'row' }, q, h('span', { class: 'right' }, csv)), h('p', { class: 'muted' }, LL('सिर्फ़ इसी फर्म के आख़िरी 300 बदलाव। PIN/पासवर्ड कभी दर्ज नहीं होते।', 'Last 300 changes of this firm only. PINs/passwords are never recorded.')),
+    h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), LL('काम', 'Action'), LL('किस पर', 'Entity'), LL('विवरण', 'Detail')].map(x => h('th', {}, x)))), body)), t('auditLog'));
+}
+
+const VIEWS = { staff: staffView, staffNew: staffWizardView, staffProfile: staffProfileView, home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView, finance: financeView, masters: mastersView, audit: auditView };
 async function render() {
   clearTimers();
   const app = document.getElementById('app');
