@@ -2,6 +2,8 @@ name: Hosting deployment access check
 on:
   push:
     branches: [codex/hosting-access-check-20261108]
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
