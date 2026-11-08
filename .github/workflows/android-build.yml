@@ -74,13 +74,13 @@ jobs:
       # Live production API is used only for user-approved INTERNAL testing.
       # Never auto-run this build on PRs or merge to production; no live login during CI.
       - name: Build isolated live-API internal debug APK
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
         working-directory: mobile
         env:
           ORG_GRADLE_PROJECT_lightvalaInternal: "true"
         run: flutter build apk --debug --dart-define=API_BASE=https://lightvala.com/api/v1
       - name: Verify internal package ID and SHA-256
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
         working-directory: mobile
         run: |
           apk=build/app/outputs/flutter-apk/app-debug.apk
@@ -90,7 +90,7 @@ jobs:
           "$aapt_bin" dump badging "$apk" | grep -F "package: name='com.lightvala.lighthouse.internal'"
           sha256sum "$apk" | tee build/app/outputs/flutter-apk/SHA256SUMS.txt
       - name: Upload live-API internal-test APK (NOT signed production release)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
         uses: actions/upload-artifact@v4
         with:
           name: lightvala-LIVE-internal-debug-apk-${{ github.run_number }}
