@@ -61,17 +61,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ inputs.tag }}" }
-      - uses: actions/download-artifact@v4
-        with: { name: "release-${{ inputs.tag }}", path: dist }
+      - name: Build + validate the allowlisted code-only package (same tool as the File Manager ZIP)
+        run: |
+          python3 -I tools/build_safe_hostinger_zip.py --version "${{ inputs.tag }}" --out pkg
+          python3 -I tools/validate_release_zip.py "pkg/LIGHTVALA_PRODUCTION_DEPLOY_ONLY_${{ inputs.tag }}.zip" --manifest pkg/RELEASE_MANIFEST.json
+          cat pkg/LIGHTVALA_DEPLOY_SHA256SUMS.txt
       - name: Deploy (backup → migrations → health → activation → report)
         env:
           HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
         run: |
-          ZIP="dist/lightvala_lighthouse_deploy_${{ inputs.tag }}.zip"
-          SHA=$(grep "lightvala_lighthouse_deploy_${{ inputs.tag }}.zip" dist/SHA256SUMS.txt | cut -d' ' -f1)
-          if [ "${{ inputs.target }}" = "production" ]; then PREFIX=""; BASE=https://lightvala.com; else PREFIX=staging-lightvala; BASE=https://staging.lightvala.com; fi
+          ZIP="pkg/LIGHTVALA_PRODUCTION_DEPLOY_ONLY_${{ inputs.tag }}.zip"
+          SHA=$(sha256sum "$ZIP" | cut -d' ' -f1)
           python3 -I tools/deploy_release.py --zip "$ZIP" --sha256 "$SHA" --username u245900320 --domain lightvala.com \
-            --prefix "$PREFIX" --base "$BASE" --approve --report deploy_report.json
+            --prefix "" --base https://lightvala.com --approve --report deploy_report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "deploy-report-${{ inputs.target }}-${{ inputs.tag }}", path: deploy_report.json }
