@@ -47,6 +47,39 @@ jobs:
           cache: true
       - name: Toolchain details
         run: flutter --version && java -version
+      - name: Cache Gradle wrapper and dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper
+            ~/.gradle/caches
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/android/gradle/wrapper/gradle-wrapper.properties', 'mobile/android/**/*.gradle.kts') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: Gradle distribution with verified fallback mirrors (CI only)
+        # GitHub release downloads (where services.gradle.org redirects) can return 504 for long periods. Try the official
+        # URL first, then public mirrors; accept a file ONLY if its SHA-256 equals Gradle's published checksum.
+        working-directory: mobile/android
+        shell: bash
+        run: |
+          set -euo pipefail
+          url=$(grep '^distributionUrl=' gradle/wrapper/gradle-wrapper.properties | cut -d= -f2- | sed 's#\\:#:#g')
+          name=$(basename "$url"); ver=${name#gradle-}; ver=${ver%-*.zip}
+          sum=""
+          for s in "$url.sha256" "https://downloads.gradle.org/distributions/$name.sha256"; do
+            sum=$(curl -fsSL --retry 3 --max-time 60 "$s" 2>/dev/null | tr -d '[:space:]') && [ ${#sum} -eq 64 ] && break || sum=""
+          done
+          if [ -z "$sum" ]; then echo "official checksum unavailable: leave the wrapper unchanged"; exit 0; fi
+          echo "official sha256 $sum"
+          for m in "$url" "https://downloads.gradle.org/distributions/$name" "https://mirrors.cloud.tencent.com/gradle/$name" "https://mirrors.aliyun.com/gradle/distributions/v$ver/$name"; do
+            if curl -fsSL --retry 2 --max-time 600 -o /tmp/$name "$m" && echo "$sum  /tmp/$name" | sha256sum -c -; then
+              echo "verified $name from $m"
+              sed -i "s#^distributionUrl=.*#distributionUrl=file\\:///tmp/$name#" gradle/wrapper/gradle-wrapper.properties
+              grep -q '^distributionSha256Sum=' gradle/wrapper/gradle-wrapper.properties || echo "distributionSha256Sum=$sum" >> gradle/wrapper/gradle-wrapper.properties
+              exit 0
+            fi
+            echo "not usable: $m"
+          done
+          echo "no verified mirror; the build step will try the original URL"
       - name: Resolve Flutter dependencies
         working-directory: mobile
         run: flutter pub get
