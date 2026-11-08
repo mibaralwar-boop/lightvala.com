@@ -1,20 +1,19 @@
-name: Lightvala Android - staging and live internal APKs
+name: Lightvala Android - analyze, test, live internal APK
 
-# Android-only CI. This NEVER deploys the website or touches production data.
+# Android-only CI. NEVER deploys the website, never logs in to production, never touches production data.
+# Single-domain policy (v0.7.0): the only API compiled into any APK is https://lightvala.com/api/v1 (no staging build).
 on:
   push:
     branches:
-      - codex/android-first-build-20261108
+      - 'claude/single-domain-v0.7.0'
     paths:
       - 'mobile/**'
       - '.github/workflows/android-build.yml'
-      - 'docs/codex/**'
   pull_request:
     branches: [main]
     paths:
       - 'mobile/**'
       - '.github/workflows/android-build.yml'
-      - 'docs/codex/**'
   workflow_dispatch:
 
 permissions:
@@ -26,9 +25,12 @@ concurrency:
 
 jobs:
   analyze-test-build:
-    name: Flutter analyze, tests, staging debug APK
+    name: Flutter analyze, tests, live-API internal debug APK
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    env:
+      LIVE_API: https://lightvala.com/api/v1
+      INTERNAL_PACKAGE: com.lightvala.lighthouse.v070test
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -50,69 +52,48 @@ jobs:
         run: flutter pub get
       - name: Analyze
         working-directory: mobile
-        run: flutter analyze
+        run: flutter analyze 2>&1 | tee flutter-analyze.txt
       - name: Run Flutter tests
         working-directory: mobile
-        run: flutter test --reporter expanded
-      - name: Build staging-only debug APK
-        working-directory: mobile
-        run: flutter build apk --debug --dart-define=API_BASE=https://staging.lightvala.com/api/v1
-      - name: Verify staging compiled API and record source
-        working-directory: mobile
         run: |
-          apk=build/app/outputs/flutter-apk/app-debug.apk
-          unzip -p "$apk" assets/flutter_assets/kernel_blob.bin > /tmp/lightvala-staging-kernel.bin
-          grep -aqF 'https://staging.lightvala.com/api/v1' /tmp/lightvala-staging-kernel.bin
-          printf 'source=%s\napi=https://staging.lightvala.com/api/v1\nkind=internal-debug-staging\n' "$GITHUB_SHA" > build/app/outputs/flutter-apk/BUILD_INFO.txt
-      - name: APK SHA-256
-        working-directory: mobile
-        run: |
-          sha256sum build/app/outputs/flutter-apk/app-debug.apk | tee build/app/outputs/flutter-apk/SHA256SUMS.txt
-      - name: Upload installable staging APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: lightvala-staging-debug-apk-${{ github.run_number }}
-          path: |
-            mobile/build/app/outputs/flutter-apk/app-debug.apk
-            mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
-            mobile/build/app/outputs/flutter-apk/BUILD_INFO.txt
-          if-no-files-found: error
-          retention-days: 14
-
-      # Live production API is used only for user-approved INTERNAL testing.
-      # Never auto-run this build on PRs or merge to production; no live login during CI.
-      - name: Build isolated live-API internal debug APK
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
+          set -o pipefail
+          flutter test --reporter expanded 2>&1 | tee flutter-test.txt
+      - name: Build live-API internal debug APK (NOT a signed production release)
         working-directory: mobile
         env:
           ORG_GRADLE_PROJECT_lightvalaInternal: "true"
-        run: flutter build apk --debug --dart-define=API_BASE=https://lightvala.com/api/v1
-      - name: Verify internal package ID and SHA-256
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
+        run: flutter build apk --debug --dart-define=API_BASE=${LIVE_API}
+      - name: Verify package ID, compiled API host, manifest, signature and SHA-256
         working-directory: mobile
         run: |
+          set -euo pipefail
           apk=build/app/outputs/flutter-apk/app-debug.apk
+          out=build/app/outputs/flutter-apk
           test -s "$apk"
           aapt_bin="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT}}/build-tools" -type f -name aapt | sort -V | tail -1)"
-          test -x "$aapt_bin"
-          "$aapt_bin" dump badging "$apk" | grep -F "package: name='com.lightvala.lighthouse.internalfix'"
+          "$aapt_bin" dump badging "$apk" | tee "$out/BADGING.txt" | grep -F "package: name='${INTERNAL_PACKAGE}'"
+          "$aapt_bin" dump permissions "$apk" | tee "$out/PERMISSIONS.txt"
+          if grep -q 'ACCESS_BACKGROUND_LOCATION' "$out/PERMISSIONS.txt"; then echo 'background location must not be requested'; exit 1; fi
           unzip -p "$apk" assets/flutter_assets/kernel_blob.bin > /tmp/lightvala-live-kernel.bin
-          grep -aqF 'https://lightvala.com/api/v1' /tmp/lightvala-live-kernel.bin
-          if grep -aqF 'https://staging.lightvala.com/api/v1' /tmp/lightvala-live-kernel.bin; then
-            echo 'Refusing ambiguous live build: staging API found'; exit 1
-          fi
+          grep -aqF "${LIVE_API}" /tmp/lightvala-live-kernel.bin
+          if grep -aqF 'staging.lightvala.com' /tmp/lightvala-live-kernel.bin; then echo 'Refusing build: a staging host is compiled in'; exit 1; fi
           apksigner_bin="$(dirname "$aapt_bin")/apksigner"
-          "$apksigner_bin" verify --print-certs "$apk"
-          printf 'source=%s\napi=https://lightvala.com/api/v1\npackage=com.lightvala.lighthouse.internalfix\nkind=internal-debug-not-production-release\n' "$GITHUB_SHA" > build/app/outputs/flutter-apk/BUILD_INFO.txt
-          sha256sum "$apk" | tee build/app/outputs/flutter-apk/SHA256SUMS.txt
-      - name: Upload live-API internal-test APK (NOT signed production release)
-        if: (github.event_name == 'push' && github.ref == 'refs/heads/codex/android-first-build-20261108') || (github.event_name == 'pull_request' && github.head_ref == 'codex/android-first-build-20261108' && github.event.pull_request.head.repo.full_name == github.repository)
+          "$apksigner_bin" verify --print-certs "$apk" | tee "$out/SIGNATURE.txt"
+          printf 'source=%s\napi=%s\npackage=%s\nkind=internal-debug-NOT-FOR-PRODUCTION\nflutter=3.47.9\nrun=%s\n' "$GITHUB_SHA" "$LIVE_API" "$INTERNAL_PACKAGE" "$GITHUB_RUN_NUMBER" > "$out/BUILD_INFO.txt"
+          cp flutter-analyze.txt flutter-test.txt "$out/"
+          (cd "$out" && sha256sum app-debug.apk | tee SHA256SUMS.txt)
+      - name: Upload live-API internal-test APK and evidence
         uses: actions/upload-artifact@v4
         with:
-          name: lightvala-LIVE-loginfix-debug-apk-${{ github.run_number }}
+          name: lightvala-v070-LIVE-internal-debug-apk-${{ github.run_number }}
           path: |
             mobile/build/app/outputs/flutter-apk/app-debug.apk
             mobile/build/app/outputs/flutter-apk/SHA256SUMS.txt
             mobile/build/app/outputs/flutter-apk/BUILD_INFO.txt
+            mobile/build/app/outputs/flutter-apk/BADGING.txt
+            mobile/build/app/outputs/flutter-apk/PERMISSIONS.txt
+            mobile/build/app/outputs/flutter-apk/SIGNATURE.txt
+            mobile/build/app/outputs/flutter-apk/flutter-analyze.txt
+            mobile/build/app/outputs/flutter-apk/flutter-test.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
