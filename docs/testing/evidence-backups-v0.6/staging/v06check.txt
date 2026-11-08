@@ -1,0 +1,91 @@
+tus": {
+        "categories": {
+            "scheduled": {
+                "count": 2,
+                "legacy": 2,
+                "keep": 14,
+                "newest": "2026-11-07T21:47:02+00:00",
+                "newest_name": "20261107_214702_649e26f3d73122bf"
+            },
+            "manual": {
+                "count": 1,
+                "legacy": 0,
+                "keep": 5,
+                "newest": "2026-11-08T02:48:02+00:00",
+                "newest_name": "20261108_024802_manual_2642c4341d88991f"
+            },
+            "preupgrade": {
+                "count": 4,
+                "legacy": 3,
+                "keep": 5,
+                "newest": "2026-11-08T02:40:02+00:00",
+                "newest_name": "20261108_024002_preupgrade_91cf9a7e8289f0b6"
+            }
+        },
+        "total_size_bytes": 431951,
+        "last_run": {
+            "category": "manual",
+            "backup_name": "20261108_024802_manual_2642c4341d88991f",
+            "status": "OK",
+            "rows_count": 1781,
+            "offsite_status": null,
+            "started_at": "2026-11-08 02:48:02"
+        },
+        "last_failure": null,
+        "last_restore_test": {
+            "backup_name": "20261108_024802_manual_2642c4341d88991f",
+            "status": "PASSED",
+            "tables_count": 57,
+            "rows_count": 1776,
+            "duration_ms": 1092,
+            "tested_at": "2026-11-08 02:48:03"
+        },
+        "last_restore_pass": {
+            "backup_name": "20261108_024802_manual_2642c4341d88991f",
+            "tested_at": "2026-11-08 02:48:03"
+        },
+        "restore_test_configured": true,
+        "offsite": {
+            "configured": false,
+            "categories": [],
+            "last": null
+        },
+        "protected": [
+            "20261108_024802_manual_2642c4341d88991f"
+        ]
+    },
+    "release_runs": [
+        {
+            "release_version": "v0.6.0",
+            "status": "NOOP",
+            "from_version": "005_backup_tracking",
+            "to_version": "005_backup_tracking",
+            "backup_name": null,
+            "backup_verified": 0,
+            "trigger_source": "deploy",
+            "started_at": "2026-11-08 02:43:02"
+        },
+        {
+            "release_version": "v0.6.0",
+            "status": "SUCCEEDED",
+            "from_version": "004_release_runs",
+            "to_version": "005_backup_tracking",
+            "backup_name": "20261108_024002_preupgrade_91cf9a7e8289f0b6",
+            "backup_verified": 1,
+            "trigger_source": "cron",
+            "started_at": "2026-11-08 02:40:02"
+        },
+        {
+            "release_version": "v0.5.1",
+            "status": "NOOP",
+            "from_version": "004_release_runs",
+            "to_version": "004_release_runs",
+            "backup_name": null,
+            "backup_verified": 0,
+            "trigger_source": "deploy",
+            "started_at": "2026-11-08 01:51:01"
+        }
+    ],
+    "restore_db_is_separate": true
+}
+RESULT: OK
