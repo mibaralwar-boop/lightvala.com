@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - 'claude/single-domain-v0.7.0'
+      - 'claude/admin-control-v0.7.3'
     paths:
       - 'mobile/**'
       - '.github/workflows/android-build.yml'
@@ -30,7 +31,7 @@ jobs:
     timeout-minutes: 50
     env:
       LIVE_API: https://lightvala.com/api/v1
-      INTERNAL_PACKAGE: com.lightvala.lighthouse.v070test
+      INTERNAL_PACKAGE: com.lightvala.lighthouse.v070test  # same test package as v0.7.0: v0.7.3 (build 73) is an in-place update path
     steps:
       - name: Check out source
         uses: actions/checkout@v4
