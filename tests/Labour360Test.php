@@ -333,4 +333,28 @@ final class Labour360Test extends TestCase
         }
         $this->ok('GET', '/labour/overview', [], $f['admin']);
     }
+
+    /** LAB-014 + LAB-011: a one-day worker who earned without a phone later gets a login — same worker id, same ledger;
+     *  a driver may record only workers he dropped and can never approve. */
+    public function testOneDayWorkerLinkedLaterKeepsLedgerAndDriverAssistIsScoped(): void
+    {
+        $f = $this->firm(); $s = $this->site($f);
+        $q = $this->ok('POST', '/workers/quick-one-day', ['name_hi' => 'एक दिन', 'phone_type' => 'NONE', 'rate_paise' => 60000, 'rate_from' => '2026-01-01', 'event_site_id' => $s['site_id'], 'business_date' => '2026-11-10'], $f['admin']);
+        $w = $q['worker']['id'];
+        $this->approve($f, $this->assisted($f, $w, $s['site_id'], 'DAY', '2026-11-10')['id']);
+        $phone = self::phone();
+        $this->ok('POST', "/workers/$w/link-login", ['phone' => $phone, 'pin' => '583920'], $f['admin']);
+        $who = $this->loginMobile($f['slug'], $phone, '583920');
+        $this->assertSame($w, $who['user']['worker_id'], 'same worker id');
+        $me = $this->ok('GET', '/me/ledger', [], $who);
+        $this->assertSame(60000, $me['balance']['gross_earned_paise'], 'earlier wage visible to the worker after linking');
+        $this->assertError('login_exists', $this->api('POST', "/workers/$w/link-login", ['phone' => self::phone(), 'pin' => '583921'], $f['admin']), 'linked only once');
+
+        $d = $this->manager($f, 'driver');
+        $other = $this->worker($f, 70000, 'दूसरा');
+        $this->assign($f, $other, $s['site_id']);
+        $this->assertDenied($this->api('POST', '/attendance/assisted', ['worker_id' => $other, 'event_site_id' => $s['site_id'], 'verified_by' => 'KNOWN_PERSONALLY'], $d), 'not dropped by this driver');
+        $this->assertDenied($this->api('POST', '/attendance/' . $this->db()->val('SELECT id FROM attendance WHERE worker_id = ?', [$w]) . '/decide', ['decision' => 'approve', 'version' => 2], $d));
+        $this->assertDenied($this->api('GET', '/labour/attendance-review', [], $d));
+    }
 }

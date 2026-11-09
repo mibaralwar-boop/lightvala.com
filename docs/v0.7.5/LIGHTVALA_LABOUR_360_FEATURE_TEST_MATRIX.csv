@@ -1,0 +1,48 @@
+id,priority,feature,build_status,test_status,platform,test_name,evidence,blocker
+LAB-001,P0,Worker onboarding: duplicate phone asks (no silent duplicate / no auto-merge),IMPLEMENTED,PASS,PHP MariaDB+PG,Labour360Test::testOnboardingDuplicatesDeactivationAndRemoteDutyEnd,409 duplicate_worker with matches; confirm_new creates,
+LAB-001,P0,One-day worker -> later phone link keeps same worker_id and ledger,EXISTING,PASS,PHP,RouteCoverageTest::testRepeatWorkerMatchingAndQuickOneDayNeverAutoMerge + StaffAdminTest,existing tests re-run,
+LAB-001,P0,Deactivate: login suspended + duty ended WITH attendance checkout; unpaid wage stays visible,FIXED,PASS,PHP,Labour360Test::testOnboardingDuplicatesDeactivationAndRemoteDutyEnd,bug: raw UPDATE left attendance open,
+LAB-001,P0,Inactive worker cannot start duty (defence in depth),IMPLEMENTED,PASS,PHP,Labour360Test::testInactiveWorkerCannotStartDuty,403 worker_inactive,
+LAB-002,P0,Off Duty offline: GPS stops on phone; stop marker survives restart; stale ON_DUTY never restarts GPS; same idempotent stop re-sent,FIXED,SEE_CI,Flutter,labour360_test.dart: offline Off Duty survives an app restart,CI run on branch claude/labour-360-v0.7.5,real phone NOT RUN
+LAB-002,P0,Server unreachable shown as banner (not stale state),IMPLEMENTED,SEE_CI,Flutter,labour360_test.dart: server unreachable is shown,CI,
+LAB-002,P0,Admin ends a duty remotely; phone told STOP; no sample stored,IMPLEMENTED,PASS,PHP + web,Labour360Test::testOnboardingDuplicatesDeactivationAndRemoteDutyEnd,POST /duty/{id}/end (Admin + reason),
+LAB-002,P0,Screen-off / OEM battery / Android 13-16 permission lifecycle,NOT BUILT (device test),NOT RUN,Android phone,-,-,needs 2 real Android phones
+LAB-003,P0,Day and Night different rates per worker (Example A ₹800+₹600=₹1400),IMPLEMENTED,PASS,PHP,Labour360Test::testDayAndNightRatesDifferAndApprovedHistoryIsNeverRepriced,worker_shift_rates + rate_source,
+LAB-003,P0,No retroactive repricing after a rate change,IMPLEMENTED,PASS,PHP + rehearsal,Labour360Test + upgrade_rehearsal,old ₹800 wage unchanged,
+LAB-003,P0,Missing rate = Hindi error; Night falls back to general rate,IMPLEMENTED,PASS,PHP,Labour360Test::testMissingRateRefusesAndNightFallsBackToGeneralRate,,
+LAB-003,P0,Admin web: Day/Night rate screen with money preview,IMPLEMENTED,PASS,Browser,labour_center_browser.js,one POST; ₹600 night shown,
+LAB-004,P0,Two sites one shift = one wage; allocations sum exactly (Example B),EXISTING,PASS,PHP,Labour360Test::testMultiSiteOneWageAndHalfShiftNeedsReason + WorkflowTest,,
+LAB-004,P0,Half shift needs reason (Example C ₹400),IMPLEMENTED,PASS,PHP,Labour360Test::testMultiSiteOneWageAndHalfShiftNeedsReason,reason_required,
+LAB-004,P0,Night across midnight keeps business date,EXISTING,PASS,PHP,WorkflowTest (existing),,
+LAB-005,P0,Admin attendance review: filters (status/shift/flag/date/search) + pagination + manager scope + CSV,IMPLEMENTED,PASS,PHP + Browser,Labour360Test::testOverviewReviewScopeAndSettingsConcurrency + labour_center_browser.js,,
+LAB-005,P0,Reject/correct/partial always ask a reason in an in-page dialog; Cancel/Escape send nothing,IMPLEMENTED,PASS,Browser,labour_center_browser.js,,
+LAB-006,P0,Example D: ₹4000 earned / ₹1000 advance (₹500 applied) / ₹1500 paid -> ₹2000 due + ₹500 advance,EXISTING,PASS,PHP,Labour360Test::testWageStatementExampleDNeverDoubleSubtractsAdvance,trial balance balanced,
+LAB-006,P0,Reversal/append-only journal regressions,EXISTING,PASS,PHP,FinanceIntegrityTest (all),,
+LAB-007,P0,Labour cannot reach any /labour/* or Admin route; cross-tenant 404/403,IMPLEMENTED,PASS,PHP,RouteAuditTest + PermissionMatrixTest + Labour360Test,,
+LAB-007,P0,Labour Control Center fits 320/360/412 px; labels tied; no native dialogs; no JS errors,IMPLEMENTED,PASS,Browser,labour_center_browser.js,,
+LAB-007,P0,TalkBack / OS text scale 1.5-2.0 on phone,PARTIAL (semantics added),NOT RUN,Android phone,-,-,real phone
+LAB-008,P1,Per-worker tiffin सुबह/शाम: one row per worker+date+meal; offline retry idempotent,IMPLEMENTED,PASS,PHP,Labour360Test::testWorkerTiffinIsIdempotentAndSecondReporterNeverDoubleCounts,,
+LAB-008,P1,Self + supervisor report: same answer = 1 meal; different = CONFLICT for Admin,IMPLEMENTED,PASS,PHP,Labour360Test::testWorkerTiffinIsIdempotentAndSecondReporterNeverDoubleCounts,,
+LAB-008,P1,No wage deduction from tiffin (policy pending),IMPLEMENTED,PASS,PHP,Labour360Test (no journal entry),,owner policy
+LAB-008,P1,App tiffin card one tap + offline pending,IMPLEMENTED,SEE_CI,Flutter,labour360_test.dart: tiffin,CI,
+LAB-009,P1,Dispute request/response: own records only; reasons; immutable events; NEEDS_INFO reply,IMPLEMENTED,PASS,PHP + Browser,Labour360Test::testDisputeLifecycleIsPrivateAndAudited + labour_center_browser.js,,
+LAB-009,P1,App corrections screen (ready sentences; no typing needed),IMPLEMENTED,SEE_CI,Flutter,labour360_test.dart: correction request,CI,
+LAB-010,P1,Work updates काम शुरू/पूरा: assigned site only; scoped review; never stock/money,IMPLEMENTED,PASS,PHP,Labour360Test::testWorkUpdatesAreScopedReviewOnly,,
+LAB-010,P1,Voice report + photo (existing) ,EXISTING,PASS,PHP,WorkflowTest / RouteCoverageTest (existing),,real-mic ASR NOT RUN
+LAB-011,P1,Driver assisted attendance limited to dropped workers; cannot approve or review,EXISTING,PASS,PHP,Labour360Test::testOneDayWorkerLinkedLaterKeepsLedgerAndDriverAssistIsScoped + WorkflowTest,,
+LAB-011,P1,Driver trip checklist (departure/crew count/return),NOT BUILT,NOT RUN,-,-,-,next release
+LAB-012,P1,Queue screen: list own pending items; Retry; Discard only safe drafts (never duty stop/money),IMPLEMENTED,SEE_CI,Flutter,labour360_test.dart: queue screen,CI,
+LAB-013,P1,Admin notification rules: enable/disable; cooldown; quiet hours (in-app only),IMPLEMENTED,PASS,PHP,Labour360Test::testNotificationRulesDisableCooldownAndQuietHours,,
+LAB-013,P1,Settings optimistic version + audit before/after; stale page conflict popup,IMPLEMENTED,PASS,PHP + Browser,Labour360Test + labour_center_browser.js,,
+LAB-013,P1,Hindi notification texts + mark read,IMPLEMENTED,PASS (API) / SEE_CI (app),PHP + Flutter,Labour360Test::testNotificationRulesDisableCooldownAndQuietHours,,
+LAB-014,P1,One-day worker linked later to phone = same worker id + ledger; link only once,EXISTING,PASS,PHP,Labour360Test::testOneDayWorkerLinkedLaterKeepsLedgerAndDriverAssistIsScoped,,
+LAB-015,P2,Bulk crew attendance,NOT BUILT,NOT RUN,-,-,-,P2 next release
+LAB-015,P2,Attendance CSV export (scoped),IMPLEMENTED,PASS,Browser,labour_center_browser.js,,
+LAB-016,P2,Admin settings revision history,IMPLEMENTED,PASS,PHP + Browser,Labour360Test + labour_center_browser.js,,
+OPS-001,P0,Pending migration: Admin can log in + sees pending; business API 503 Hindi; login never migrates,IMPLEMENTED,PASS,PHP + Apache rehearsal,Labour360Test::testPendingUpgradeAdminCanLogin… + upgrade_rehearsal.php,,
+OPS-001,P0,Protected runner: lock + encrypted verified backup + migrate once + health; second run NOOP,EXISTING,PASS,Apache rehearsal,upgrade_rehearsal.php (59/59),,live cron NOT VERIFIED
+OPS-002,P0,Only lightvala.com; www->apex; staging folder 404,EXISTING,PASS,Apache,e2e_apache.php (55/55),,
+OPS-002,P0,Leftover folders (mobile/docs/tests/design/tools/nested public_html) not served,FIXED,PASS,Apache rehearsal,upgrade_rehearsal.php,8 paths 403/404,
+OPS-002,P0,Clean ZIP (no .env/.git/config/storage/staging/Flutter),IMPLEMENTED,PASS,Validator,validate_release_zip.py,,
+APP-001,P1,Release-signed in-place Android update,NOT BUILT,BLOCKED,Android,-,-,owner keystore + approval
+DEPLOY,-,Live deployment of v0.7.5 to lightvala.com,NOT DONE,NOT RUN,Hostinger,-,-,owner upload + approval
