@@ -1,0 +1,15 @@
+Lightvala v0.7.5 Labour 360 — test evidence (09 Nov 2026, synthetic data, local + GitHub Actions)
+Source: branch claude/labour-360-v0.7.5 (release ZIP built from commit a786f41)
+PHP backend MariaDB 10.11 ............ 154/154 PASS   (evidence/php_mariadb.log)
+PHP backend PostgreSQL 16 ............ 153 PASS, 0 FAIL, 1 SKIP (MariaDB-only trigger test)
+Browser labour_center (new) .......... 30/30 PASS
+Browser regression ................... ui_ux 16, admin_center 17, admin_controls 11, login_hardening 21, unified_login 21, admin_staff 22, usability 15 — all PASS
+Apache 2.4 + mod_php e2e ............. 55/55 PASS
+Upgrade rehearsal v0.7.4->v0.7.5 (+runner, backup)->rollback v0.7.4 ... 59/59 PASS
+ZIP validator ........................ PASS, 107 files
+Flutter analyze ...................... PASS (0 issues)   GitHub Actions run 42568778851
+Flutter tests ........................ 114/114 PASS (incl. 6 new labour360 tests)
+Test APK ............................. artifact "lightvala-v070-LIVE-internal-debug-apk-53" (run 42568778851)
+                                       package com.lightvala.lighthouse.v070test, versionName 0.7.5, versionCode 75, DEBUG signed
+                                       sha256 20c1541a3d68d19b6e0711569e328ca87caf091cc181226773bcca20c7aa15a1
+NOT RUN / NOT DONE: real Android phones, TalkBack, OEM battery/screen-off GPS; live deployment; staging retirement; release-signed APK.
