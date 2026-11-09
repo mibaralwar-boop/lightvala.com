@@ -31,7 +31,8 @@ class _TiffinCardState extends State<TiffinCard> {
     try {
       final d = await sv.api.get('/me/meals');
       final list = ((d['today_meals'] as List?) ?? const []).cast<Map>();
-      if (mounted) setState(() {
+      if (!mounted) return;
+      setState(() {
         _today = {for (final m in list) m['meal'] as String: m.cast<String, dynamic>()};
         _enabled = d['self_report_enabled'] != false;
         _loaded = true;

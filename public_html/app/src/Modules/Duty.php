@@ -228,7 +228,7 @@ final class Duty
         foreach ($rows as $r) {
             if (!$c->isAdmin() && !Perm::has($c, 'sites.all') && (!$r['confirmed_event_site_id'] || !Perm::canSite($c, $r['confirmed_event_site_id']))) continue;
             $state = self::locationState($r, $staleAfter);
-            $active[] = ['user_id' => $r['user_id'], 'name' => $r['name'], 'worker_code' => $r['worker_code'], 'mode' => $r['mode'], 'site_code' => $r['site_code'], 'venue_hi' => $r['venue_hi'], 'vehicle' => $r['reg_no'],
+            $active[] = ['duty_id' => $c->isAdmin() ? $r['id'] : null, 'user_id' => $r['user_id'], 'name' => $r['name'], 'worker_code' => $r['worker_code'], 'mode' => $r['mode'], 'site_code' => $r['site_code'], 'venue_hi' => $r['venue_hi'], 'vehicle' => $r['reg_no'],
                 'location_state' => $state, 'last_seen_at' => $r['last_fix_at'], 'accuracy_m' => $r['last_accuracy_m'] !== null ? (int)$r['last_accuracy_m'] : null,
                 'lat' => $r['last_lat'] !== null ? (float)$r['last_lat'] : null, 'lng' => $r['last_lng'] !== null ? (float)$r['last_lng'] : null, 'on_duty_since' => $r['started_at']];
         }

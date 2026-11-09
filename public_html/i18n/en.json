@@ -456,5 +456,7 @@
  "checking": "Checking…",
  "finance": "Finance",
  "masters": "Masters",
- "auditLog": "Audit log"
+ "auditLog": "Audit log",
+ "labourCenter": "Labour control",
+ "myRequests": "My requests"
 }

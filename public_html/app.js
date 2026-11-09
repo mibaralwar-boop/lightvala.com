@@ -177,7 +177,7 @@ function changeSecretView() {
 
 // ---------------------------------------------------------------- shell
 const NAV = [
-  ['home', '⌂', 'home', () => true], ['approvals', '✔', 'approvalQueue', () => true], ['attendance', '☑', 'attendance', () => can('attendance.approve')],
+  ['home', '⌂', 'home', () => true], ['approvals', '✔', 'approvalQueue', () => true], ['labour', '👷', 'labourCenter', () => can('attendance.approve') || can('food.confirm') || can('work.verify')], ['attendance', '☑', 'attendance', () => can('attendance.approve')],
   ['map', '◎', 'map', () => can('map.view')], ['calendar', '▦', 'calendar', () => true], ['staff', '👥', 'staffAndLabour', () => true],
   ['payroll', '₹', 'payroll', () => isAdmin() || can('payroll.view')], ['cashbook', '📒', 'cashbook', () => isAdmin() || can('finance.post')],
   ['stock', '📦', 'stock', () => can('stock.handoff')], ['expenses', '🧾', 'expenses', () => can('expense.submit') || can('finance.post')],
@@ -285,7 +285,14 @@ async function attendanceView() {
     const frac = h('input', { type: 'number', step: '0.25', min: '0.25', max: '1', value: '1', style: 'max-width:90px', 'aria-label': t('fraction') });
     const msg = h('td');
     const go = async (decision) => {
-      try { const b = { decision, version: a.version }; if (decision === 'approve' && (a.flags.length || frac.value !== '1')) b.payable_fraction = parseFloat(frac.value); await api('/attendance/' + a.id + '/decide', { method: 'POST', body: b }); toast(t('saved')); render(); }
+      try {
+        const b = { decision, version: a.version }; if (decision === 'approve' && (a.flags.length || frac.value !== '1')) b.payable_fraction = parseFloat(frac.value);
+        if (decision === 'reject' || (b.payable_fraction !== undefined && b.payable_fraction < 1)) { // v0.7.5: the worker sees this reason
+          const r = await confirmDialog({ title: decision === 'reject' ? t('reject') : t('fraction'), body: `${a.worker_name} · ${a.business_date} ${a.shift_kind}`, variant: decision === 'reject' ? 'destructive' : 'money', confirm: decision === 'reject' ? t('reject') : t('approve'), input: { label: t('reason'), required: true, min: 3, max: 255 } });
+          if (r === null) return; b.reason = r;
+        }
+        await api('/attendance/' + a.id + '/decide', { method: 'POST', body: b }); toast(t('saved')); render();
+      }
       catch (e) { msg.replaceChildren(errBox(e)); }
     };
     const loc = a.evidence.location_kind === 'assistant_device' ? (S.lang === 'hi' ? 'मैनेजर/ड्राइवर का फोन' : 'assistant device') : (a.evidence.distance_to_venue_m !== undefined ? `${a.evidence.distance_to_venue_m} m` : '—');
@@ -334,7 +341,13 @@ async function mapView() {
     draw(d.on_duty.filter(p => p.lat != null));
     list.replaceChildren(...d.on_duty.map(p => h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', {}, p.name), h('span', { class: 'pill ' + (stateCls[p.location_state] || 'p-grey') + ' right' }, p.location_state === 'LIVE' ? t('onDuty') : (p.location_state === 'STALE' ? t('locationStale') : p.location_state))),
       h('div', { class: 'muted' }, `${p.mode === 'DRIVER' ? '🚚 ' + (p.vehicle || '') : (p.worker_code || '')} · ${p.venue_hi || '—'}`), h('div', { class: 'muted' }, `${t('lastSeen')}: ${fmtTime(p.last_seen_at)}${p.accuracy_m != null ? ' · ±' + p.accuracy_m + ' m' : ''}`),
-      p.lat != null ? h('a', { href: `https://www.google.com/maps?q=${p.lat},${p.lng}`, target: '_blank', rel: 'noopener noreferrer' }, t('openInMaps')) : null)),
+      p.lat != null ? h('a', { href: `https://www.google.com/maps?q=${p.lat},${p.lng}`, target: '_blank', rel: 'noopener noreferrer' }, t('openInMaps')) : null,
+      p.duty_id && isAdmin() ? h('button', { class: 'btn-light btn-sm', style: 'margin-top:6px', 'data-action': 'admin-end-duty', onclickBusy: async () => { // v0.7.5: phone lost / forgot Off Duty
+        const r = await confirmDialog({ title: LL('इस व्यक्ति की ड्यूटी बंद करें?', 'End this person\'s duty?'), variant: 'destructive', confirm: LL('ड्यूटी बंद करें', 'End duty'),
+          body: LL(`${p.name}: लोकेशन लेना बंद होगा और फोन को अगली बार बताया जाएगा। हाज़िरी/मजदूरी अपने आप नहीं बदलती।`, `${p.name}: location collection stops and the phone is told at its next upload. Attendance and wages are not changed.`), input: { label: t('reason'), required: true, min: 3 } });
+        if (r === null) return;
+        try { await api('/duty/' + p.duty_id + '/end', { method: 'POST', body: { reason: r } }); toast(t('saved')); refresh(); } catch (e) { toast(e.message, 'err'); }
+      } }, LL('ड्यूटी बंद करें', 'End duty')) : null)),
       ...(d.off_duty || []).slice(0, 30).map(p => h('div', { class: 'card', style: 'opacity:.7' }, h('div', { class: 'row' }, h('span', {}, p.name), h('span', { class: 'pill p-grey right' }, t('offDuty'))))));
     clearTimers(); S.timers.push(setTimeout(refresh, Math.max(15, d.poll_sec || 20) * 1000));
   };
@@ -987,7 +1000,7 @@ function auditText(det) {
 // The server allows a Labour WEB session only these reads + advance request + PIN change (AuthService::LABOUR_WEB_ROUTES).
 // Duty, GPS, attendance marking, voice reports and photos stay on the one Admin-approved phone (Lighthouse app).
 const isLabour = () => S.user?.role === 'LABOUR';
-const LNAV = [['home', '⌂', 'home', () => true], ['myAttendance', '☑', 'attendance', () => true], ['myMoney', '₹', 'myMoney', () => true], ['myJobs', '▦', 'myJobs', () => true], ['myPin', '🔑', 'changePassword', () => true]];
+const LNAV = [['home', '⌂', 'home', () => true], ['myAttendance', '☑', 'attendance', () => true], ['myMoney', '₹', 'myMoney', () => true], ['myJobs', '▦', 'myJobs', () => true], ['myRequests', '✎', 'myRequests', () => true], ['myPin', '🔑', 'changePassword', () => true]];
 const curNav = () => isLabour() ? LNAV : NAV;
 const statusPill = st => h('span', { class: 'pill ' + ({ APPROVED: 'p-green', PAID: 'p-green', PENDING: 'p-orange', PENDING_VERIFICATION: 'p-orange', REJECTED: 'p-grey' }[st] || 'p-grey') }, t('st_' + st) !== 'st_' + st ? t('st_' + st) : st);
 function appOnlyNote() { return h('div', { class: 'warn app-only', style: 'margin-top:12px' }, t('labourAppOnly')); }
@@ -1065,7 +1078,7 @@ async function myPinView() {
       try { const r = await api('/auth/logout-all', { method: 'POST', body: {} }); toast(LL(`${r.sessions_revoked} सत्र खत्म।`, `${r.sessions_revoked} session(s) ended.`)); } catch (e) { msg.append(errBox(e)); }
     } }, LL('बाकी सब जगह से लॉगआउट', 'Log out other sessions'))), t('changePassword'));
 }
-const LVIEWS = { home: labourHomeView, myAttendance: myAttendanceView, myMoney: myMoneyView, myJobs: myJobsView, myPin: myPinView };
+const LVIEWS = { home: labourHomeView, myAttendance: myAttendanceView, myMoney: myMoneyView, myJobs: myJobsView, myPin: myPinView, myRequests: myRequestsView };
 
 // ---------------------------------------------------------------- SaaS platform console (same website, separate operator login)
 async function papi(path, opts = {}) {
@@ -1261,7 +1274,280 @@ async function auditView() {
     h('table', {}, h('thead', {}, h('tr', {}, ...[t('date'), LL('काम', 'Action'), LL('किस पर', 'Entity'), LL('विवरण', 'Detail')].map(x => h('th', {}, x)))), body)), t('auditLog'));
 }
 
-const VIEWS = { staff: staffView, staffNew: staffWizardView, staffProfile: staffProfileView, home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView, finance: financeView, masters: mastersView, audit: auditView };
+// ---------------------------------------------------------------- v0.7.5 Labour 360: Admin Labour Control Center
+// One page, tabs: overview · attendance review · Day/Night rates · tiffin · corrections · work updates · rules.
+// Every number and action comes from the server, which re-checks role, firm and site scope (nothing is UI-only).
+const FLAG_HI = { LATE: ['देर से', 'Late'], EARLY_LEAVE: ['जल्दी गया', 'Left early'], UNASSIGNED_SITE: ['बिना असाइन साइट', 'Unassigned site'], MOCK_GPS: ['नकली GPS शक', 'Mock GPS'], NO_GPS: ['बिना GPS', 'No GPS'],
+  GPS_FAR: ['GPS दूर', 'GPS far'], ASSISTED: ['मदद से हाज़िरी', 'Assisted'], AUTO_OFF: ['अपने आप बंद', 'Auto off'], NO_MANAGER_ON_SITE: ['साइट पर मैनेजर नहीं', 'No manager on site'], MULTI_SITE: ['एक से ज़्यादा साइट', 'Multi-site'] };
+const flagText = f => FLAG_HI[f] ? LL(FLAG_HI[f][0], FLAG_HI[f][1]) : f;
+const ST_HI = { PENDING_VERIFICATION: ['जाँच बाकी', 'Pending'], APPROVED: ['मंज़ूर', 'Approved'], REJECTED: ['अस्वीकार', 'Rejected'], SUBMITTED: ['भेजी गई', 'Submitted'], UNDER_REVIEW: ['जाँच में', 'Under review'],
+  NEEDS_INFO: ['जानकारी चाहिए', 'Needs info'], CLOSED: ['बंद', 'Closed'], RECORDED: ['दर्ज', 'Recorded'], VERIFIED: ['जाँचा', 'Verified'], CONFLICT: ['अलग-अलग जानकारी', 'Conflict'], NEEDS_CORRECTION: ['सुधार चाहिए', 'Needs correction'] };
+const stText = s => ST_HI[s] ? LL(ST_HI[s][0], ST_HI[s][1]) : s;
+const stPill = s => h('span', { class: 'pill ' + ({ APPROVED: 'p-green', VERIFIED: 'p-green', REJECTED: 'p-red', CONFLICT: 'p-red', NEEDS_INFO: 'p-orange', NEEDS_CORRECTION: 'p-orange' }[s] || 'p-grey') }, stText(s));
+const shiftText = k => k === 'NIGHT' ? LL('रात', 'Night') : (k === 'DAY' ? LL('दिन', 'Day') : (k || ''));
+const LTABS = [['overview', () => can('attendance.approve'), ['सारांश', 'Overview']], ['review', () => can('attendance.approve'), ['हाज़िरी जाँच', 'Attendance review']],
+  ['rates', () => isAdmin(), ['दिन/रात दर', 'Day/Night rates']], ['meals', () => can('food.confirm'), ['टिफिन', 'Tiffin']], ['disputes', () => isAdmin(), ['शिकायतें', 'Corrections']],
+  ['work', () => can('work.verify'), ['काम अपडेट', 'Work updates']], ['rules', () => isAdmin(), ['नियम व सूचना', 'Rules & alerts']]];
+
+async function labourView() {
+  const tabs = LTABS.filter(x => x[1]());
+  const tab = tabs.some(x => x[0] === S.param) ? S.param : tabs[0]?.[0];
+  const bar = h('div', { class: 'tabs', role: 'tablist', 'aria-label': t('labourCenter') }, ...tabs.map(([k, , l]) =>
+    h('a', { role: 'tab', href: '#labour:' + k, 'aria-selected': String(tab === k), class: tab === k ? 'btn btn-sm' : 'btn-light btn-sm' }, LL(l[0], l[1]))));
+  const body = await ({ overview: lcOverview, review: lcReview, rates: lcRates, meals: lcMeals, disputes: lcDisputes, work: lcWork, rules: lcRules }[tab] || (async () => empty()))();
+  return shell(h('div', {}, bar, h('div', { style: 'margin-top:12px' }, body)), t('labourCenter'));
+}
+
+async function lcOverview() {
+  const date = S.lcDate || todayIst();
+  const d = await api('/labour/overview?date=' + encodeURIComponent(date));
+  const pick = h('input', { type: 'date', value: date, onchange: e => { S.lcDate = e.target.value; render(); } });
+  const tile = (n, label, href, money) => h(href ? 'a' : 'div', { class: 'card' + (href ? ' dashboard-link' : ''), href: href || null }, h('div', { class: 'kpi', style: money ? 'font-size:22px' : null }, money ? inr(n) : String(n ?? 0), h('small', {}, label)));
+  const tiles = [tile(d.active_workers, LL('सक्रिय लेबर', 'Active workers')), tile(d.scheduled_day, LL('आज दिन शिफ्ट', 'Day shift scheduled')), tile(d.scheduled_night, LL('आज रात शिफ्ट', 'Night shift scheduled')),
+    tile(d.on_duty_now, LL('अभी ड्यूटी पर', 'On duty now'), can('map.view') ? '#map' : null), tile(d.location_stale, LL('लोकेशन पुरानी (15 मिनट+)', 'Location stale (15 min+)')),
+    tile(d.attendance_pending, LL('हाज़िरी जाँच बाकी', 'Attendance pending'), '#labour:review'), tile(d.meal_conflicts, LL('टिफिन में फर्क', 'Tiffin conflicts'), can('food.confirm') ? '#labour:meals' : null),
+    tile(d.work_updates_pending, LL('काम अपडेट जाँच बाकी', 'Work updates to review'), can('work.verify') ? '#labour:work' : null)];
+  if (d.wages_outstanding_paise !== undefined) tiles.push(tile(d.wages_outstanding_paise, LL('बाकी मजदूरी (कुल)', 'Wages outstanding (total)'), '#payroll', true), tile(d.unpaid_workers, LL('जिनका भुगतान बाकी', 'Workers with unpaid wages'), '#payroll'), tile(d.advance_requests_pending, LL('एडवांस अनुरोध', 'Advance requests'), '#payroll'));
+  if (d.disputes_open !== undefined) tiles.push(tile(d.disputes_open, LL('खुली शिकायतें', 'Open corrections'), '#labour:disputes'));
+  return h('div', {}, h('div', { class: 'row' }, field(t('date'), pick), h('span', { class: 'muted' }, d.scope === 'FIRM' ? LL('पूरी फर्म', 'Whole firm') : LL('सिर्फ़ आपकी साइटें', 'Only your sites'))),
+    h('div', { class: 'grid g4', style: 'margin-top:12px' }, ...tiles),
+    h('p', { class: 'muted' }, LL('GPS सिर्फ़ सबूत है — हाज़िरी और मजदूरी हमेशा मंज़ूरी के बाद ही बनती है। ओवरटाइम और टिफिन कटौती मालिक की नीति तय होने तक बंद हैं।', 'GPS is supporting evidence only — attendance and wages are created only after approval. Overtime and tiffin deductions stay off until the owner sets a policy.')));
+}
+
+async function lcReview() {
+  const f = S.lcReview || (S.lcReview = { status: 'PENDING_VERIFICATION', from: '', to: '', shift: '', flag: '', q: '' });
+  const qs = new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString();
+  const d = await api('/labour/attendance-review?limit=200&' + qs);
+  const sel = (key, opts, label) => field(label, h('select', { onchange: e => { f[key] = e.target.value; render(); } }, ...opts.map(([v, l]) => h('option', { value: v, selected: f[key] === v ? true : null }, l))));
+  const q = h('input', { type: 'search', value: f.q, placeholder: LL('नाम या कोड', 'Name or code') });
+  q.addEventListener('change', () => { f.q = q.value.trim(); render(); });
+  const filters = h('div', { class: 'row staff-filters' },
+    sel('status', [['PENDING_VERIFICATION', stText('PENDING_VERIFICATION')], ['APPROVED', stText('APPROVED')], ['REJECTED', stText('REJECTED')], ['ALL', LL('सभी', 'All')]], LL('स्थिति', 'Status')),
+    sel('shift', [['', LL('दोनों शिफ्ट', 'Both shifts')], ['DAY', shiftText('DAY')], ['NIGHT', shiftText('NIGHT')]], LL('शिफ्ट', 'Shift')),
+    sel('flag', [['', LL('कोई भी', 'Any')], ...Object.keys(FLAG_HI).map(k => [k, flagText(k)])], t('flags')),
+    field(LL('से', 'From'), h('input', { type: 'date', value: f.from, onchange: e => { f.from = e.target.value; render(); } })),
+    field(LL('तक', 'To'), h('input', { type: 'date', value: f.to, onchange: e => { f.to = e.target.value; render(); } })),
+    field(t('search'), q));
+  const msg = h('div');
+  const decide = async (a, decision) => {
+    msg.replaceChildren();
+    let body = { decision, version: a.version };
+    if (decision === 'approve') {
+      const flagged = a.all_flags.some(x => x !== 'MULTI_SITE');
+      if (flagged || a.needs_admin) {
+        const frac = await confirmDialog({ title: LL('हाज़िरी मंज़ूर करें', 'Approve attendance'), variant: 'money', confirm: t('approve'),
+          body: LL(`${a.worker_name} · ${a.business_date} ${shiftText(a.shift_kind)} · झंडे: ${a.all_flags.map(flagText).join(', ') || '—'}। पूरी शिफ्ट = 1, आधी = 0.5। 1 से कम पर कारण अगले कदम में।`, `${a.worker_name} · ${a.business_date} ${shiftText(a.shift_kind)} · flags: ${a.all_flags.map(flagText).join(', ') || '—'}. Full shift = 1, half = 0.5. Below 1 needs a reason next.`),
+          input: { label: LL('शिफ्ट का हिस्सा (0.25–1)', 'Payable fraction (0.25–1)'), placeholder: '1', required: true, min: 1 } });
+        if (frac === null) return;
+        const n = parseFloat(frac);
+        if (!(n >= 0.25 && n <= 1)) { msg.append(errBox(new Error(LL('0.25 से 1 के बीच लिखें', 'Enter a value between 0.25 and 1')))); return; }
+        body.payable_fraction = n;
+        if (n < 1) {
+          const r = await confirmDialog({ title: LL('आधी/कम शिफ्ट का कारण', 'Reason for partial shift'), variant: 'money', confirm: t('approve'), body: LL('लेबर को यही कारण दिखेगा।', 'The worker sees this reason.'),
+            input: { label: t('reason'), required: true, min: 3, max: 255 } });
+          if (r === null) return;
+          body.reason = r;
+        }
+      } else body.payable_fraction = 1;
+    } else {
+      const r = await confirmDialog({ title: decision === 'correct' ? LL('हाज़िरी सुधारें (एडमिन)', 'Correct attendance (Admin)') : LL('हाज़िरी अस्वीकार करें', 'Reject attendance'), variant: 'destructive',
+        confirm: decision === 'correct' ? LL('सुधार करें', 'Correct') : t('reject'),
+        body: decision === 'correct' ? LL('पहले की मजदूरी उलटी एंट्री से हटेगी (मूल रिकॉर्ड रहेगा), फिर नए हिस्से से दोबारा एक बार बनेगी। हिस्सा खाली = अस्वीकार।', 'The earlier wage is reversed by a compensating entry (original kept) and re-accrued once with the new fraction. Empty fraction = reject.')
+          : LL(`${a.worker_name} · ${a.business_date} ${shiftText(a.shift_kind)} — कोई मजदूरी नहीं बनेगी।`, `${a.worker_name} · ${a.business_date} ${shiftText(a.shift_kind)} — no wage will be created.`),
+        input: { label: t('reason'), required: true, min: 3, max: 255 } });
+      if (r === null) return;
+      body.reason = r;
+      if (decision === 'correct') {
+        const frac = await confirmDialog({ title: LL('नया शिफ्ट हिस्सा', 'New payable fraction'), variant: 'money', confirm: t('save'), body: LL('0.25–1 लिखें। खाली छोड़ें = अस्वीकार।', 'Enter 0.25–1. Leave empty = reject.'), input: { label: LL('हिस्सा', 'Fraction'), placeholder: '1' } });
+        if (frac === null) return;
+        if (frac !== '') { const n = parseFloat(frac); if (!(n >= 0.25 && n <= 1)) { msg.append(errBox(new Error(LL('0.25 से 1 के बीच लिखें', 'Enter a value between 0.25 and 1')))); return; } body.payable_fraction = n; }
+      }
+    }
+    try { await api('/attendance/' + a.id + '/decide', { method: 'POST', body }); toast(t('saved')); render(); }
+    catch (e) { msg.append(errBox(e)); if (e.code === 'stale_version') setTimeout(render, 1200); }
+  };
+  const rows = d.attendance.map(a => h('tr', {},
+    h('td', {}, h('b', {}, a.worker_name), h('div', { class: 'muted' }, a.worker_code)),
+    h('td', {}, a.business_date, ' ', shiftText(a.shift_kind)),
+    h('td', {}, a.segments.map(s => s.code).join(' → ') || '—'),
+    h('td', {}, h('span', { class: 'pill p-grey' }, a.source)),
+    h('td', {}, ...a.all_flags.map(x => h('span', { class: 'pill ' + (x === 'MULTI_SITE' ? 'p-purple' : 'p-orange'), style: 'margin:1px' }, flagText(x)))),
+    h('td', {}, stPill(a.status), a.decision_reason ? h('div', { class: 'muted' }, a.decision_reason) : null),
+    h('td', { class: 'num' }, a.earning ? inr(a.earning.amount_paise) : '—', a.earning ? h('div', { class: 'muted' }, `${inr(a.earning.rate_paise)} × ${a.earning.fraction} · ${a.earning.rate_source === 'WORKER' ? LL('सामान्य दर', 'general rate') : shiftText(a.earning.rate_source.replace('SHIFT_', '')) + ' ' + LL('दर', 'rate')}`) : null),
+    h('td', {}, h('div', { class: 'row' },
+      a.status === 'PENDING_VERIFICATION' ? h('button', { class: 'btn btn-sm', onclickBusy: () => decide(a, 'approve') }, t('approve')) : null,
+      a.status === 'PENDING_VERIFICATION' ? h('button', { class: 'btn-danger btn-sm', onclickBusy: () => decide(a, 'reject') }, t('reject')) : null,
+      a.status !== 'PENDING_VERIFICATION' && isAdmin() ? h('button', { class: 'btn-light btn-sm', onclickBusy: () => decide(a, 'correct') }, LL('सुधार', 'Correct')) : null))));
+  const csv = h('button', { type: 'button', class: 'btn-light btn-sm', onclick: () => downloadCsv('lightvala_attendance.csv', ['date', 'shift', 'worker_code', 'worker', 'sites', 'source', 'flags', 'status', 'fraction', 'amount_rupees', 'rate_source'],
+    d.attendance.map(a => [a.business_date, a.shift_kind, a.worker_code, a.worker_name, a.segments.map(s => s.code).join(' > '), a.source, a.all_flags.join(' '), a.status, a.payable_fraction ?? '', a.earning ? (a.earning.amount_paise / 100).toFixed(2) : '', a.earning?.rate_source || ''])) }, 'CSV ⬇');
+  return h('div', {}, filters, msg, h('div', { class: 'card', style: 'margin-top:12px;overflow-x:auto' }, h('div', { class: 'row' }, h('span', { class: 'muted' }, `${d.attendance.length}${d.has_more ? '+' : ''} ${LL('रिकॉर्ड', 'records')}`), h('span', { class: 'right' }, csv)),
+    rows.length ? h('table', {}, h('thead', {}, h('tr', {}, ...[t('name'), t('date'), t('site'), t('source'), t('flags'), LL('स्थिति', 'Status'), LL('मजदूरी', 'Wage'), ''].map(x => h('th', {}, x)))), h('tbody', {}, ...rows)) : empty()));
+}
+
+async function lcRates() {
+  const ws = (await api('/workers?category=ALL')).workers;
+  const sel = h('select', { onchange: e => { S.lcRateWorker = e.target.value; render(); } }, h('option', { value: '' }, LL('लेबर चुनें', 'Choose worker')), ...ws.map(w => h('option', { value: w.id, selected: S.lcRateWorker === w.id ? true : null }, `${w.name_hi} · ${w.code}`)));
+  const out = [h('div', { class: 'card' }, field(LL('लेबर', 'Worker'), sel), h('p', { class: 'muted' }, LL('दिन और रात की दर अलग रख सकते हैं। नियम: उस तारीख पर लागू दिन/रात दर → नहीं तो सामान्य दर → नहीं तो मंज़ूरी रुकेगी। नई दर पुरानी मंज़ूर/भुगतान हुई मजदूरी कभी नहीं बदलती।', 'Day and Night rates can differ. Rule: the Day/Night rate in force on that date → else the general rate → else approval is refused. A new rate never re-prices approved or paid wages.')))];
+  if (!S.lcRateWorker) return h('div', {}, ...out);
+  const r = await api('/workers/' + S.lcRateWorker + '/rates');
+  const cur = k => r.current[k] ? `${inr(r.current[k].rate_paise)} (${r.current[k].source === 'WORKER' ? LL('सामान्य', 'general') : shiftText(k)} · ${r.current[k].effective_from})` : LL('दर नहीं', 'No rate');
+  const kind = h('select', {}, h('option', { value: 'DAY' }, shiftText('DAY')), h('option', { value: 'NIGHT' }, shiftText('NIGHT')), h('option', { value: '' }, LL('सामान्य (दोनों)', 'General (both)')));
+  const amt = h('input', { type: 'number', min: '1', step: '1', inputmode: 'numeric', placeholder: '800' });
+  const from = h('input', { type: 'date', value: todayIst() });
+  const note = h('input', { type: 'text', maxlength: '255' });
+  const msg = h('div');
+  const save = async () => {
+    msg.replaceChildren();
+    const p = rupeesToPaise(amt.value);
+    if (!(p >= 100)) { msg.append(errBox(new Error(LL('सही रुपये लिखें', 'Enter a valid amount')))); return; }
+    const ok = await confirmDialog({ title: LL('नई मजदूरी दर', 'New wage rate'), variant: 'money', confirm: t('save'),
+      body: LL(`${inr(p)} प्रति ${kind.value ? shiftText(kind.value) + ' शिफ्ट' : 'शिफ्ट (दिन व रात)'}, ${from.value} से। इससे पहले की मंज़ूर मजदूरी नहीं बदलेगी।`, `${inr(p)} per ${kind.value ? shiftText(kind.value) + ' shift' : 'shift (Day and Night)'}, from ${from.value}. Wages approved before this are not changed.`) });
+    if (!ok) return;
+    try { await api('/workers/' + S.lcRateWorker + '/rate', { method: 'POST', body: { rate_paise: p, effective_from: from.value, shift_kind: kind.value || undefined, note: note.value.trim() || undefined } }); toast(t('saved')); render(); }
+    catch (e) { msg.append(errBox(e)); }
+  };
+  out.push(h('div', { class: 'grid g2', style: 'margin-top:12px' }, h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, cur('DAY'), h('small', {}, LL('आज दिन की दर', 'Day rate today')))), h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, cur('NIGHT'), h('small', {}, LL('आज रात की दर', 'Night rate today'))))),
+    h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, LL('दर बदलें', 'Set a rate')), h('div', { class: 'grid g2' }, field(LL('शिफ्ट', 'Shift'), kind), field(LL('रुपये प्रति शिफ्ट', 'Rupees per shift'), amt), field(LL('किस तारीख से', 'Effective from'), from), field(LL('नोट (वैकल्पिक)', 'Note (optional)'), note)),
+      h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', onclickBusy: save }, t('save'))), msg),
+    h('div', { class: 'card', style: 'margin-top:12px;overflow-x:auto' }, h('h2', {}, LL('दर का इतिहास', 'Rate history')), h('table', {}, h('thead', {}, h('tr', {}, ...[LL('से', 'From'), LL('शिफ्ट', 'Shift'), LL('दर', 'Rate'), LL('नोट', 'Note'), LL('कब डाला', 'Added')].map(x => h('th', {}, x)))),
+      h('tbody', {}, ...r.rates.map(x => h('tr', {}, h('td', {}, x.effective_from), h('td', {}, x.shift_kind ? shiftText(x.shift_kind) : LL('सामान्य', 'General')), h('td', { class: 'num' }, inr(x.rate_paise)), h('td', { class: 'muted' }, x.note || ''), h('td', { class: 'muted' }, fmtTime(x.created_at))))))));
+  return h('div', {}, ...out);
+}
+
+async function lcMeals() {
+  const date = S.lcMealDate || todayIst();
+  const d = await api('/labour/meals?date=' + encodeURIComponent(date));
+  const msg = h('div');
+  const act = async (m, decision) => {
+    msg.replaceChildren();
+    let note = null;
+    if (decision === 'reject') { note = await confirmDialog({ title: LL('टिफिन एंट्री अस्वीकार', 'Reject tiffin entry'), variant: 'destructive', confirm: t('reject'), body: `${m.worker_name} · ${m.meal === 'MORNING' ? LL('सुबह', 'Morning') : LL('शाम', 'Evening')}`, input: { label: t('reason'), required: true, min: 3 } }); if (note === null) return; }
+    let received;
+    if (m.status === 'CONFLICT' && decision === 'verify') {
+      const yes = await confirmDialog({ title: LL('सही जानकारी चुनें', 'Choose the correct answer'), variant: 'info', confirm: LL('हाँ, टिफिन मिला', 'Yes, received'), body: LL('लेबर और सुपरवाइज़र की जानकारी अलग है। रद्द = "नहीं मिला" चुनने के लिए फिर से खोलें।', 'Worker and supervisor reports differ. Cancel to choose "not received" instead.') });
+      if (!yes) { const no = await confirmDialog({ title: LL('नहीं मिला दर्ज करें?', 'Record not received?'), variant: 'info', confirm: LL('नहीं मिला', 'Not received'), body: m.worker_name }); if (!no) return; received = false; } else received = true;
+    }
+    try { await api('/labour/meals/' + m.id + '/verify', { method: 'POST', body: { decision, version: m.version, note: note || undefined, received } }); toast(t('saved')); render(); } catch (e) { msg.append(errBox(e)); }
+  };
+  const pick = h('input', { type: 'date', value: date, onchange: e => { S.lcMealDate = e.target.value; render(); } });
+  return h('div', {}, h('div', { class: 'row' }, field(t('date'), pick), h('span', { class: 'muted' }, LL('टिफिन मजदूरी से नहीं कटता (नीति तय होने तक)।', 'Tiffin is never deducted from wages (until a policy is set).'))), msg,
+    h('div', { class: 'card', style: 'margin-top:12px;overflow-x:auto' }, h('h2', {}, LL('साइट मिलान', 'Site reconciliation')),
+      d.by_site.length ? h('table', {}, h('thead', {}, h('tr', {}, ...[t('site'), LL('लेबर सुबह', 'Workers morning'), LL('लेबर शाम', 'Workers evening'), LL('साइट पर मिले बैच', 'Site batches received')].map(x => h('th', {}, x)))),
+        h('tbody', {}, ...d.by_site.map(s => h('tr', {}, h('td', {}, s.site_code || LL('साइट नहीं', 'No site')), h('td', { class: 'num' }, s.workers_morning), h('td', { class: 'num' }, s.workers_evening), h('td', { class: 'muted' }, Object.entries(s.site_received_batches).map(([k, v]) => `${k}: ${v}`).join(' · ') || '—'))))) : empty()),
+    h('div', { class: 'card', style: 'margin-top:12px;overflow-x:auto' }, h('h2', {}, LL('हर लेबर का टिफिन', 'Per-worker tiffin')),
+      d.meals.length ? h('table', {}, h('thead', {}, h('tr', {}, ...[t('name'), LL('समय', 'Meal'), LL('मिला?', 'Received?'), t('source'), LL('स्थिति', 'Status'), ''].map(x => h('th', {}, x)))),
+        h('tbody', {}, ...d.meals.map(m => h('tr', {}, h('td', {}, h('b', {}, m.worker_name), h('div', { class: 'muted' }, m.worker_code)), h('td', {}, m.meal === 'MORNING' ? LL('सुबह', 'Morning') : LL('शाम', 'Evening')),
+          h('td', {}, m.received ? '✓' : '✗', m.reports.length ? h('div', { class: 'muted' }, m.reports.map(r => `${r.source}: ${r.received ? '✓' : '✗'}`).join(' · ')) : null), h('td', {}, m.source), h('td', {}, stPill(m.status), m.review_note ? h('div', { class: 'muted' }, m.review_note) : null),
+          h('td', {}, ['RECORDED', 'CONFLICT'].includes(m.status) ? h('div', { class: 'row' }, h('button', { class: 'btn btn-sm', onclickBusy: () => act(m, 'verify') }, LL('सही', 'Verify')), h('button', { class: 'btn-danger btn-sm', onclickBusy: () => act(m, 'reject') }, t('reject'))) : null))))) : empty()));
+}
+
+async function lcDisputes() {
+  const st = S.lcDispStatus || 'OPEN';
+  const d = await api('/labour/disputes?status=' + st);
+  const msg = h('div');
+  const act = async (x, action, label) => {
+    msg.replaceChildren();
+    let reason;
+    if (action !== 'review') {
+      reason = await confirmDialog({ title: label, variant: action === 'reject' ? 'destructive' : 'info', confirm: label,
+        body: LL('लेबर को यही कारण दिखेगा। "मंज़ूर" से हाज़िरी/पैसा अपने आप नहीं बदलता — सुधार "हाज़िरी जाँच" या कैशबुक की उलटी एंट्री से करें।', 'The worker sees this reason. "Approve" does not change attendance or money by itself — correct it in Attendance review or with a cashbook reversal.'),
+        input: { label: t('reason'), required: true, min: 3, max: 500 } });
+      if (reason === null) return;
+    }
+    try { await api('/labour/disputes/' + x.id + '/decide', { method: 'POST', body: { action, version: x.version, reason } }); toast(t('saved')); render(); } catch (e) { msg.append(errBox(e)); }
+  };
+  const filter = h('select', { onchange: e => { S.lcDispStatus = e.target.value; render(); } }, ...[['OPEN', LL('खुली', 'Open')], ['APPROVED', stText('APPROVED')], ['REJECTED', stText('REJECTED')], ['CLOSED', stText('CLOSED')], ['ALL', LL('सभी', 'All')]].map(([v, l]) => h('option', { value: v, selected: st === v ? true : null }, l)));
+  const btn = (x, a, l, cls = 'btn-light btn-sm') => h('button', { class: cls, onclickBusy: () => act(x, a, l) }, l);
+  return h('div', {}, h('div', { class: 'row' }, field(LL('स्थिति', 'Status'), filter), h('span', { class: 'muted' }, LL(`जवाब का समय: ${d.sla_hours} घंटे (देर होने पर सिर्फ़ निशान, अपने आप मंज़ूरी नहीं)`, `Response time: ${d.sla_hours} h (late = marker only, never auto-approved)`))), msg,
+    d.disputes.length ? h('div', { class: 'grid g2', style: 'margin-top:12px' }, ...d.disputes.map(x => h('div', { class: 'card' },
+      h('div', { class: 'row' }, h('b', {}, x.worker_name), h('span', { class: 'muted' }, x.worker_code), h('span', { class: 'right' }, stPill(x.status)), x.overdue ? h('span', { class: 'pill p-red' }, LL('देर', 'Overdue')) : null),
+      h('div', { class: 'muted' }, `${x.category === 'ATTENDANCE' ? LL('हाज़िरी', 'Attendance') : LL('पैसे', 'Money')} · ${x.business_date || ''} ${shiftText(x.shift_kind)}`),
+      h('p', {}, x.message), x.requested_change ? h('p', { class: 'muted' }, LL('माँग: ', 'Asks: ') + x.requested_change) : null,
+      h('ul', { class: 'muted' }, ...x.events.map(e => h('li', {}, `${stText(e.to_status)} · ${fmtTime(e.created_at)}${e.note ? ' — ' + e.note : ''}`))),
+      h('div', { class: 'row' }, ...({ SUBMITTED: [['review', LL('जाँच शुरू', 'Start review')], ['need_info', LL('जानकारी माँगें', 'Ask for info')], ['approve', t('approve')], ['reject', t('reject')]],
+        UNDER_REVIEW: [['need_info', LL('जानकारी माँगें', 'Ask for info')], ['approve', t('approve')], ['reject', t('reject')]], NEEDS_INFO: [['approve', t('approve')], ['reject', t('reject')], ['close', LL('बंद करें', 'Close')]],
+        APPROVED: [['close', LL('बंद करें', 'Close')]], REJECTED: [['close', LL('बंद करें', 'Close')]] }[x.status] || []).map(([a, l]) => btn(x, a, l, a === 'approve' ? 'btn btn-sm' : (a === 'reject' ? 'btn-danger btn-sm' : 'btn-light btn-sm'))))))) : empty());
+}
+
+async function lcWork() {
+  const st = S.lcWorkStatus || 'SUBMITTED';
+  const d = await api('/labour/work-updates?status=' + st);
+  const msg = h('div');
+  const KIND = { WORK_STARTED: ['काम शुरू', 'Work started'], WORK_DONE: ['काम पूरा', 'Work done'], MATERIAL_RECEIVED: ['सामान मिला', 'Material received'], MATERIAL_RETURNED: ['सामान लौटाया', 'Material returned'], PHOTO: ['फोटो', 'Photo'], NOTE: ['बात', 'Note'] };
+  const act = async (u, decision) => {
+    msg.replaceChildren();
+    let note;
+    if (decision === 'needs_correction') { note = await confirmDialog({ title: LL('सुधार माँगें', 'Ask for correction'), variant: 'warning', confirm: LL('भेजें', 'Send'), body: LL('लेबर को यही दिखेगा।', 'The worker sees this.'), input: { label: LL('क्या सुधारना है', 'What to fix'), required: true, min: 3 } }); if (note === null) return; }
+    try { await api('/labour/work-updates/' + u.id + '/decide', { method: 'POST', body: { decision, version: u.version, note } }); toast(t('saved')); render(); } catch (e) { msg.append(errBox(e)); }
+  };
+  const filter = h('select', { onchange: e => { S.lcWorkStatus = e.target.value; render(); } }, ...[['SUBMITTED', stText('SUBMITTED')], ['APPROVED', stText('APPROVED')], ['NEEDS_CORRECTION', stText('NEEDS_CORRECTION')], ['ALL', LL('सभी', 'All')]].map(([v, l]) => h('option', { value: v, selected: st === v ? true : null }, l)));
+  return h('div', {}, h('div', { class: 'row' }, field(LL('स्थिति', 'Status'), filter), h('span', { class: 'muted' }, LL('मंज़ूरी से स्टॉक या पैसा नहीं बदलता।', 'Approving never moves stock or money.'))), msg,
+    h('div', { class: 'card', style: 'margin-top:12px;overflow-x:auto' }, d.work_updates.length ? h('table', {}, h('thead', {}, h('tr', {}, ...[t('name'), t('site'), LL('क्या', 'What'), LL('बात', 'Note'), LL('कब', 'When'), LL('स्थिति', 'Status'), ''].map(x => h('th', {}, x)))),
+      h('tbody', {}, ...d.work_updates.map(u => h('tr', {}, h('td', {}, h('b', {}, u.worker_name), h('div', { class: 'muted' }, u.worker_code)), h('td', {}, u.site_code || '—'), h('td', {}, KIND[u.kind] ? LL(KIND[u.kind][0], KIND[u.kind][1]) : u.kind),
+        h('td', {}, u.note || '', u.media_id ? h('div', {}, h('a', { href: '#', onclick: async ev => { ev.preventDefault(); try { const m = await api('/media/' + u.media_id + '/url'); window.open(m.url, '_blank', 'noopener'); } catch (e) { msg.append(errBox(e)); } } }, LL('फोटो देखें', 'View photo'))) : null),
+        h('td', { class: 'muted' }, fmtTime(u.created_at)), h('td', {}, stPill(u.status), u.review_note ? h('div', { class: 'muted' }, u.review_note) : null),
+        h('td', {}, u.status === 'SUBMITTED' ? h('div', { class: 'row' }, h('button', { class: 'btn btn-sm', onclickBusy: () => act(u, 'approve') }, t('approve')), h('button', { class: 'btn-light btn-sm', onclickBusy: () => act(u, 'needs_correction') }, LL('सुधार', 'Fix'))) : null))))) : empty()));
+}
+
+async function lcRules() {
+  const d = await api('/admin/labour-settings');
+  const s = d.settings;
+  const chk = (key, label) => { const i = h('input', { type: 'checkbox', checked: s[key] ? true : null, 'data-key': key }); return h('label', { class: 'row' }, i, label); };
+  const num = (key, label, min, max) => field(label, h('input', { type: 'number', min: String(min), max: String(max), value: String(s[key]), 'data-key': key }));
+  const time = (key, label) => field(label, h('input', { type: 'time', value: s[key], 'data-key': key }));
+  const GROUP = { attendance_pending: ['हाज़िरी जाँच बाकी (स्टाफ़)', 'Attendance waiting (staff)'], attendance_decision: ['हाज़िरी का फ़ैसला (लेबर)', 'Attendance decision (worker)'], advance: ['एडवांस', 'Advances'], payment: ['भुगतान', 'Payments'],
+    duty_reminder: ['शिफ्ट खत्म — ड्यूटी बंद याद', 'Shift end reminder'], duty_auto_off: ['ड्यूटी अपने आप/एडमिन से बंद', 'Duty auto/admin off'], dispute: ['शिकायत', 'Corrections'], meal: ['टिफिन में फर्क', 'Tiffin conflict'], work_update: ['काम अपडेट', 'Work updates'], expense: ['खर्च', 'Expenses'], material: ['सामान', 'Material'] };
+  const rules = h('tbody', {}, ...d.groups.map(g => { const r = s.notify[g] || {}; return h('tr', { 'data-group': g }, h('td', {}, GROUP[g] ? LL(GROUP[g][0], GROUP[g][1]) : g),
+    h('td', {}, h('input', { type: 'checkbox', checked: r.enabled === false ? null : true, 'data-f': 'enabled', 'aria-label': LL('चालू', 'Enabled') })),
+    h('td', {}, h('input', { type: 'number', min: '0', max: '1440', value: String(r.cooldown_min || 0), 'data-f': 'cooldown_min', style: 'max-width:110px', 'aria-label': LL('दोबारा भेजने से पहले मिनट', 'Cooldown minutes') }))); }));
+  const form = h('div', { class: 'card' }, h('h2', {}, LL('लेबर नीति', 'Labour policy')),
+    chk('manager_can_approve_clean', LL('मैनेजर अपनी साइट की साफ़ (बिना झंडे) हाज़िरी मंज़ूर कर सकते हैं', 'Managers may approve clean (unflagged) attendance of their own sites')),
+    chk('meal_self_report', LL('लेबर खुद "टिफिन मिला" बता सकते हैं', 'Workers may report their own tiffin')),
+    h('div', { class: 'grid g2' }, num('dispute_sla_hours', LL('शिकायत का जवाब (घंटे)', 'Correction response time (hours)'), 1, 720), num('meal_backdate_days', LL('टिफिन कितने दिन पीछे तक', 'Tiffin back-dating (days)'), 0, 7)),
+    h('h2', {}, LL('शांत समय', 'Quiet hours')), chk('quiet_enabled', LL('शांत समय में सूचना सिर्फ़ ऐप में (फोन पर आवाज़ नहीं)', 'During quiet hours notices stay in the app only')),
+    h('div', { class: 'grid g2' }, time('quiet_start', LL('से', 'From')), time('quiet_end', LL('तक', 'To'))),
+    h('h2', {}, LL('सूचना नियम', 'Notification rules')), h('p', { class: 'muted' }, LL('एक ही बात बार-बार न भेजने के लिए "मिनट" डालें। सुरक्षा/लॉगिन/फोन की सूचनाएँ हमेशा जाती हैं।', 'Set minutes to avoid repeats. Security / login / device notices are always sent.')),
+    h('div', { style: 'overflow-x:auto' }, h('table', {}, h('thead', {}, h('tr', {}, ...[LL('किसकी सूचना', 'Notice'), LL('चालू', 'On'), LL('दोबारा भेजने से पहले (मिनट)', 'Cooldown (min)')].map(x => h('th', {}, x)))), rules)));
+  const msg = h('div');
+  const save = async () => {
+    msg.replaceChildren();
+    const out = { notify: {} };
+    form.querySelectorAll('[data-key]').forEach(i => { out[i.dataset.key] = i.type === 'checkbox' ? i.checked : (i.type === 'number' ? parseInt(i.value, 10) : i.value); });
+    rules.querySelectorAll('tr').forEach(tr => { out.notify[tr.dataset.group] = { enabled: tr.querySelector('[data-f=enabled]').checked, cooldown_min: parseInt(tr.querySelector('[data-f=cooldown_min]').value || '0', 10) }; });
+    const ok = await confirmDialog({ title: LL('नियम सेव करें?', 'Save rules?'), variant: 'warning', confirm: t('save'), body: LL('बदलाव तुरंत लागू होंगे और ऑडिट में पहले/बाद के साथ दर्ज होंगे।', 'Changes apply immediately and are audited with before/after.') });
+    if (!ok) return;
+    try { await api('/admin/labour-settings', { method: 'POST', body: { version: d.version, settings: out } }); toast(t('saved')); render(); }
+    catch (e) { msg.append(errBox(e)); if (e.code === 'stale_version') msg.append(h('button', { class: 'btn-light btn-sm', onclick: render }, LL('नई सेटिंग खोलें', 'Reload settings'))); }
+  };
+  const fixed = h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, LL('तय नीतियाँ (बदल नहीं सकते)', 'Fixed policies (not editable)')), h('ul', {},
+    h('li', {}, LL('ओवरटाइम: बंद — मालिक की नीति तय होने तक', 'Overtime: off — until the owner sets a policy')), h('li', {}, LL('टिफिन से मजदूरी कटौती: बंद', 'Tiffin wage deduction: off')),
+    h('li', {}, LL('ड्यूटी बंद होने पर GPS: हमेशा बंद', 'GPS when off duty: always off')), h('li', {}, LL('आधी शिफ्ट: एडमिन हिस्सा व कारण तय करते हैं', 'Half shift: Admin sets fraction and reason'))));
+  const hist = h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', {}, LL('बदलाव का इतिहास', 'Change history')), d.history.length ? h('ul', {}, ...d.history.map(x => h('li', {}, `${fmtTime(x.at)} · v${x.detail.version}`))) : empty());
+  return h('div', {}, form, h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'btn', onclickBusy: save }, t('save')), h('span', { class: 'muted' }, 'v' + d.version)), msg, fixed, hist);
+}
+
+// ---- labour (web): own correction requests only
+async function myRequestsView() {
+  const d = await api('/me/disputes');
+  const cat = h('select', {}, h('option', { value: 'ATTENDANCE' }, LL('हाज़िरी गलत है', 'Attendance is wrong')), h('option', { value: 'WAGE' }, LL('पैसे में फर्क है', 'Money is wrong')));
+  const date = h('input', { type: 'date', value: todayIst(), max: todayIst() });
+  const shift = h('select', {}, h('option', { value: 'DAY' }, shiftText('DAY')), h('option', { value: 'NIGHT' }, shiftText('NIGHT')));
+  const text = h('textarea', { rows: '3', maxlength: '1000' });
+  const msg = h('div');
+  const key = 'disp-' + idem();
+  const send = async () => {
+    msg.replaceChildren();
+    if (text.value.trim().length < 3) { msg.append(errBox(new Error(LL('क्या गड़बड़ है, लिखें', 'Say what is wrong')))); return; }
+    try { await api('/me/disputes', { method: 'POST', key, body: { category: cat.value, business_date: date.value, shift_kind: shift.value, message: text.value.trim(), client_submission_id: key } }); toast(LL('आपकी शिकायत दर्ज हुई। जवाब यहीं मिलेगा।', 'Recorded. The answer will appear here.')); render(); }
+    catch (e) { msg.append(errBox(e)); }
+  };
+  return shell(h('div', {}, h('div', { class: 'card' }, h('h2', {}, LL('नई शिकायत', 'New request')), h('div', { class: 'grid g2' }, field(LL('किस बारे में', 'About'), cat), field(t('date'), date), field(LL('शिफ्ट', 'Shift'), shift)),
+    field(LL('क्या गड़बड़ है?', 'What is wrong?'), text), h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn', onclickBusy: send }, LL('भेजें', 'Send'))), msg),
+    d.disputes.length ? h('div', { class: 'grid g2', style: 'margin-top:12px' }, ...d.disputes.map(x => h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', {}, x.category === 'ATTENDANCE' ? LL('हाज़िरी', 'Attendance') : LL('पैसे', 'Money')), h('span', { class: 'right' }, stPill(x.status))),
+      h('div', { class: 'muted' }, `${x.business_date || ''} ${shiftText(x.shift_kind)}`), h('p', {}, x.message), x.decision_reason ? h('p', {}, h('b', {}, LL('जवाब: ', 'Answer: ')), x.decision_reason) : null))) : null), t('myRequests'));
+}
+
+const VIEWS = { staff: staffView, staffNew: staffWizardView, staffProfile: staffProfileView, home: homeView, approvals: approvalsView, attendance: attendanceView, map: mapView, calendar: calendarView, workers: workersView, payroll: payrollView, cashbook: cashbookView, stock: stockView, expenses: expensesView, devices: devicesView, settings: settingsView, finance: financeView, masters: mastersView, audit: auditView, labour: labourView };
 async function render() {
   clearTimers();
   const app = document.getElementById('app');
