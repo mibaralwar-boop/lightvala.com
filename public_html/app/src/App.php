@@ -226,6 +226,12 @@ final class App
     /** Oldest database schema this code can run on. New code is never active on an older schema (see ReleaseRunner). */
     public const SCHEMA_REQUIRED = '006_labour_360';
 
+    /**
+     * v0.7.5 (OPS-001): routes that keep working while the database waits for the protected upgrade, so an Admin can log in
+     * and SEE what is pending (they only touch tables that exist since 001–005; no schema change ever happens in a request).
+     */
+    public const DURING_UPGRADE = ['GET /health', 'POST /auth/login', 'GET /me', 'POST /auth/logout', 'GET /admin/system'];
+
     /** Public routes (no session). Everything else is guarded — enforced by RouteAuditTest. */
     public const PUBLIC_ROUTES = ['GET /health', 'POST /auth/login', 'GET /media/{id}/file', 'POST /platform/login'];
 
@@ -237,7 +243,7 @@ final class App
             [$h, $params] = $m;
             // Incompatible code must not become active: if the database is older than this release needs, refuse
             // (health stays up so the deploy tool and the runner can see it). The release runner fixes it.
-            if (!($req->method === 'GET' && $req->path === '/health') && !\Lighthouse\Core\SchemaState::satisfies(self::SCHEMA_REQUIRED)) {
+            if (!in_array($req->method . ' ' . $req->path, self::DURING_UPGRADE, true) && !\Lighthouse\Core\SchemaState::satisfies(self::SCHEMA_REQUIRED)) {
                 throw new HttpError(503, 'upgrade_pending', 'सिस्टम अपडेट हो रहा है। कुछ मिनट बाद फिर करें।', 'System upgrade in progress. Try again in a few minutes.');
             }
             $req->params = $params;

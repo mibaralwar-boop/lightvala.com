@@ -307,4 +307,30 @@ final class Labour360Test extends TestCase
         $this->assertError('worker_inactive', $this->api('POST', '/duty/start', ['consent' => \Lighthouse\Modules\Duty::CONSENT_VERSION], $l));
         $this->assertSame(0, (int)$this->db()->val('SELECT COUNT(*) FROM duty_sessions WHERE user_id = ?', [$l['user_id']]));
     }
+
+    /** OPS-001: with a migration pending, Admin can still log in and see it; business routes answer 503; login never migrates. */
+    public function testPendingUpgradeAdminCanLoginAndSeeStatusButNothingElseRuns(): void
+    {
+        $f = $this->firm();
+        $db = $this->db();
+        $db->exec("DELETE FROM schema_migrations WHERE version = '006_labour_360'");
+        \Lighthouse\Core\SchemaState::refresh($db);
+        try {
+            $this->assertTrue($this->ok('GET', '/health')['upgrade_pending']);
+            $phone = $f['admin']['phone'];
+            $l = $this->ok('POST', '/auth/login', ['firm' => $f['slug'], 'phone' => $phone, 'secret' => 'AdminPass123', 'client' => 'web']);
+            $who = ['token' => $l['token']];
+            $this->assertTrue($l['db_upgrade']['check_on_login'] ?? false);
+            $this->assertSame('ADMIN', $this->ok('GET', '/me', [], $who)['user']['role']);
+            $sys = $this->ok('GET', '/admin/system', [], $who);
+            $this->assertContains('006_labour_360', $sys['pending']);
+            $this->assertError('upgrade_pending', $this->api('GET', '/admin/overview', [], $who));
+            $this->assertError('upgrade_pending', $this->api('GET', '/labour/overview', [], $who));
+            $this->assertSame(0, (int)$db->val("SELECT COUNT(*) FROM schema_migrations WHERE version = '006_labour_360'"), 'login/me/system never apply a migration');
+        } finally {
+            $db->insert('schema_migrations', ['version' => '006_labour_360', 'applied_at' => Clock::nowSql()]);
+            \Lighthouse\Core\SchemaState::refresh($db);
+        }
+        $this->ok('GET', '/labour/overview', [], $f['admin']);
+    }
 }

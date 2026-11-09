@@ -17,6 +17,9 @@ ServerSignature Off
   # The legacy staging folder is NOT a second public website. Enforce this with
   # mod_rewrite as well as mod_alias below (host configurations differ).
   RewriteRule ^staging-lightvala(/|$) - [R=404,L,NC]
+  # v0.7.5: leftover source/review folders from earlier full-repo uploads are never served either
+  # (Flutter source, tests, docs, design, tools, a nested public_html copy). Nothing is deleted by this rule.
+  RewriteRule ^(public_html|mobile|tests|docs|design|tools|DO_NOT_UPLOAD_HERE)(/|$) - [R=404,L,NC]
   # 2. Private application folder: never served (second layer; app/.htaccess also denies)
   RewriteRule ^app(/|$) - [F,L]
   # 3. Dotfiles / dot-folders anywhere (.git, .env, .user.ini, .htaccess …) except ACME challenges
@@ -37,6 +40,7 @@ ServerSignature Off
 # separately, only after owner approval (docs/v0.7.0/LIGHTVALA_STAGING_RETIREMENT_PLAN.md).
 <IfModule mod_alias.c>
   RedirectMatch 404 ^/staging-lightvala(/.*)?$
+  RedirectMatch 404 ^/(public_html|mobile|tests|docs|design|tools|DO_NOT_UPLOAD_HERE)(/.*)?$
 </IfModule>
 
 # Sensitive file types are never served, wherever they are

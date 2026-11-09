@@ -1570,7 +1570,22 @@ async function render() {
     const node = await v();
     if (S.readOnly) node.querySelector('main')?.prepend(h('div', { class: 'warn', style: 'margin-bottom:12px' }, t('readOnly')));
     app.replaceChildren(node);
-  } catch (e) { app.replaceChildren(shell(errBox(e), t('error'))); }
+  } catch (e) { app.replaceChildren(e.code === 'upgrade_pending' ? await upgradePendingView(e) : shell(errBox(e), t('error'))); }
+}
+/** v0.7.5 (OPS-001): new files uploaded, database upgrade not yet run. Admin sees what is pending and how it runs. */
+async function upgradePendingView(err) {
+  const box = h('div', { class: 'warn', role: 'status' }, h('b', {}, LL('सिस्टम अपडेट बाकी है', 'System update pending')), h('p', {}, err.message));
+  if (isAdmin()) {
+    try {
+      const s = await api('/admin/system');
+      box.append(h('p', {}, LL('डेटाबेस बदलाव बाकी: ', 'Pending database changes: '), h('code', {}, (s.pending || []).join(', ') || '—')),
+        h('p', {}, LL('यह अपने-आप सुरक्षित तरीके से चलता है: पहले पूरा एन्क्रिप्टेड बैकअप + जाँच, फिर बदलाव (Hostinger cron)। cron न हो तो प्लेटफ़ॉर्म ऑपरेटर /install/?action=upgrade खोलकर UPGRADE लिखे। लॉगिन से डेटाबेस कभी नहीं बदलता।',
+          'It runs safely on its own: full encrypted backup + verify first, then the changes (Hostinger cron). Without cron the platform operator opens /install/?action=upgrade and types UPGRADE. Logging in never changes the database.')),
+        s.last_upgrade ? h('p', { class: 'muted' }, LL('पिछला अपडेट: ', 'Last update: ') + (s.last_upgrade.status || '') + ' · ' + fmtTime(s.last_upgrade.finished_at || s.last_upgrade.started_at)) : null);
+    } catch (_) {}
+  }
+  box.append(h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn', onclick: () => render() }, LL('फिर से देखें', 'Check again')), h('button', { class: 'btn-light', onclick: logout }, t('logout'))));
+  return h('div', { class: 'login' }, h('div', { class: 'card' }, h('h1', {}, t('appName')), box));
 }
 window.addEventListener('hashchange', () => { S.route = location.hash.slice(1) || 'home'; render(); });
 render();

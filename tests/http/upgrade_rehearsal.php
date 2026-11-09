@@ -55,12 +55,13 @@ function treeHashes(string $dir, array $sub): array
     ksort($out); return $out;
 }
 $pdo = new PDO('mysql:host=127.0.0.1;port=3306', 'lh', getenv('LH_TEST_DB_PASS') ?: 'lhtest', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
-function fingerprint(PDO $pdo, string $db): array
+function fingerprint(PDO $pdo, string $db, array $dropCols = []): array
 {
     $fp = [];
     foreach ($pdo->query("SELECT table_name FROM information_schema.tables WHERE table_schema = " . $pdo->quote($db) . " ORDER BY table_name")->fetchAll(PDO::FETCH_COLUMN) as $t) {
         if (in_array($t, ['rate_limits', 'sessions', 'audit_log', 'cron_runs', 'notifications', 'outbox_events'], true)) { $fp[$t] = 'volatile'; continue; } // touched by any login/read
         $rows = $pdo->query("SELECT * FROM `$db`.`$t`")->fetchAll(PDO::FETCH_ASSOC);
+        if (isset($dropCols[$t])) $rows = array_map(fn($r) => array_diff_key($r, array_flip($dropCols[$t])), $rows); // compare only the columns the old schema had
         usort($rows, fn($a, $b) => strcmp(json_encode($a), json_encode($b)));
         $fp[$t] = count($rows) . ':' . hash('sha256', json_encode($rows));
     }
@@ -90,6 +91,11 @@ $tid = \Lighthouse\Modules\Setup::createTenant('rehearsal', 'रिहर्स�
 @mkdir("$docroot/app/storage/logs", 0700, true); file_put_contents("$docroot/app/storage/logs/release_x.json", '{"x":1}');
 @mkdir("$docroot/app/storage/releases", 0700, true); file_put_contents("$docroot/app/storage/releases/last_result.json", '{"status":"SUCCEEDED"}');
 file_put_contents("$docroot/app/config/config.extra.php", "<?php return ['BACKUP_RETENTION_DAILY' => '7'];\n");
+// leftovers seen on the real host (older full-repo uploads): Flutter source, docs, tests, a nested public_html copy
+foreach (['mobile/lib/main.dart' => 'void main() {}', 'docs/v0.7.0/report.html' => '<p>internal</p>', 'tests/run.php' => '<?php echo "x";', 'design/a.png' => 'png', 'tools/x.py' => 'print(1)',
+          'public_html/.htaccess' => "RewriteEngine On\n", 'public_html/index.html' => '<p>old copy</p>', 'public_html/app/migrations/001_core_schema.sql' => 'CREATE TABLE x (id INT);', 'README.md' => '# repo'] as $f => $c) {
+    @mkdir(dirname("$docroot/$f"), 0755, true); file_put_contents("$docroot/$f", $c);
+}
 exec('chown -R www-data:www-data ' . escapeshellarg(dirname($docroot)));
 echo "old code: $nOld files, db $db\n";
 $login = fn() => http('POST', "$base/api/v1/auth/login", ['phone' => $adminPhone, 'secret' => $adminPw, 'client' => 'web']);
@@ -143,7 +149,42 @@ $nNew = extractOver($o['new-zip'], $docroot); exec('chown -R www-data:www-data '
 echo "\nUPGRADE: extracted $nNew files over the live copy\n";
 $z = new ZipArchive(); $z->open($o['new-zip']); $newVer = json_decode($z->getFromName('app/release.json'), true)['version']; $z->close();
 $z = new ZipArchive(); $z->open($o['old-zip']); $oldVer = json_decode($z->getFromName('app/release.json'), true)['version']; $z->close();
+// v0.7.5: a release that ships a NEW migration. Uploading the files alone must not run new code on the old schema:
+// the API answers 503 "upgrade_pending" (Hindi) and no data changes; then the protected runner (what Hostinger cron runs:
+// lock -> encrypted backup + verify -> migrate -> health) upgrades the database exactly once.
+$h0 = http('GET', "$base/api/v1/health");
+if (($h0['json']['data']['upgrade_pending'] ?? false) === true) {
+    $l = $login();
+    check('after upload: API refuses with 503 upgrade_pending (Hindi) until the DB upgrade runs', $l['status'] === 503 && ($l['json']['error']['code'] ?? '') === 'upgrade_pending' && str_contains((string)($l['json']['error']['message_hi'] ?? ''), 'अपडेट'), $l['body']);
+    $fpUp = fingerprint($pdo, $db);
+    check('after upload, before upgrade: database untouched', $fpUp === $fp0);
+    exec('cd ' . escapeshellarg($docroot) . ' && runuser -u www-data -- php app/bin/release.php run 2>&1', $outRun, $rcRun);
+    $runTxt = implode("\n", $outRun);
+    check('protected release runner: SUCCEEDED (lock, encrypted backup verified, migrations, health)', $rcRun === 0 && str_contains($runTxt, 'RESULT: SUCCEEDED') && str_contains($runTxt, '"applied": [') && str_contains($runTxt, '006_labour_360'), implode(' ', array_slice($outRun, -3)));
+    check('pre-upgrade encrypted backup written', (bool)glob("$docroot/app/storage/backups/*_preupgrade_*", GLOB_ONLYDIR));
+    $after = fingerprint($pdo, $db, ['earnings' => ['rate_source']]); // 006 adds one NULL column to earnings
+    $runnerTables = ['schema_migrations', 'schema_release_runs', 'schema_migration_log', 'backup_runs', 'backup_restore_tests', 'install_state'];
+    $changed = array_keys(array_filter($fp0, fn($v, $k) => !in_array($k, $runnerTables, true) && ($after[$k] ?? null) !== $v, ARRAY_FILTER_USE_BOTH));
+    check('upgrade kept every existing business table identical (row count + content hash)', $changed === [], implode(',', $changed));
+    $added = array_diff(array_keys($after), array_keys($fp0));
+    check('upgrade only ADDED tables (' . implode(',', $added) . '), all empty', $added !== [] && !array_filter($added, fn($t) => !str_starts_with((string)$after[$t], '0:')));
+    exec('cd ' . escapeshellarg($docroot) . ' && runuser -u www-data -- php app/bin/release.php run 2>&1', $out2, $rc2);
+    check('runner again = NOOP (migration applied exactly once)', $rc2 === 0 && str_contains(implode("\n", $out2), 'RESULT: NOOP'), (string)end($out2));
+    $fp0 = fingerprint($pdo, $db); $rt0 = treeHashes($docroot, ['app/config', 'app/storage']); // new baseline (runner logs + backup are new runtime files)
+}
 $verify('after upgrade', $newVer);
+foreach (['/mobile/lib/main.dart', '/docs/v0.7.0/report.html', '/tests/run.php', '/design/a.png', '/tools/x.py', '/public_html/index.html', '/public_html/app/migrations/001_core_schema.sql', '/README.md'] as $p) {
+    $x = http('GET', $base . $p);
+    check("after upgrade: leftover $p is not served", in_array($x['status'], [403, 404], true), (string)$x['status']);
+}
+if (($h0['json']['data']['upgrade_pending'] ?? false) === true) {
+    $r = $login(); $A = ['Authorization: Bearer ' . ($r['json']['data']['token'] ?? '')];
+    $ls = http('GET', "$base/api/v1/admin/labour-settings", null, $A);
+    $rt = http('POST', "$base/api/v1/workers/$w/rate", ['rate_paise' => 60000, 'effective_from' => '2026-11-11', 'shift_kind' => 'NIGHT'], $A);
+    $bal = http('GET', "$base/api/v1/workers/$w/ledger", null, $A)['json']['data']['balance'] ?? [];
+    check('after upgrade: Labour 360 live (settings + Night rate) and old wage NOT re-priced', $ls['status'] === 200 && $rt['status'] === 200 && ($bal['gross_earned_paise'] ?? 0) === 80000, "$ls[status]/$rt[status]");
+    $fp0 = fingerprint($pdo, $db);
+}
 // new behaviour actually live: Hindi-digit PIN equals ASCII PIN (v0.7.0)
 $r = $login(); $A = ['Authorization: Bearer ' . ($r['json']['data']['token'] ?? '')];
 $lp = '8' . random_int(100000000, 999999999);
