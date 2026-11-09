@@ -154,8 +154,12 @@ $z = new ZipArchive(); $z->open($o['old-zip']); $oldVer = json_decode($z->getFro
 // lock -> encrypted backup + verify -> migrate -> health) upgrades the database exactly once.
 $h0 = http('GET', "$base/api/v1/health");
 if (($h0['json']['data']['upgrade_pending'] ?? false) === true) {
-    $l = $login();
-    check('after upload: API refuses with 503 upgrade_pending (Hindi) until the DB upgrade runs', $l['status'] === 503 && ($l['json']['error']['code'] ?? '') === 'upgrade_pending' && str_contains((string)($l['json']['error']['message_hi'] ?? ''), 'अपडेट'), $l['body']);
+    $l = $login(); $LA = ['Authorization: Bearer ' . ($l['json']['data']['token'] ?? '')];
+    check('after upload: Admin can still log in and is told an upgrade is pending (login never migrates)', $l['status'] === 200 && ($l['json']['data']['db_upgrade']['pending'] ?? false) === true, (string)$l['status']);
+    $sy = http('GET', "$base/api/v1/admin/system", null, $LA);
+    check('after upload: Admin System page lists 006_labour_360 as pending', $sy['status'] === 200 && in_array('006_labour_360', $sy['json']['data']['pending'] ?? [], true), (string)$sy['status']);
+    $ov = http('GET', "$base/api/v1/admin/overview", null, $LA);
+    check('after upload: business API refuses with 503 upgrade_pending (Hindi) until the DB upgrade runs', $ov['status'] === 503 && ($ov['json']['error']['code'] ?? '') === 'upgrade_pending' && str_contains((string)($ov['json']['error']['message_hi'] ?? ''), 'अपडेट'), $ov['body']);
     $fpUp = fingerprint($pdo, $db);
     check('after upload, before upgrade: database untouched', $fpUp === $fp0);
     exec('cd ' . escapeshellarg($docroot) . ' && runuser -u www-data -- php app/bin/release.php run 2>&1', $outRun, $rcRun);
