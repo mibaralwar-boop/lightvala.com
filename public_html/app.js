@@ -26,7 +26,8 @@ function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    if (k === 'onclickBusy') { let busy = false; el.addEventListener('click', async ev => { if (busy) return; busy = true; el.disabled = true; el.setAttribute('aria-busy', 'true'); try { await v(ev); } finally { busy = false; el.disabled = false; el.removeAttribute('aria-busy'); } }); }
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.className = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
@@ -39,7 +40,43 @@ const rupeesToPaise = v => Math.round(parseFloat(String(v).replace(/,/g, '')) * 
 const idem = () => 'w' + crypto.getRandomValues(new Uint32Array(3)).join('');
 const fmtTime = s => s ? new Date(s.replace(' ', 'T') + 'Z').toLocaleString(S.lang === 'hi' ? 'hi-IN' : 'en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : '—';
 const todayIst = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
-function toast(msg) { const el = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(el); setTimeout(() => el.remove(), 3200); }
+// v0.7.4: ONE reusable toast (no stacking over forms), announced politely to screen readers.
+let toastEl = null, toastTimer = 0;
+function toast(msg, kind = 'ok') {
+  if (!toastEl || !toastEl.isConnected) { toastEl = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' }); document.body.append(toastEl); }
+  toastEl.textContent = String(msg); toastEl.dataset.kind = kind; toastEl.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3200);
+}
+/**
+ * v0.7.4: accessible confirmation popup (native <dialog>), Hindi/English. Cancel is focused first; Escape = cancel.
+ * variant: info | warning | destructive | money. With `input` it asks for a text (reason) and resolves to it, else true;
+ * cancel resolves to false (or null with input). Nothing happens until the explicit confirm button is pressed.
+ */
+let dlgSeq = 0;
+function confirmDialog({ title, body, confirm, variant = 'warning', input = null }) {
+  return new Promise(resolve => {
+    const id = 'dlg' + (++dlgSeq);
+    const inp = input ? h('input', { type: 'text', maxlength: String(input.max || 255), placeholder: input.placeholder || '' }) : null;
+    const err = h('div', { class: 'err', hidden: true, role: 'alert' });
+    const cancel = h('button', { type: 'button', class: 'btn-light', 'data-dialog': 'cancel' }, t('cancel'));
+    const ok = h('button', { type: 'button', class: variant === 'destructive' ? 'btn-danger' : 'btn', 'data-dialog': 'confirm' }, confirm || t('save'));
+    const dlg = h('dialog', { class: 'lv-dialog lv-' + variant, 'aria-labelledby': id + 't', 'aria-describedby': id + 'b' },
+      h('h2', { id: id + 't' }, title), h('p', { id: id + 'b' }, body), inp ? field(input.label || '', inp) : null, err, h('div', { class: 'row dialog-actions' }, cancel, ok));
+    let done = false;
+    const finish = v => { if (done) return; done = true; try { dlg.close(); } catch (_) {} dlg.remove(); resolve(v); };
+    cancel.addEventListener('click', () => finish(input ? null : false));
+    dlg.addEventListener('cancel', ev => { ev.preventDefault(); finish(input ? null : false); }); // Escape key
+    ok.addEventListener('click', () => {
+      if (!inp) { finish(true); return; }
+      const v = inp.value.trim();
+      if (input.required && v.length < (input.min || 1)) { err.hidden = false; err.textContent = input.error || t('reasonPrompt'); inp.focus(); return; }
+      finish(v);
+    });
+    document.body.append(dlg);
+    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    cancel.focus();
+  });
+}
 const isAdmin = () => S.user?.role === 'ADMIN';
 const can = c => isAdmin() || (S.user?.capabilities || []).includes(c);
 
@@ -64,7 +101,13 @@ function clearTimers() { S.timers.forEach(clearInterval); S.timers = []; }
 const errBox = e => h('div', { class: 'err', role: 'alert' }, e.message);
 const empty = () => h('p', { class: 'muted' }, t('noItems'));
 function langSwitch() { return h('div', { class: 'lang' }, ...['hi', 'en'].map(l => h('button', { class: S.lang === l ? 'on' : '', onclick: async () => { await loadLang(l); render(); } }, l === 'hi' ? 'हिंदी' : 'English'))); }
-function field(label, input) { return h('div', {}, h('label', {}, label), input); }
+let fieldSeq = 0;
+/** Label is programmatically tied to its control (also when the control is nested, e.g. password + show button). */
+function field(label, input) {
+  const ctl = input && (input.matches?.('input,select,textarea') ? input : input.querySelector?.('input,select,textarea'));
+  if (ctl && !ctl.id) ctl.id = 'f' + (++fieldSeq);
+  return h('div', {}, h('label', ctl ? { for: ctl.id } : {}, label), input);
+}
 
 // ---------------------------------------------------------------- login (password — no OTP)
 // ONE login for everybody on lightvala.com: mobile number (+ password/PIN) for firm users, e-mail for the SaaS operator.
@@ -187,7 +230,7 @@ async function homeView() {
       h('div', { class: 'kpi' }, String(n), h('small', {}, l)));
   })));
   out.push(h('nav', { class: 'row dashboard-actions', 'aria-label': t('quickActions') },
-    ...[['calendar', 'calendar'], ['staff', 'staffAndLabour'], ['approvals', 'approvalQueue']].filter(([r]) => routeAllowed(r))
+    ...[['calendar', 'calendar'], ['staff', 'staffAndLabour'], ['approvals', 'approvalQueue'], ['finance', 'finance'], ['cashbook', 'cashbook'], ['stock', 'stock']].filter(([r]) => routeAllowed(r))
       .map(([r, label]) => h('a', { class: 'btn-light', href: '#' + r }, t(label)))));
   if (d.money) out.push(h('h2', {}, t('cashbook')), h('div', { class: 'grid g4' }, ...[[d.money.cash_paise, t('cash')], [d.money.bank_paise, t('bank')], [d.money.upi_paise, t('upi')], [d.money.wages_payable_paise, t('wagesPayable')], [d.money.advances_outstanding_paise, t('advanceOutstanding')], [d.money.client_receivable_paise, t('receivable')], [d.money.vendor_payable_paise, t('payable')]].map(([v, l]) => h('div', { class: 'card' }, h('div', { class: 'kpi', style: 'font-size:22px' }, inr(v), h('small', {}, l))))));
   if (d.problems) {
@@ -503,16 +546,16 @@ async function expensesView() {
     const acct = h('select', {}, ...['CASH', 'UPI', 'BANK', 'VENDOR_CREDIT'].map(x => h('option', { value: x, selected: x === e.pay_account }, x)));
     const msg = h('div'); const key = idem();
     return h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', {}, `${e.category} · ${inr(e.amount_paise)}`), h('span', { class: 'pill p-orange right' }, e.status)), h('div', { class: 'muted' }, `${e.occurred_on} · ${e.note || ''}`),
-      can('finance.post') ? h('div', { class: 'row', style: 'margin-top:8px' }, acct, h('button', { class: 'btn btn-sm', onclick: async () => { try { await api('/expenses/' + e.id + '/decide', { method: 'POST', key, body: { decision: 'approve_post', pay_account: acct.value } }); toast(t('posted')); render(); } catch (er) { msg.append(errBox(er)); } } }, t('approve')),
-        h('button', { class: 'btn-danger btn-sm', onclick: async () => { try { await api('/expenses/' + e.id + '/decide', { method: 'POST', body: { decision: 'reject' } }); render(); } catch (er) { msg.append(errBox(er)); } } }, t('reject'))) : null, msg);
+      can('finance.post') ? h('div', { class: 'row', style: 'margin-top:8px' }, acct, h('button', { class: 'btn btn-sm', onclickBusy: async () => { if (!(await confirmDialog({ title: t('posted'), variant: 'money', confirm: LL('मंज़ूर करके पोस्ट करें', 'Approve and post'), body: `${e.category} · ${inr(e.amount_paise)} · ${acct.value} · ${e.occurred_on}` }))) return; try { await api('/expenses/' + e.id + '/decide', { method: 'POST', key, body: { decision: 'approve_post', pay_account: acct.value } }); toast(t('posted')); render(); } catch (er) { msg.append(errBox(er)); } } }, t('approve')),
+        h('button', { class: 'btn-danger btn-sm', onclickBusy: async () => { if (!(await confirmDialog({ title: t('reject'), variant: 'destructive', confirm: t('reject'), body: `${e.category} · ${inr(e.amount_paise)}` }))) return; try { await api('/expenses/' + e.id + '/decide', { method: 'POST', body: { decision: 'reject' } }); render(); } catch (er) { msg.append(errBox(er)); } } }, t('reject'))) : null, msg);
   })) : empty(), t('expenses'));
 }
 
 async function devicesView() {
   const d = await api('/admin/devices');
   return shell(d.requests.length ? h('div', { class: 'grid g2' }, ...d.requests.map(r => h('div', { class: 'card' }, h('b', {}, r.name), h('div', { class: 'muted' }, `${t('devicePrev')}: ${r.current_device || '—'} → ${t('deviceNew')}: ${r.device_label || '—'} · ${fmtTime(r.requested_at)}`), r.reason ? h('div', {}, r.reason) : null,
-    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn btn-sm', onclick: async () => { await api('/admin/devices/' + r.id + '/decide', { method: 'POST', body: { decision: 'approve' } }); toast(t('saved')); render(); } }, t('approve')),
-      h('button', { class: 'btn-danger btn-sm', onclick: async () => { await api('/admin/devices/' + r.id + '/decide', { method: 'POST', body: { decision: 'reject' } }); render(); } }, t('reject')))))) : empty(), t('devices'));
+    h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn btn-sm', onclickBusy: async () => { await api('/admin/devices/' + r.id + '/decide', { method: 'POST', body: { decision: 'approve' } }); toast(t('saved')); render(); } }, t('approve')),
+      h('button', { class: 'btn-danger btn-sm', onclickBusy: async () => { if (!(await confirmDialog({ title: t('reject'), body: `${r.name} · ${r.device_label || ''}`, confirm: t('reject'), variant: 'destructive' }))) return; await api('/admin/devices/' + r.id + '/decide', { method: 'POST', body: { decision: 'reject' } }); render(); } }, t('reject')))))) : empty(), t('devices'));
 }
 
 /** Admin: every login of the firm; set / reset PIN (labour) or password (staff). Sessions of that user are revoked. */
@@ -878,9 +921,10 @@ function loginActions(u, onDone) {
   return h('div', { class: 'login-actions' },
     h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' }, sec, h('button', { class: 'btn btn-sm', onclick: () => call('/users/' + u.user_id + '/secret', { secret: sec.value }, t('resetDone')) }, u.role === 'LABOUR' ? t('resetPin') : t('resetPassword'))),
     h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap;margin-top:8px' },
-      u.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', onclick: () => { const why = prompt(t('reasonPrompt')); if (why !== null) call('/users/' + u.user_id + '/status', { status: 'SUSPENDED', reason: why }); } }, t('suspendLogin'))
+      u.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', onclick: async () => { const why = await confirmDialog({ title: t('suspendLogin'), variant: 'destructive', confirm: t('suspendLogin'), body: LL('इस व्यक्ति का लॉगिन बंद होगा और उसके सभी सत्र खत्म होंगे। डेटा और हिसाब वैसे ही रहेंगे।', 'This login will be suspended and all its sessions ended. Data and accounts stay unchanged.'), input: { label: t('reasonPrompt') } }); if (why !== null) call('/users/' + u.user_id + '/status', { status: 'SUSPENDED', reason: why || undefined }); } }, t('suspendLogin'))
         : h('button', { class: 'btn-light btn-sm', onclick: () => call('/users/' + u.user_id + '/status', { status: 'ACTIVE' }) }, t('activateLogin')),
-      u.role !== 'ADMIN' ? h('button', { class: 'btn-light btn-sm', onclick: () => { if (confirm(t('confirmRevokeDevice'))) call('/users/' + u.user_id + '/device/revoke', { reason: 'admin' }); } }, t('revokeDevice')) : null,
+      u.role !== 'ADMIN' ? h('button', { class: 'btn-light btn-sm', onclick: async () => { if (await confirmDialog({ title: t('revokeDevice'), body: t('confirmRevokeDevice'), confirm: t('revokeDevice'), variant: 'destructive' })) call('/users/' + u.user_id + '/device/revoke', { reason: 'admin' }); } }, t('revokeDevice')) : null,
+      u.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', 'data-action': 'logout-everywhere', onclick: async () => { if (await confirmDialog({ title: LL('सभी जगह से लॉगआउट', 'Log out everywhere'), variant: 'warning', confirm: LL('लॉगआउट करें', 'Log out'), body: LL('इस व्यक्ति के फ़ोन और वेबसाइट के सभी सत्र अभी खत्म होंगे। फ़ोन की मंज़ूरी बनी रहेगी; वह फिर से लॉगिन कर सकेगा।', 'All phone and website sessions of this person end now. The approved phone stays approved; they can log in again.') })) call('/users/' + u.user_id + '/sessions/revoke', {}, LL('सभी सत्र खत्म।', 'All sessions ended.')); } }, LL('सभी जगह से लॉगआउट', 'Log out everywhere')) : null,
       u.role === 'MANAGER' ? (() => { const s2 = h('select', {}, ...[['site_manager', t('siteManager')], ['driver', t('driverRole')]].map(([k, l]) => h('option', { value: k, selected: u.template === k }, l)));
         return h('span', { class: 'row', style: 'gap:6px' }, s2, h('button', { class: 'btn-light btn-sm', onclick: () => call('/users/' + u.user_id + '/capabilities', { template: s2.value }) }, t('setPermissions'))); })() : null), m);
 }
@@ -906,7 +950,7 @@ async function staffProfileView() {
         h('div', {}, h('button', { class: 'btn', style: 'margin-top:20px', onclick: () => post('/staff/workers/' + id + '/update', { name_hi: e.name_hi.value, name_en: e.name_en.value || null, display_name: e.display_name.value || null, notes: e.notes.value || null, staff_type: e.staff_type.value || null, skills: e.skills.value.split(',').map(x => x.trim()).filter(Boolean), joined_on: e.joined_on.value || null, phone_type: e.phone_type.value, reason: 'profile edit' }) }, t('save')))),
       h('h2', {}, t('changeRate')), h('div', { class: 'card row', style: 'gap:8px;flex-wrap:wrap;align-items:flex-end' }, field(t('ratePerShift') + ' (₹)', rate), field(t('rateFrom'), rateFrom), h('button', { class: 'btn', onclick: () => post('/workers/' + id + '/rate', { rate_paise: rupeesToPaise(rate.value), effective_from: rateFrom.value }) }, t('save')), h('p', { class: 'muted', style: 'flex-basis:100%' }, t('rateProspective'))),
       h('h2', {}, t('employment')), h('div', { class: 'card' }, w.status === 'ACTIVE'
-        ? h('button', { class: 'btn-danger', onclick: () => { const why = prompt(t('reasonPrompt')); if (why !== null) post('/staff/workers/' + id + '/status', { status: 'INACTIVE', reason: why }); } }, t('deactivate'))
+        ? h('button', { class: 'btn-danger', onclick: async () => { const why = await confirmDialog({ title: t('deactivate'), variant: 'destructive', confirm: t('deactivate'), body: LL('यह व्यक्ति निष्क्रिय होगा (नए काम/हाज़िरी नहीं)। पुराना हिसाब, हाज़िरी और भुगतान सुरक्षित रहेंगे; बाद में फिर सक्रिय कर सकते हैं।', 'This person becomes inactive (no new work/attendance). Past accounts, attendance and payments are kept; you can reactivate later.'), input: { label: t('reasonPrompt') } }); if (why !== null) post('/staff/workers/' + id + '/status', { status: 'INACTIVE', reason: why || undefined }); } }, t('deactivate'))
         : h('button', { class: 'btn', onclick: () => post('/staff/workers/' + id + '/status', { status: 'ACTIVE', reason: 'rehire' }) }, t('rehire')), h('p', { class: 'muted' }, t('deactivateNote')))];
   } else if (tab === 'attendance') {
     body = [h('h2', {}, t('attendance')), d.attendance.length ? h('div', { class: 'card', style: 'overflow-x:auto' }, h('table', {}, h('tbody', {}, ...d.attendance.map(a => h('tr', {}, h('td', {}, a.business_date), h('td', {}, tt('shift_' + a.kind, a.kind)), h('td', {}, a.source), h('td', {}, statusPill(a.status))))))) : empty(),
@@ -983,7 +1027,7 @@ async function myMoneyView() {
     msg.replaceChildren();
     const rupees = parseInt(amt.value, 10);
     if (!(rupees > 0)) { msg.append(errBox(new Error(t('enterAmount')))); return; }
-    if (!confirm(t('confirmAdvance').replace('{amount}', inr(rupees * 100)))) return;
+    if (!(await confirmDialog({ title: t('requestAdvance'), variant: 'money', confirm: t('requestAdvance'), body: t('confirmAdvance').replace('{amount}', inr(rupees * 100)) }))) return;
     try { await api('/me/advances', { method: 'POST', body: { amount_paise: rupees * 100, client_submission_id: 'web-' + idem() } }); toast(t('advanceSent')); render(); } catch (e) { msg.append(errBox(e)); }
   };
   const quick = [500, 1000, 2000].map(v => h('button', { class: 'btn-light', onclick: () => { amt.value = String(v); } }, inr(v * 100)));
@@ -1015,7 +1059,11 @@ async function myPinView() {
       msg.replaceChildren();
       if (n1.value !== n2.value) { msg.append(errBox(new Error(t('mismatch')))); return; }
       try { await api('/auth/secret/change', { method: 'POST', body: { current: cur.value, new: n1.value } }); toast(t('saved')); location.hash = 'home'; } catch (e) { msg.append(errBox(e)); }
-    } }, t('save')), msg), t('changePassword'));
+    } }, t('save')), msg,
+    h('button', { class: 'btn-light', style: 'width:100%;margin-top:14px', 'data-action': 'logout-others', onclickBusy: async () => {
+      if (!(await confirmDialog({ title: LL('बाकी सब जगह से लॉगआउट', 'Log out other sessions'), body: LL('इस ब्राउज़र को छोड़कर आपके सभी सत्र (दूसरे फ़ोन/कंप्यूटर) खत्म होंगे।', 'All your sessions except this browser end now.'), confirm: LL('लॉगआउट करें', 'Log out') }))) return;
+      try { const r = await api('/auth/logout-all', { method: 'POST', body: {} }); toast(LL(`${r.sessions_revoked} सत्र खत्म।`, `${r.sessions_revoked} session(s) ended.`)); } catch (e) { msg.append(errBox(e)); }
+    } }, LL('बाकी सब जगह से लॉगआउट', 'Log out other sessions'))), t('changePassword'));
 }
 const LVIEWS = { home: labourHomeView, myAttendance: myAttendanceView, myMoney: myMoneyView, myJobs: myJobsView, myPin: myPinView };
 
@@ -1050,7 +1098,7 @@ async function platformView() {
   const setStatus = async (id, status) => { try { await papi(`/platform/tenants/${id}/status`, { method: 'POST', body: { status } }); toast(t('saved')); render(); } catch (e) { toast(e.message); } };
   const rows = d.tenants.map(x => h('tr', {}, h('td', {}, x.slug), h('td', {}, (S.lang === 'hi' ? x.name_hi : x.name_en) || x.name_en), h('td', {}, h('span', { class: 'pill ' + (x.status === 'ACTIVE' ? 'p-green' : 'p-orange') }, x.status)),
     h('td', {}, x.plan || '—'), h('td', {}, x.service_expires_at ? fmtTime(x.service_expires_at) : '—'), h('td', {}, String(x.users)),
-    h('td', {}, x.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', onclick: () => { if (confirm(t('confirmSuspend'))) setStatus(x.id, 'SUSPENDED'); } }, t('suspend')) : h('button', { class: 'btn-sm', onclick: () => setStatus(x.id, 'ACTIVE') }, t('activate')))));
+    h('td', {}, x.status === 'ACTIVE' ? h('button', { class: 'btn-light btn-sm', onclick: async () => { if (await confirmDialog({ title: t('suspend') + ' · ' + x.slug, body: t('confirmSuspend'), confirm: t('suspend'), variant: 'destructive' })) setStatus(x.id, 'SUSPENDED'); } }, t('suspend')) : h('button', { class: 'btn-sm', onclick: () => setStatus(x.id, 'ACTIVE') }, t('activate')))));
   return h('div', { class: 'platform' },
     h('div', { class: 'top' }, h('h1', {}, t('platformConsole')), h('div', { class: 'row' }, langSwitch(), h('button', { class: 'btn-light btn-sm', onclick: () => platformLogout() }, t('logout')))),
     h('p', { class: 'muted' }, t('platformNote')),

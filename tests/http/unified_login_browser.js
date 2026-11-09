@@ -69,8 +69,8 @@ const check = (name, ok, detail = '') => { results.push({ check: name, status: o
   await p.locator('.menu-btn').click(); await p.waitForTimeout(400); // phone: nav lives in the ☰ drawer
   await p.locator('a[href="#myMoney"]').first().click(); await p.waitForTimeout(800);
   await p.locator('main button.btn-light', { hasText: '1,000' }).click();
-  p.once('dialog', d => d.accept());
-  await p.locator('main button.btn', { hasText: /अनुरोध भेजें/ }).click(); await p.waitForTimeout(1000);
+  await p.locator('main button.btn', { hasText: /अनुरोध भेजें/ }).click(); await p.waitForTimeout(300);
+  await p.locator('dialog.lv-dialog [data-dialog=confirm]').click(); await p.waitForTimeout(1000); // v0.7.4 in-page confirmation
   check('Labour asks for a ₹1,000 advance from the website (pending, own account)', /₹1,000/.test(await p.locator('main').innerText()) && /बाकी/.test(await p.locator('main').innerText()));
   await shot(p, '06_labour_money');
   await p.close();
@@ -92,8 +92,8 @@ const check = (name, ok, detail = '') => { results.push({ check: name, status: o
   for (const [k, v] of Object.entries(vals)) await p.locator(`.platform input[name="${k}"]`).fill(v);
   await p.locator('.platform button.btn').click(); await p.waitForTimeout(900);
   check('operator creates a firm from the console', new RegExp(slug).test(await p.locator('.platform').innerText()));
-  p.once('dialog', d => d.accept());
-  await p.locator('tr', { hasText: slug }).locator('button').click(); await p.waitForTimeout(900);
+  await p.locator('tr', { hasText: slug }).locator('button').click(); await p.waitForTimeout(300);
+  await p.locator('dialog.lv-dialog [data-dialog=confirm]').click(); await p.waitForTimeout(900); // v0.7.4 in-page confirmation
   check('operator suspends a firm', /SUSPENDED/.test(await p.locator('tr', { hasText: slug }).innerText()));
   await shot(p, '08_platform');
   await p.locator('.platform .top button', { hasText: /लॉग ?आउट|Log ?out/i }).click(); await p.waitForTimeout(700);

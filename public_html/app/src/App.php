@@ -116,6 +116,9 @@ final class App
         $r->post('/staff/workers/{id}/status', $auth(fn(Ctx $c, Request $q, array $p) => Staff::setWorkerStatus($c, $p['id'], $q->body)));
         $r->post('/users/{id}/status', $auth(fn(Ctx $c, Request $q, array $p) => Staff::setUserStatus($c, $p['id'], $q->body)));
         $r->post('/users/{id}/device/revoke', $auth(fn(Ctx $c, Request $q, array $p) => Staff::revokeDevice($c, $p['id'], $q->body)));
+        // v0.7.4: "log out everywhere" — Admin for a user of this firm; anyone for their own other sessions
+        $r->post('/users/{id}/sessions/revoke', $auth(fn(Ctx $c, Request $q, array $p) => AuthService::revokeUserSessions($c, $p['id'])));
+        $r->post('/auth/logout-all', $auth(fn(Ctx $c) => AuthService::logoutOtherSessions($c)));
         $r->post('/users/{id}/capabilities', $auth(fn(Ctx $c, Request $q, array $p) => Workers::setCapabilities($c, $p['id'], $q->body)));
         $r->get('/admin/devices', $auth(fn(Ctx $c) => AuthService::pendingDevices($c)));
         $r->post('/admin/devices/{id}/decide', $auth(function (Ctx $c, Request $q, array $p) { Perm::requireAdmin($c); return AuthService::decideDevice($c, $p['id'], V::enum($q->body, 'decision', ['approve', 'reject']), V::str($q->body, 'reason', 255, false)); }));

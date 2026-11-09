@@ -25,7 +25,7 @@ final class AuthService
     /** What a Labour may do in a WEB session: read own data, ask for an advance, language, PIN change, logout. Nothing else. */
     public const LABOUR_WEB_ROUTES = [
         'GET' => ['#^/me$#', '#^/me/(dashboard|calendar|jobs|attendance|ledger|advances|media|notifications)$#', '#^/duty/state$#', '#^/media/[0-9a-f-]{36}/url$#'],
-        'POST' => ['#^/me/advances$#', '#^/me/lang$#', '#^/auth/secret/change$#', '#^/auth/logout$#'],
+        'POST' => ['#^/me/advances$#', '#^/me/lang$#', '#^/auth/secret/change$#', '#^/auth/logout$#', '#^/auth/logout-all$#'],
     ];
     public static function labourWebAllowed(string $method, string $path): bool
     {
@@ -253,6 +253,26 @@ final class AuthService
         }
         $caps = $user['role'] === 'MANAGER' ? Util::dejson($user['capabilities_json'], []) : [];
         return new Ctx($tenant, $user, $caps, $s['id'], $s['device_binding_id'], $r->ip, $readOnly);
+    }
+
+    /** v0.7.4 Admin: end every session of one user of THIS firm (device binding is kept; next login on the bound phone works). */
+    public static function revokeUserSessions(Ctx $c, string $userId): array
+    {
+        Perm::requireAdmin($c);
+        $u = Db::get()->one('SELECT id FROM users WHERE id = ? AND tenant_id = ?', [$userId, $c->tid()]) ?? throw HttpError::notFound('user');
+        $self = $u['id'] === $c->uid(); // an Admin never logs themselves out of the session they are using
+        $n = Db::get()->exec('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND tenant_id = ? AND revoked_at IS NULL' . ($self ? ' AND id <> ?' : ''),
+            $self ? [Clock::nowSql(), $userId, $c->tid(), $c->sessionId] : [Clock::nowSql(), $userId, $c->tid()]);
+        Audit::log($c->tid(), $c->uid(), 'sessions.revoke_all', 'user', $userId, ['sessions_revoked' => $n, 'kept_current' => $self], $c->ip);
+        return ['sessions_revoked' => $n];
+    }
+
+    /** v0.7.4 self-service: log out all my OTHER sessions (lost phone, shared computer). */
+    public static function logoutOtherSessions(Ctx $c): array
+    {
+        $n = Db::get()->exec('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND tenant_id = ? AND id <> ? AND revoked_at IS NULL', [Clock::nowSql(), $c->uid(), $c->tid(), $c->sessionId]);
+        Audit::log($c->tid(), $c->uid(), 'sessions.logout_others', 'user', $c->uid(), ['sessions_revoked' => $n], $c->ip);
+        return ['sessions_revoked' => $n];
     }
 
     public static function logout(Ctx $c): array

@@ -108,8 +108,8 @@ const phones = { lab: '97' + uniq + '01', mgr: '97' + uniq + '02', drv: '97' + u
   check('profile edit is audited with old → new', /staff_type: — → TRUSS|staff_type: GENERAL_LABOUR → TRUSS/.test(audit), audit.match(/staff_type[^;\n]*/)?.[0] || '');
   await shot(p, 'd10_profile_audit');
   await p.locator('.tabs button').first().click(); await p.waitForTimeout(600);
-  p.once('dialog', d => d.accept('left for season'));
-  await p.locator('main button.btn-danger').click(); await p.waitForTimeout(900);
+  await p.locator('main button.btn-danger').click(); await p.waitForTimeout(300);
+  await p.locator('dialog.lv-dialog input').fill('left for season'); await p.locator('dialog.lv-dialog [data-dialog=confirm]').click(); await p.waitForTimeout(900); // v0.7.4 dialog
   const inactive = /हटाया गया/.test(await p.locator('main').innerText());
   await p.locator('main button.btn', { hasText: 'फिर से काम पर रखें' }).click(); await p.waitForTimeout(900);
   check('deactivate → rehire from the profile', inactive && /चालू/.test(await p.locator('main').innerText()));
