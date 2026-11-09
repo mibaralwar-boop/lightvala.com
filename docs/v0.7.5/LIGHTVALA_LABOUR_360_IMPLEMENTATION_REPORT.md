@@ -35,14 +35,14 @@ Branch `claude/labour-360-v0.7.5` (from v0.7.4 @ 55ca718). Website = only `https
 ## 3. Changed files
 PHP: `App.php`, `Auth/AuthService.php`, `Core/Repo.php`, `Modules/{Attendance,Duty,Labour(new),Me,Notify,Payroll,Staff,Workers}.php`, `migrations/006_labour_360(.down).sql`, `.htaccess`, `app.js`, `i18n/{hi,en}.json`.
 Flutter: `core/{app_scope,duty_stop_marker(new),outbox,strings}.dart`, `services/duty_tracker.dart`, `screens/{labour_home,duty_flow,kaam_screen,notifications_screen,tiffin_card(new),sync_screen(new),corrections_screen(new)}.dart`, `pubspec.yaml`, `test/labour360_test.dart`.
-Tests/tools: `tests/Labour360Test.php` (13 tests), `tests/http/labour_center_browser.js` (31 checks), `tests/http/upgrade_rehearsal.php` (migration + leftovers), `OpsTest`, `ReleaseRunnerTest`, `run.php`, CI branch list.
+Tests/tools: `tests/Labour360Test.php` (13 tests), `tests/http/labour_center_browser.js` (30 checks), `tests/http/upgrade_rehearsal.php` (migration + leftovers), `OpsTest`, `ReleaseRunnerTest`, `run.php`, CI branch list.
 
 ## 4. Test results (this environment; synthetic data)
 | Suite | Result |
 |---|---|
 | PHP backend MariaDB 10.11 | see `LIGHTVALA_V075_TEST_EVIDENCE.txt` (final run) |
 | PHP backend PostgreSQL 16 | see evidence file (1 MariaDB-only skip) |
-| Browser: labour_center (new) | 31/31 PASS |
+| Browser: labour_center (new) | 30/30 PASS |
 | Browser regression: ui_ux 16, admin_center 17, admin_controls 11, login_hardening 21, unified_login 21, admin_staff 22, usability 15 | all PASS |
 | Apache 2.4 + mod_php end-to-end | 55/55 PASS |
 | Upgrade rehearsal v0.7.4 → v0.7.5 (+ DB runner) → rollback v0.7.4 | 59/59 PASS |
