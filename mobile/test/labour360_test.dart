@@ -68,7 +68,8 @@ void main() {
     expect(sv.tracker.active, isTrue);
     expect(sv.tracker.dutyId, 'new-duty');
     expect(await sv.dutyStop.read(), isNull);
-    await sv.tracker.stop(flush: false);
+    sv.tracker.stop(flush: false).ignore(); // cancels the periodic flush timer synchronously
+    await settle(t);
   });
 
   testWidgets('tiffin: one tap sends one idempotent entry; offline tap is kept as pending', (t) async {

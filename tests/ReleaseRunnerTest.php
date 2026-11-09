@@ -174,8 +174,9 @@ final class ReleaseRunnerTest extends TestCase
         $db->exec('DELETE FROM schema_migrations WHERE version = ?', [$req]);
         SchemaState::refresh($db);
         try {
-            $r = $this->api('GET', '/me', [], $f['admin']);
+            $r = $this->api('GET', '/admin/overview', [], $f['admin']);
             $this->assertSame(503, $r['status']); $this->assertError('upgrade_pending', $r);
+            $this->ok('GET', '/me', [], $f['admin']); // v0.7.5 OPS-001: Admin may still sign in and see the pending upgrade
             $h = $this->ok('GET', '/health');
             $this->assertTrue($h['upgrade_pending']);
         } finally {
