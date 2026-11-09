@@ -53,22 +53,67 @@ final class Payroll
         return self::ensureShift($tenant, $today, 'DAY');
     }
 
+    /** General rate only (kept for callers that do not know the shift kind). */
     public static function rateFor(string $tenantId, string $workerId, string $date): int
     {
-        $r = Db::get()->val('SELECT rate_paise FROM worker_rates WHERE tenant_id = ? AND worker_id = ? AND effective_from <= ? ORDER BY effective_from DESC, created_at DESC LIMIT 1', [$tenantId, $workerId, $date]);
-        if (!$r) throw HttpError::bad('no_rate', 'इस लेबर की मजदूरी दर तय नहीं है।', 'Worker has no wage rate for this date');
-        return (int)$r;
+        return self::rateInfo($tenantId, $workerId, $date, null)['rate_paise'];
     }
 
-    public static function setRate(Ctx $c, string $workerId, int $ratePaise, string $from): array
+    /**
+     * Rate rule (owner policy, Labour 360 L05): worker's own Day/Night rate effective on that date (worker_shift_rates)
+     * -> worker's general effective-dated rate (worker_rates) -> refuse with `no_rate` (never an invented rate).
+     * @return array{rate_paise:int, source:string, effective_from:string}
+     */
+    public static function rateInfo(string $tenantId, string $workerId, string $date, ?string $shiftKind): array
+    {
+        $db = Db::get();
+        if ($shiftKind !== null) {
+            $r = $db->one('SELECT rate_paise, effective_from FROM worker_shift_rates WHERE tenant_id = ? AND worker_id = ? AND shift_kind = ? AND effective_from <= ? ORDER BY effective_from DESC, created_at DESC LIMIT 1', [$tenantId, $workerId, $shiftKind, $date]);
+            if ($r) return ['rate_paise' => (int)$r['rate_paise'], 'source' => 'SHIFT_' . $shiftKind, 'effective_from' => (string)$r['effective_from']];
+        }
+        $r = $db->one('SELECT rate_paise, effective_from FROM worker_rates WHERE tenant_id = ? AND worker_id = ? AND effective_from <= ? ORDER BY effective_from DESC, created_at DESC LIMIT 1', [$tenantId, $workerId, $date]);
+        if (!$r) throw HttpError::bad('no_rate', 'इस लेबर की मजदूरी दर तय नहीं है। पहले दिन/रात की दर डालें।', 'Worker has no wage rate for this date', ['worker_id' => $workerId, 'date' => $date, 'shift_kind' => $shiftKind]);
+        return ['rate_paise' => (int)$r['rate_paise'], 'source' => 'WORKER', 'effective_from' => (string)$r['effective_from']];
+    }
+
+    public static function setRate(Ctx $c, string $workerId, int $ratePaise, string $from, ?string $shiftKind = null, ?string $note = null): array
+    {
+        Perm::requireAdmin($c);
+        $w = Repo::must('workers', $c->tid(), $workerId);
+        if ($ratePaise <= 0 || $ratePaise > 10_000_000) V::invalid('rate_paise');
+        $id = Util::uuid();
+        $db = Db::get();
+        return $db->tx(function (Db $db) use ($c, $w, $workerId, $ratePaise, $from, $shiftKind, $note, $id) {
+            // effective-dated: a new row never re-prices approved/paid history (earnings keep their rate snapshot)
+            if ($shiftKind === null) {
+                $db->insert('worker_rates', ['id' => $id, 'tenant_id' => $c->tid(), 'worker_id' => $workerId, 'rate_paise' => $ratePaise, 'effective_from' => $from, 'created_by' => $c->uid(), 'created_at' => Clock::nowSql()]);
+            } else {
+                if ($db->val('SELECT 1 FROM worker_shift_rates WHERE tenant_id = ? AND worker_id = ? AND shift_kind = ? AND effective_from = ?', [$c->tid(), $workerId, $shiftKind, $from])) {
+                    throw HttpError::conflict('rate_exists', 'इस तारीख से इस शिफ्ट की दर पहले से है। नई तारीख चुनें।', 'A rate for this shift kind already starts on this date');
+                }
+                $db->insert('worker_shift_rates', ['id' => $id, 'tenant_id' => $c->tid(), 'worker_id' => $workerId, 'shift_kind' => $shiftKind, 'rate_paise' => $ratePaise, 'effective_from' => $from,
+                    'note' => $note, 'created_by' => $c->uid(), 'created_at' => Clock::nowSql()]);
+            }
+            Audit::log($c->tid(), $c->uid(), 'wage_rate.set', 'worker', $workerId, ['rate_paise' => $ratePaise, 'from' => $from, 'shift_kind' => $shiftKind, 'note' => $note], $c->ip);
+            return ['id' => $id, 'shift_kind' => $shiftKind, 'rates' => self::rates($c, $workerId)['rates']];
+        });
+    }
+
+    /** Admin: full rate history + the rate that applies today for DAY and NIGHT. */
+    public static function rates(Ctx $c, string $workerId, ?string $onDate = null): array
     {
         Perm::requireAdmin($c);
         Repo::must('workers', $c->tid(), $workerId);
-        if ($ratePaise <= 0 || $ratePaise > 10_000_000) V::invalid('rate_paise');
-        $id = Util::uuid();
-        Db::get()->insert('worker_rates', ['id' => $id, 'tenant_id' => $c->tid(), 'worker_id' => $workerId, 'rate_paise' => $ratePaise, 'effective_from' => $from, 'created_by' => $c->uid(), 'created_at' => Clock::nowSql()]);
-        Audit::log($c->tid(), $c->uid(), 'wage_rate.set', 'worker', $workerId, ['rate_paise' => $ratePaise, 'from' => $from], $c->ip);
-        return ['id' => $id];
+        $db = Db::get();
+        $onDate ??= Clock::localDate($c->tz());
+        $hist = [];
+        foreach ($db->all('SELECT id, rate_paise, effective_from, created_at, created_by FROM worker_rates WHERE tenant_id = ? AND worker_id = ?', [$c->tid(), $workerId]) as $r) $hist[] = $r + ['shift_kind' => null, 'note' => null];
+        foreach ($db->all('SELECT id, rate_paise, effective_from, created_at, created_by, shift_kind, note FROM worker_shift_rates WHERE tenant_id = ? AND worker_id = ?', [$c->tid(), $workerId]) as $r) $hist[] = $r;
+        usort($hist, fn($a, $b) => [$b['effective_from'], $b['created_at']] <=> [$a['effective_from'], $a['created_at']]);
+        $cur = [];
+        foreach (['DAY', 'NIGHT'] as $k) { try { $cur[$k] = self::rateInfo($c->tid(), $workerId, $onDate, $k); } catch (HttpError) { $cur[$k] = null; } }
+        return ['worker_id' => $workerId, 'on_date' => $onDate, 'current' => $cur,
+            'rates' => array_map(fn($r) => ['id' => $r['id'], 'shift_kind' => $r['shift_kind'], 'rate_paise' => (int)$r['rate_paise'], 'effective_from' => (string)$r['effective_from'], 'note' => $r['note'], 'created_at' => $r['created_at']], $hist)];
     }
 
     // ---------------------------------------------------------------- accrual
@@ -79,7 +124,8 @@ final class Payroll
         $existing = $db->val("SELECT id FROM earnings WHERE tenant_id = ? AND attendance_id = ? AND status = 'POSTED'", [$tenantId, $att['id']]);
         if ($existing) return $existing;
         $shift = $db->one('SELECT * FROM shift_instances WHERE id = ? AND tenant_id = ?', [$att['shift_instance_id'], $tenantId]);
-        $rate = self::rateFor($tenantId, $att['worker_id'], $shift['business_date']);
+        $ri = self::rateInfo($tenantId, $att['worker_id'], $shift['business_date'], $shift['kind'] === 'DAY' || $shift['kind'] === 'NIGHT' ? $shift['kind'] : null);
+        $rate = $ri['rate_paise'];
         if ($fraction <= 0 || $fraction > 1) throw HttpError::bad('bad_fraction', 'शिफ्ट का हिस्सा 0 से 1 के बीच होना चाहिए।', 'payable_fraction must be in (0,1]');
         $amount = (int)round($rate * $fraction);
         $alloc = self::siteAllocation($tenantId, $att, $shift, $amount);
@@ -91,7 +137,8 @@ final class Payroll
         $entry = Ledger::post($tenantId, $actor, 'EARNING', $shift['business_date'], $lines, 'earn:' . $att['id'] . ':v' . $att['version'], 'attendance', $att['id'], 'Shift wage ' . $shift['kind'] . ' ' . $shift['business_date']);
         $id = Util::uuid();
         $db->insert('earnings', ['id' => $id, 'tenant_id' => $tenantId, 'worker_id' => $att['worker_id'], 'attendance_id' => $att['id'], 'business_date' => $shift['business_date'],
-            'rate_paise' => $rate, 'fraction' => number_format($fraction, 3, '.', ''), 'amount_paise' => $amount, 'journal_entry_id' => $entry, 'status' => 'POSTED', 'active_flag' => 1, 'created_at' => Clock::nowSql()]);
+            'rate_paise' => $rate, 'fraction' => number_format($fraction, 3, '.', ''), 'amount_paise' => $amount, 'journal_entry_id' => $entry, 'status' => 'POSTED', 'active_flag' => 1, 'created_at' => Clock::nowSql(),
+            'rate_source' => $ri['source']]);
         foreach ($alloc as $siteId => $amt) {
             $db->insert('earning_site_allocations', ['id' => Util::uuid(), 'tenant_id' => $tenantId, 'earning_id' => $id, 'event_site_id' => $siteId, 'amount_paise' => $amt]);
         }
@@ -203,7 +250,7 @@ final class Payroll
     /** Per-earning settlement status: FULL (green) / PARTIAL (yellow) / UNPAID (orange). */
     public static function earningStatuses(string $tenantId, string $workerId, ?string $from = null, ?string $to = null): array
     {
-        $sql = "SELECT e.id, e.business_date, e.amount_paise, s.kind AS shift_kind, COALESCE((SELECT SUM(x.amount_paise) FROM earning_settlements x WHERE x.earning_id = e.id),0) AS settled
+        $sql = "SELECT e.id, e.business_date, e.amount_paise, e.rate_paise, e.fraction, e.rate_source, s.kind AS shift_kind, COALESCE((SELECT SUM(x.amount_paise) FROM earning_settlements x WHERE x.earning_id = e.id),0) AS settled
                 FROM earnings e JOIN attendance a ON a.id = e.attendance_id JOIN shift_instances s ON s.id = a.shift_instance_id
                 WHERE e.tenant_id = ? AND e.worker_id = ? AND e.status = 'POSTED'";
         $p = [$tenantId, $workerId];
@@ -213,7 +260,7 @@ final class Payroll
         $out = [];
         foreach (Db::get()->all($sql, $p) as $r) {
             $amt = (int)$r['amount_paise']; $set = (int)$r['settled']; $o = max(0, $amt - $set);
-            $out[] = ['earning_id' => $r['id'], 'business_date' => $r['business_date'], 'shift' => $r['shift_kind'], 'amount_paise' => $amt, 'settled_paise' => $set, 'outstanding_paise' => $o,
+            $out[] = ['earning_id' => $r['id'], 'business_date' => $r['business_date'], 'shift' => $r['shift_kind'], 'rate_paise' => (int)$r['rate_paise'], 'fraction' => (float)$r['fraction'], 'rate_source' => $r['rate_source'] ?? 'WORKER', 'amount_paise' => $amt, 'settled_paise' => $set, 'outstanding_paise' => $o,
                 'status' => $o === 0 ? 'FULL' : ($set > 0 ? 'PARTIAL' : 'UNPAID')];
         }
         return $out;

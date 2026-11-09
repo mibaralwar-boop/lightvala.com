@@ -73,6 +73,7 @@ class DutyTracker {
   void Function(String reason)? onServerStop;
 
   bool get active => _dutyId != null;
+  String? get dutyId => _dutyId;
   int get buffered => _buffer.length;
 
   Future<void> start(String dutySessionId, {int interval = 30}) async {

@@ -24,8 +24,8 @@ final class AuthService
     public const MAX_FIRMS_PER_PHONE = 10;
     /** What a Labour may do in a WEB session: read own data, ask for an advance, language, PIN change, logout. Nothing else. */
     public const LABOUR_WEB_ROUTES = [
-        'GET' => ['#^/me$#', '#^/me/(dashboard|calendar|jobs|attendance|ledger|advances|media|notifications)$#', '#^/duty/state$#', '#^/media/[0-9a-f-]{36}/url$#'],
-        'POST' => ['#^/me/advances$#', '#^/me/lang$#', '#^/auth/secret/change$#', '#^/auth/logout$#', '#^/auth/logout-all$#'],
+        'GET' => ['#^/me$#', '#^/me/(dashboard|calendar|jobs|attendance|ledger|advances|media|notifications|meals|disputes|work-updates)$#', '#^/duty/state$#', '#^/media/[0-9a-f-]{36}/url$#'],
+        'POST' => ['#^/me/advances$#', '#^/me/lang$#', '#^/me/disputes$#', '#^/me/disputes/[0-9a-f-]{36}/reply$#', '#^/me/notifications/([0-9a-f-]{36}/read|read-all)$#', '#^/auth/secret/change$#', '#^/auth/logout$#', '#^/auth/logout-all$#'],
     ];
     public static function labourWebAllowed(string $method, string $path): bool
     {

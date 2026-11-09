@@ -69,7 +69,7 @@ final class OpsTest extends TestCase
         $this->assertTrue($v['ok']); $this->assertTrue($v['encrypted']);
         $this->assertSame(array_sum(array_column($m['tables'], 'rows')), $v['rows']);
         $this->assertTrue($v['rows'] > 20);
-        $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles', '004_release_runs', '005_backup_tracking'], $v['schema_versions']);
+        $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles', '004_release_runs', '005_backup_tracking', '006_labour_360'], $v['schema_versions']);
     }
 
     public function testWrongKeyTamperAndTruncationDetected(): void
@@ -195,7 +195,7 @@ final class OpsTest extends TestCase
             $this->assertTrue(str_contains($r['backup'], '_preupgrade_'));
             $bdir = Backup::root() . '/' . $r['backup'];
             $v = Backup::verify($bdir);
-            $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles', '004_release_runs', '005_backup_tracking'], $v['schema_versions'], 'backup taken BEFORE the migration');
+            $this->assertSame(['001_core_schema', '002_password_auth', '003_staff_profiles', '004_release_runs', '005_backup_tracking', '006_labour_360'], $v['schema_versions'], 'backup taken BEFORE the migration');
             $this->assertSame(1, (int)$db->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.start'"));
             $this->assertSame(1, (int)$db->val("SELECT COUNT(*) FROM audit_log WHERE action = 'upgrade.applied'"));
             $this->assertSame(0, (int)$db->val('SELECT COUNT(*) FROM probe_upgrade'));

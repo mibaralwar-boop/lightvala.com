@@ -22,6 +22,9 @@ final class Duty
         $mode = V::enum($b, 'mode', ['WORKER', 'DRIVER'], false) ?? ($c->isLabour() ? 'WORKER' : 'DRIVER');
         if ($mode === 'DRIVER') Perm::require($c, 'driver');
         if ($mode === 'WORKER' && !$c->workerId()) throw HttpError::bad('no_worker_profile', 'इस खाते से लेबर प्रोफ़ाइल जुड़ी नहीं है।', 'Account has no worker profile');
+        if ($mode === 'WORKER' && Db::get()->val('SELECT status FROM workers WHERE id = ? AND tenant_id = ?', [$c->workerId(), $c->tid()]) !== 'ACTIVE') {
+            throw new HttpError(403, 'worker_inactive', 'आपकी प्रोफ़ाइल बंद है। एडमिन से बात करें। पुराना हिसाब सुरक्षित है।', 'Worker profile is inactive; history is kept');
+        }
         if (($b['consent'] ?? null) !== self::CONSENT_VERSION) {
             throw HttpError::bad('consent_required', 'ड्यूटी के समय लोकेशन लेने की अनुमति ज़रूरी है।', 'Duty GPS consent required', ['consent_version' => self::CONSENT_VERSION]);
         }
@@ -101,6 +104,22 @@ final class Duty
             Audit::log($c->tid(), $c->uid(), 'duty.stop', 'duty_session', $duty['id'], ['reason' => $reason], $c->ip);
             return ['duty' => ['status' => 'OFF_DUTY', 'ended_at' => Clock::nowSql()], 'tracking' => 'STOPPED',
                 'receipt' => ['started_at' => $duty['started_at'], 'ended_at' => Clock::nowSql()]];
+        });
+    }
+
+    /** Admin ends someone's duty remotely (phone lost, forgot Off Duty). The phone stops at its next upload ("tracking: STOP"). */
+    public static function adminEnd(Ctx $c, string $id, array $b): array
+    {
+        Perm::requireAdmin($c);
+        $reason = V::str($b, 'reason', 255);
+        if (mb_strlen(trim($reason)) < 3) V::invalid('reason');
+        return Db::get()->tx(function (Db $db) use ($c, $id, $reason) {
+            $duty = Repo::must('duty_sessions', $c->tid(), $id, true);
+            if ($duty['status'] !== 'ACTIVE') return ['duty' => self::publicDuty($duty, $c), '_already_off' => true];
+            self::end($c->tid(), $duty, 'ENDED', 'ADMIN_ENDED');
+            Audit::log($c->tid(), $c->uid(), 'duty.admin_end', 'duty_session', $id, ['user_id' => $duty['user_id'], 'reason' => $reason], $c->ip);
+            Notify::user($c->tid(), $duty['user_id'], 'DUTY_ENDED_BY_ADMIN', 'dutyend:' . $id, []);
+            return ['duty' => self::publicDuty(Repo::must('duty_sessions', $c->tid(), $id), $c)];
         });
     }
 

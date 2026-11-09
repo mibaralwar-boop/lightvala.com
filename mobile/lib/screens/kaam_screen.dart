@@ -26,15 +26,46 @@ class KaamScreen extends StatelessWidget {
                 Text('${j['business_date']} · ${j['kind']} · ${j['code']}'),
                 const SizedBox(height: 8),
                 Row(children: [
+                  Expanded(child: OutlinedButton.icon(key: Key('wStart-${j['event_site_id']}'), style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)), icon: const Icon(Icons.play_arrow), label: Text(s.t('workStarted')), onPressed: () => _update(c, j['event_site_id'] as String, 'WORK_STARTED'))),
+                  const SizedBox(width: 8),
+                  Expanded(child: FilledButton.icon(key: Key('wDone-${j['event_site_id']}'), icon: const Icon(Icons.check), label: Text(s.t('workDone')), onPressed: () => _update(c, j['event_site_id'] as String, 'WORK_DONE'))),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
                   Expanded(child: OutlinedButton.icon(icon: const Icon(Icons.photo_camera), label: Text(s.t('takePhoto')), onPressed: () => _photo(c, j['event_site_id'] as String, 'PROGRESS'))),
                   const SizedBox(width: 8),
                   Expanded(child: FilledButton.icon(icon: const Icon(Icons.task_alt), label: Text(s.t('completionPhoto')), onPressed: () => _photo(c, j['event_site_id'] as String, 'COMPLETION'))),
                 ]),
               ]))),
+            const SizedBox(height: 12),
+            Text(s.t('myUpdates'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+            Loader<Map<String, dynamic>>(
+              load: () => sv.api.get('/me/work-updates'),
+              builder: (c2, u, _) => Column(children: [
+                for (final w in ((u['work_updates'] as List?) ?? const []).cast<Map>())
+                  ListTile(
+                    dense: true,
+                    title: Text('${s.t('n${w['kind']}')} · ${w['site_code'] ?? ''}'),
+                    subtitle: Text([s.t('st${w['status']}'), if (w['review_note'] != null) '${w['review_note']}'].join(' — ')),
+                  ),
+              ]),
+            ),
           ]);
         },
       ),
     );
+  }
+
+  /// "काम शुरू किया" / "काम पूरा हुआ": a review-only proposal; never moves stock or money.
+  Future<void> _update(BuildContext context, String siteId, String kind) async {
+    final sv = AppScope.of(context);
+    final id = 'wu-${randomId(10)}';
+    try {
+      final r = await sv.outbox.sendOrQueue(OutboxItem(id: null, kind: 'json', path: '/me/work-updates', idempotencyKey: id, body: {'kind': kind, 'event_site_id': siteId, 'client_submission_id': id}));
+      if (context.mounted) toast(context, r == null ? sv.s.t('queued') : sv.s.t('sent'));
+    } catch (e) {
+      if (context.mounted) toast(context, errText(context, e));
+    }
   }
 
   Future<void> _photo(BuildContext context, String siteId, String purpose) async {

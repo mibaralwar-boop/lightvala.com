@@ -112,7 +112,18 @@ final class Me
 
     public static function notifications(Ctx $c): array
     {
-        return ['notifications' => Db::get()->all('SELECT id, kind, payload_json, read_at, created_at FROM notifications WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 100', [$c->tid(), $c->uid()])];
+        return ['notifications' => Db::get()->all('SELECT id, kind, payload_json, read_at, created_at FROM notifications WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 100', [$c->tid(), $c->uid()]),
+            'unread' => (int)Db::get()->val('SELECT COUNT(*) FROM notifications WHERE tenant_id = ? AND user_id = ? AND read_at IS NULL', [$c->tid(), $c->uid()])];
+    }
+
+    /** Mark one (or all) of the caller's OWN notifications read. Another user's id is simply "not found". */
+    public static function markRead(Ctx $c, ?string $id): array
+    {
+        $db = Db::get();
+        if ($id === null) return ['marked' => $db->exec('UPDATE notifications SET read_at = ? WHERE tenant_id = ? AND user_id = ? AND read_at IS NULL', [Clock::nowSql(), $c->tid(), $c->uid()])];
+        if (!preg_match('/^[0-9a-f-]{36}$/', $id) || !$db->val('SELECT 1 FROM notifications WHERE id = ? AND tenant_id = ? AND user_id = ?', [$id, $c->tid(), $c->uid()])) throw HttpError::notFound('notification');
+        $db->exec('UPDATE notifications SET read_at = COALESCE(read_at, ?) WHERE id = ?', [Clock::nowSql(), $id]);
+        return ['marked' => 1];
     }
 
     public static function setLang(Ctx $c, array $b): array

@@ -34,6 +34,8 @@ abstract class OutboxStore {
   Future<void> remove(int id);
   Future<void> markFailed(int id, String error, {bool dead = false});
   Future<int> count();
+  /// Every row including parked (dead) ones, for the "भेजना बाकी" screen.
+  Future<List<(int, String, int, String?, DateTime, bool)>> all();
 }
 
 class SqfliteOutboxStore implements OutboxStore {
@@ -61,6 +63,10 @@ class SqfliteOutboxStore implements OutboxStore {
       _db.rawUpdate('UPDATE outbox SET attempts = attempts + 1, last_error = ?, dead = ? WHERE id = ?', [error, dead ? 1 : 0, id]);
   @override
   Future<int> count() async => Sqflite.firstIntValue(await _db.rawQuery('SELECT COUNT(*) FROM outbox WHERE dead = 0')) ?? 0;
+  @override
+  Future<List<(int, String, int, String?, DateTime, bool)>> all() async => (await _db.query('outbox', orderBy: 'id'))
+      .map((r) => (r['id'] as int, r['payload'] as String, r['attempts'] as int, r['last_error'] as String?, DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int), (r['dead'] as int) == 1))
+      .toList();
   Future<List<String>> rawPayloadsForTest() async => (await _db.query('outbox')).map((r) => r['payload'] as String).toList();
 }
 
@@ -78,6 +84,8 @@ class MemoryOutboxStore implements OutboxStore {
   Future<void> markFailed(int id, String error, {bool dead = false}) async { final r = rows[id]!; rows[id] = (r.$1, r.$2 + 1, error, dead, r.$5); }
   @override
   Future<int> count() async => rows.values.where((r) => !r.$4).length;
+  @override
+  Future<List<(int, String, int, String?, DateTime, bool)>> all() async => rows.entries.map((e) => (e.key, e.value.$1, e.value.$2, e.value.$3, e.value.$5, e.value.$4)).toList();
 }
 
 /// Offline-first queue: actions taken without network are kept (encrypted) and sent in order when the network is back.
@@ -130,6 +138,33 @@ class Outbox {
       } catch (_) { count++; }
     }
     return count;
+  }
+
+  /// Paths whose unsent drafts the worker may throw away. Never: duty stop, attendance, advances or any money.
+  static const discardable = ['/voice/reports', '/media/photos', '/me/work-updates', '/me/meals', '/me/disputes'];
+
+  /// The signed-in user's own queued items (newest last), parked ones flagged `needsReview`.
+  Future<List<QueuedView>> items() async {
+    final owner = _owner;
+    if (owner == null) return const [];
+    final out = <QueuedView>[];
+    for (final (id, sealed, attempts, err, created, dead) in await store.all()) {
+      try {
+        final j = jsonDecode(await box.unseal(sealed)) as Map;
+        if (j['owner'] != owner) continue;
+        final path = j['path'] as String;
+        out.add(QueuedView(id, path, j['kind'] as String, attempts, err, created, dead, discardable.contains(path)));
+      } catch (_) { /* unreadable legacy rows are kept for recovery, not shown */ }
+    }
+    return out;
+  }
+
+  /// Remove one of the user's own unsent drafts. Refused for anything that is not a safe draft.
+  Future<bool> discard(int id) async {
+    for (final v in await items()) {
+      if (v.id == id && v.canDiscard) { await store.remove(id); return true; }
+    }
+    return false;
   }
 
   /// Try the request now; queue it if offline. Returns the server data, or null when queued.
@@ -187,4 +222,15 @@ class Outbox {
     }
     return sent;
   }
+}
+
+/// What the "भेजना बाकी" screen shows about one queued request (never the encrypted body).
+class QueuedView {
+  QueuedView(this.id, this.path, this.kind, this.attempts, this.lastError, this.createdAt, this.needsReview, this.canDiscard);
+  final int id;
+  final String path, kind;
+  final int attempts;
+  final String? lastError;
+  final DateTime createdAt;
+  final bool needsReview, canDiscard;
 }

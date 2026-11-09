@@ -337,7 +337,8 @@ final class Staff
     {
         $db = Db::get();
         $db->exec("UPDATE users SET status = 'SUSPENDED' WHERE id = ? AND tenant_id = ?", [$userId, $c->tid()]);
-        $db->exec("UPDATE duty_sessions SET status = 'ENDED', active_flag = NULL, ended_at = ?, end_reason = 'LOGIN_SUSPENDED' WHERE tenant_id = ? AND user_id = ? AND status = 'ACTIVE'", [Clock::nowSql(), $c->tid(), $userId]);
+        // end through Duty::end so the open attendance is checked out too (v0.7.5: it stayed open before)
+        foreach ($db->all("SELECT * FROM duty_sessions WHERE tenant_id = ? AND user_id = ? AND status = 'ACTIVE'", [$c->tid(), $userId]) as $d) Duty::end($c->tid(), $d, 'ENDED', 'LOGIN_SUSPENDED');
         return $db->exec('UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL', [Clock::nowSql(), $userId]);
     }
 

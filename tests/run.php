@@ -94,6 +94,7 @@ foreach (get_declared_classes() as $cls) {
         lh_test_config();
         Db::setInstance(Db::fromConfig());
         lh_wipe();
+        \Lighthouse\Modules\Labour::resetCache();
         Clock::freeze('2026-11-10T05:00:00Z'); // 10:30 IST, inside the default DAY shift
         \Lighthouse\Core\Protection::$fetcher = null;
         $t = microtime(true);

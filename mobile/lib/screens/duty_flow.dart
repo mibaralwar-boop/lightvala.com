@@ -33,6 +33,19 @@ Future<void> startDutyFlow(BuildContext context, {String mode = 'WORKER', String
         actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: Text(s.t('cancel'))), FilledButton(key: const Key('consentAgree'), onPressed: () => Navigator.pop(c, true), child: Text(s.t('agree')))],
       ));
   if (ok != true || !context.mounted) return;
+  // a queued Off Duty from earlier must reach the server BEFORE a new start (keeps server order = what the worker did)
+  try { await sv.outbox.flush(); } catch (_) {}
+  if (await sv.dutyStop.read() != null) {
+    try {
+      final p = (await sv.dutyStop.read())!;
+      await sv.api.post('/duty/stop', {}, idempotencyKey: p.idempotencyKey);
+      await sv.dutyStop.clear();
+    } catch (e) {
+      if (context.mounted) toast(context, sv.s.t('stopPendingServer'));
+      return; // never start a new duty on top of an unconfirmed stop
+    }
+  }
+  if (!context.mounted) return;
   final f = await fix();
   if (f == null && context.mounted) toast(context, s.t('gpsDenied'));
   try {
@@ -79,10 +92,21 @@ Future<void> confirmSiteFlow(BuildContext context, Map<String, dynamic> prefill)
 }
 
 /// OFF DUTY: stop GPS on the phone FIRST (privacy), then tell the server (queued if offline, idempotent).
-Future<void> stopDutyFlow(BuildContext context) async {
+/// A stop marker survives app restarts so a stale "ON_DUTY" answer can never restart tracking (v0.7.5).
+/// Returns true when the server confirmed, false when the stop is waiting to be sent.
+Future<bool> stopDutyFlow(BuildContext context, {String? serverDutyId}) async {
   final sv = AppScope.of(context);
+  final key = 'stop-${randomId(8)}';
+  await sv.dutyStop.mark(sv.tracker.dutyId ?? serverDutyId, key);
   await sv.tracker.stop();
-  final r = await sv.outbox.sendOrQueue(OutboxItem(id: null, kind: 'json', path: '/duty/stop', body: {}, idempotencyKey: 'stop-${randomId(8)}'));
+  Map<String, dynamic>? r;
+  try {
+    r = await sv.outbox.sendOrQueue(OutboxItem(id: null, kind: 'json', path: '/duty/stop', body: {}, idempotencyKey: key));
+  } catch (_) {
+    r = null; // server error: the marker + direct retry on the next refresh keep trying
+  }
+  if (r != null) await sv.dutyStop.clear();
   await sv.voice.say(sv.s.t('offDuty'));
-  if (context.mounted) toast(context, r == null ? sv.s.t('queued') : sv.s.t('trackingOff'));
+  if (context.mounted) toast(context, r == null ? sv.s.t('stopPendingServer') : sv.s.t('trackingOff'));
+  return r != null;
 }

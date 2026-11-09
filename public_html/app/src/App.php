@@ -4,7 +4,7 @@ namespace Lighthouse;
 
 use Lighthouse\Auth\{AuthService, Perm};
 use Lighthouse\Core\{Config, Ctx, Db, HttpError, Idempotency, Request, Response, Router, Util, V};
-use Lighthouse\Modules\{AdminOverview, Attendance, Duty, Expenses, Finance, Food, Masters, Me, Media, Payroll, Platform, Stock, Suggestions, Transport, Workers, Staff, MobileUpdates};
+use Lighthouse\Modules\{AdminOverview, Attendance, Duty, Expenses, Finance, Food, Masters, Me, Media, Payroll, Platform, Stock, Suggestions, Transport, Workers, Staff, MobileUpdates, Labour};
 use Lighthouse\Modules\Voice\{AiGateway, VoiceService};
 
 final class App
@@ -45,6 +45,28 @@ final class App
         $r->get('/me/media', $auth(fn(Ctx $c) => Me::media($c)));
         $r->get('/me/notifications', $auth(fn(Ctx $c) => Me::notifications($c)));
         $r->post('/me/lang', $auth(fn(Ctx $c, Request $q) => Me::setLang($c, $q->body)));
+        $r->post('/me/notifications/{id}/read', $auth(fn(Ctx $c, Request $q, array $p) => Me::markRead($c, $p['id'])));
+        $r->post('/me/notifications/read-all', $auth(fn(Ctx $c) => Me::markRead($c, null)));
+        // v0.7.5 Labour 360 — own tiffin, correction requests, work updates (worker id from the session only)
+        $r->get('/me/meals', $auth(fn(Ctx $c, Request $q) => Labour::myMeals($c, $q->query)));
+        $r->post('/me/meals', $auth(fn(Ctx $c, Request $q) => Labour::mySubmitMeal($c, $q->body)));
+        $r->get('/me/disputes', $auth(fn(Ctx $c) => Labour::myDisputes($c)));
+        $r->post('/me/disputes', $auth(fn(Ctx $c, Request $q) => Labour::mySubmitDispute($c, $q->body)));
+        $r->post('/me/disputes/{id}/reply', $auth(fn(Ctx $c, Request $q, array $p) => Labour::myReplyDispute($c, $p['id'], $q->body)));
+        $r->get('/me/work-updates', $auth(fn(Ctx $c) => Labour::myWork($c)));
+        $r->post('/me/work-updates', $auth(fn(Ctx $c, Request $q) => Labour::mySubmitWork($c, $q->body)));
+        // v0.7.5 Labour 360 — Admin / scoped manager
+        $r->get('/labour/overview', $auth(fn(Ctx $c, Request $q) => Labour::overview($c, $q->query)));
+        $r->get('/labour/attendance-review', $auth(fn(Ctx $c, Request $q) => Labour::attendanceReview($c, $q->query)));
+        $r->get('/labour/meals', $auth(fn(Ctx $c, Request $q) => Labour::meals($c, $q->query)));
+        $r->post('/labour/meals/assisted', $auth(fn(Ctx $c, Request $q) => Labour::assistedMeal($c, $q->body)));
+        $r->post('/labour/meals/{id}/verify', $auth(fn(Ctx $c, Request $q, array $p) => Labour::verifyMeal($c, $p['id'], $q->body)));
+        $r->get('/labour/disputes', $auth(fn(Ctx $c, Request $q) => Labour::disputes($c, $q->query)));
+        $r->post('/labour/disputes/{id}/decide', $auth(fn(Ctx $c, Request $q, array $p) => Labour::decideDispute($c, $p['id'], $q->body)));
+        $r->get('/labour/work-updates', $auth(fn(Ctx $c, Request $q) => Labour::workUpdates($c, $q->query)));
+        $r->post('/labour/work-updates/{id}/decide', $auth(fn(Ctx $c, Request $q, array $p) => Labour::decideWork($c, $p['id'], $q->body)));
+        $r->get('/admin/labour-settings', $auth(fn(Ctx $c) => Labour::settingsView($c)));
+        $r->post('/admin/labour-settings', $auth(fn(Ctx $c, Request $q) => Labour::saveSettings($c, $q->body)));
         // duty + GPS
         $r->get('/duty/state', $auth(fn(Ctx $c) => Duty::state($c)));
         $r->post('/duty/start', $auth(fn(Ctx $c, Request $q) => Duty::start($c, $q->body)));
@@ -53,6 +75,7 @@ final class App
         $r->post('/duty/stop', $auth(fn(Ctx $c) => Duty::stop($c)));
         $r->post('/duty/locations', $auth(fn(Ctx $c, Request $q) => Duty::ingest($c, $q->body)));
         $r->get('/duty/map', $auth(fn(Ctx $c) => Duty::map($c)));
+        $r->post('/duty/{id}/end', $auth(fn(Ctx $c, Request $q, array $p) => Duty::adminEnd($c, $p['id'], $q->body)));
         // attendance
         $r->post('/attendance/assisted', $auth(fn(Ctx $c, Request $q) => Attendance::assisted($c, $q->body)));
         $r->get('/attendance/pending', $auth(fn(Ctx $c) => Attendance::pending($c)));
@@ -92,7 +115,8 @@ final class App
         $r->get('/workers/matches', $auth(fn(Ctx $c, Request $q) => Workers::matches($c, $q->query)));
         $r->post('/workers', $auth(fn(Ctx $c, Request $q) => Workers::create($c, $q->body)));
         $r->post('/workers/quick-one-day', $auth(fn(Ctx $c, Request $q) => Workers::quickOneDay($c, $q->body)));
-        $r->post('/workers/{id}/rate', $auth(function (Ctx $c, Request $q, array $p) { Perm::requireAdmin($c); return Payroll::setRate($c, $p['id'], V::int($q->body, 'rate_paise', 100, 10_000_000), V::date($q->body, 'effective_from')); })); // authorize before validating input
+        $r->post('/workers/{id}/rate', $auth(function (Ctx $c, Request $q, array $p) { Perm::requireAdmin($c); return Payroll::setRate($c, $p['id'], V::int($q->body, 'rate_paise', 100, 10_000_000), V::date($q->body, 'effective_from'), V::enum($q->body, 'shift_kind', ['DAY', 'NIGHT'], false), V::str($q->body, 'note', 255, false)); }));
+        $r->get('/workers/{id}/rates', $auth(fn(Ctx $c, Request $q, array $p) => Payroll::rates($c, $p['id'], V::date($q->query, 'date', false)))); // authorize before validating input
         $r->post('/workers/{id}/category', $auth(fn(Ctx $c, Request $q, array $p) => Workers::setCategory($c, $p['id'], $q->body)));
         $r->post('/workers/{id}/link-login', $auth(fn(Ctx $c, Request $q, array $p) => Workers::linkLogin($c, $p['id'], $q->body)));
         $r->get('/workers/{id}/ledger', $auth(function (Ctx $c, Request $q, array $p) { if (!$c->isAdmin() && !Perm::has($c, 'payroll.view')) throw HttpError::forbidden('payroll_view'); \Lighthouse\Core\Repo::must('workers', $c->tid(), $p['id']); return ['balance' => Payroll::balance($c->tid(), $p['id']), 'days' => Payroll::earningStatuses($c->tid(), $p['id'])]; }));
@@ -200,7 +224,7 @@ final class App
     }
 
     /** Oldest database schema this code can run on. New code is never active on an older schema (see ReleaseRunner). */
-    public const SCHEMA_REQUIRED = '005_backup_tracking';
+    public const SCHEMA_REQUIRED = '006_labour_360';
 
     /** Public routes (no session). Everything else is guarded — enforced by RouteAuditTest. */
     public const PUBLIC_ROUTES = ['GET /health', 'POST /auth/login', 'GET /media/{id}/file', 'POST /platform/login'];

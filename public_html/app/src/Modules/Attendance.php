@@ -171,6 +171,10 @@ final class Attendance
         $version = V::int($b, 'version', 1);
         $fraction = isset($b['payable_fraction']) ? V::float($b, 'payable_fraction', 0.001, 1.0) : null;
         $reason = V::str($b, 'reason', 255, false);
+        // v0.7.5 (L04): rejecting, correcting or paying part of a shift always needs a reason the worker can see
+        if (($decision !== 'approve' || ($fraction !== null && $fraction < 1.0)) && ($reason === null || mb_strlen(trim($reason)) < 3)) {
+            throw HttpError::bad('reason_required', 'अस्वीकार / सुधार / आधी शिफ्ट का कारण लिखना ज़रूरी है।', 'A reason is required to reject, correct or pay part of a shift');
+        }
         return Db::get()->tx(function (Db $db) use ($c, $id, $decision, $version, $fraction, $reason) {
             $att = Repo::must('attendance', $c->tid(), $id, true);
             if ((int)$att['version'] !== $version) throw HttpError::conflict('stale_version', 'यह रिकॉर्ड बदल चुका है। फिर से खोलें।', 'Record changed; reload', ['version' => (int)$att['version']]);
@@ -179,6 +183,7 @@ final class Attendance
             if (!$c->isAdmin()) {
                 Perm::require($c, 'attendance.approve');
                 foreach ($db->all('SELECT DISTINCT event_site_id FROM attendance_segments WHERE attendance_id = ?', [$id]) as $s) Perm::requireSite($c, $s['event_site_id']);
+                if (!Labour::settingsFor($c->tid())['manager_can_approve_clean']) throw new HttpError(403, 'admin_decision_required', 'इस फर्म में हाज़िरी सिर्फ़ एडमिन मंज़ूर करते हैं।', 'Firm policy: only Admin decides attendance');
                 if ($needsAdmin) throw new HttpError(403, 'admin_decision_required', 'इस हाज़िरी पर एडमिन फ़ैसला करेगा (देर/जल्दी/बिना असाइन/GPS समस्या)।', 'Flags require Admin decision', ['flags' => array_values(array_intersect($flags, self::ADMIN_FLAGS))]);
                 if ($att['submitted_by'] === $c->uid() && in_array($att['source'], ['MANAGER_ASSISTED', 'DRIVER_ASSISTED'], true)) {
                     throw new HttpError(403, 'second_approver_required', 'जिसने हाज़िरी लगाई, वही मंज़ूर नहीं कर सकता।', 'Assistant cannot approve own assisted entry');

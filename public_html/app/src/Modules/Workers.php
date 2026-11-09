@@ -15,6 +15,12 @@ final class Workers
         return $db->tx(function (Db $db) use ($c, $b) {
             $id = Util::uuid();
             $phone = isset($b['phone']) && $b['phone'] !== '' ? AuthService::normalizePhone((string)$b['phone']) : null;
+            // v0.7.5 (L01): same phone already on a worker of this firm -> ask; never create a silent duplicate, never auto-merge
+            if ($phone && empty($b['confirm_new'])) {
+                $dup = $db->all('SELECT * FROM workers WHERE tenant_id = ? AND phone = ? LIMIT 5', [$c->tid(), $phone]);
+                if ($dup) throw HttpError::conflict('duplicate_worker', 'इस फ़ोन नंबर से एक लेबर पहले से है। वही हैं तो पुरानी प्रोफ़ाइल खोलें; नए हैं तो "फिर भी नया बनाएँ" चुनें।',
+                    'A worker with this phone already exists', ['matches' => array_map([self::class, 'pub'], $dup)]);
+            }
             $category = V::enum($b, 'category', ['PERMANENT', 'TEMPORARY', 'ONE_DAY'], false) ?? 'PERMANENT';
             $code = V::str($b, 'code', 30, false) ?? Staff::nextCode($c->tid()); // MAX-based: never collides after deletions/imports
             $db->insert('workers', ['id' => $id, 'tenant_id' => $c->tid(), 'code' => $code, 'name_hi' => V::str($b, 'name_hi', 120), 'name_en' => V::str($b, 'name_en', 120, false), 'phone' => $phone,

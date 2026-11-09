@@ -12,9 +12,16 @@ final class Notify
 {
     public static function user(string $tenantId, string $userId, string $kind, string $dedupeKey, array $payload = []): void
     {
+        // v0.7.5 Admin rules (Labour::NOTIFY_GROUPS): a disabled group is not sent; cooldown skips a repeat of the same kind
+        // for the same person; quiet hours keep it in the app list only (push_status QUIET). Security notices are never filtered.
+        $rule = Labour::ruleFor($tenantId, $kind);
+        if (!$rule['enabled']) return;
+        $db = Db::get();
+        if ($rule['cooldown_min'] > 0 && $db->val('SELECT 1 FROM notifications WHERE tenant_id = ? AND user_id = ? AND kind = ? AND created_at >= ?',
+                [$tenantId, $userId, $kind, Clock::now()->modify('-' . $rule['cooldown_min'] . ' minutes')->format('Y-m-d H:i:s')])) return;
         // already notified for this key -> skip (no spam)
-        Db::get()->insertOrSkip('notifications', ['id' => Util::uuid(), 'tenant_id' => $tenantId, 'user_id' => $userId, 'kind' => $kind, 'dedupe_key' => substr($dedupeKey, 0, 190),
-            'payload_json' => Util::json($payload), 'push_status' => 'PENDING', 'read_at' => null, 'created_at' => Clock::nowSql()]);
+        $db->insertOrSkip('notifications', ['id' => Util::uuid(), 'tenant_id' => $tenantId, 'user_id' => $userId, 'kind' => $kind, 'dedupe_key' => substr($dedupeKey, 0, 190),
+            'payload_json' => Util::json($payload), 'push_status' => $rule['quiet'] ? 'QUIET' : 'PENDING', 'read_at' => null, 'created_at' => Clock::nowSql()]);
     }
     public static function admins(string $tenantId, string $kind, string $dedupeKey, array $payload = []): void
     {

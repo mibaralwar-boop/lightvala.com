@@ -7,6 +7,7 @@ on:
     branches:
       - 'claude/single-domain-v0.7.0'
       - 'claude/admin-control-v0.7.3'
+      - 'claude/labour-360-v0.7.5'
     paths:
       - 'mobile/**'
       - '.github/workflows/android-build.yml'
