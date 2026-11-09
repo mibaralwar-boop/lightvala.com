@@ -68,17 +68,19 @@ void main() {
     expect(sv.tracker.active, isTrue);
     expect(sv.tracker.dutyId, 'new-duty');
     expect(await sv.dutyStop.read(), isNull);
+    await sv.tracker.stop(flush: false);
   });
 
   testWidgets('tiffin: one tap sends one idempotent entry; offline tap is kept as pending', (t) async {
-    phoneSize(t);
+    t.view.physicalSize = const Size(1080, 5200); // tall phone so the whole home screen is on screen
+    t.view.devicePixelRatio = 2.75;
+    addTearDown(t.view.reset);
     final (sv, server, _, _) = await makeServices(user: labourUser);
     server.routes['GET /duty/state'] = (200, {'duty': {'status': 'OFF_DUTY'}});
     server.routes['GET /me/meals'] = (200, {'today_meals': [], 'self_report_enabled': true});
     server.routes['POST /me/meals'] = (req) => (200, {'meal': {'id': 'm1', 'meal': 'MORNING', 'received': true, 'status': 'RECORDED'}});
     await t.pumpWidget(wrap(sv, const LabourHome()));
     await settle(t);
-    await t.scrollUntilVisible(find.byKey(const Key('meal-MORNING-yes')), 200);
     await t.tap(find.byKey(const Key('meal-MORNING-yes')));
     await settle(t);
     final body = server.bodyOf('POST /me/meals');
@@ -87,7 +89,6 @@ void main() {
     expect((body['client_submission_id'] as String).startsWith('meal-'), isTrue);
 
     server.offline = true;
-    await t.scrollUntilVisible(find.byKey(const Key('meal-EVENING-no')), 200);
     await t.tap(find.byKey(const Key('meal-EVENING-no')));
     await settle(t);
     expect(await sv.outbox.pendingCount(), 1);
